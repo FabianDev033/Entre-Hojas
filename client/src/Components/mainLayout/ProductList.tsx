@@ -93,7 +93,7 @@ export default function ProductList({ family }: { family?: string }) {
   };
 
   return (
-    <main className="bg-bg-light flex w-full flex-col items-center pt-6 min-h-[calc(100svh-64px)]">
+    <main className="bg-bg-light flex w-full flex-col items-center pt-0 min-h-[calc(100svh-64px)]">
       <span className="font-Outfit text-4xl self-start w-full max-w-6xl px-4 text-black text-shadow-sm">
         {title}
       </span>
