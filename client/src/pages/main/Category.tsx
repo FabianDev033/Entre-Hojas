@@ -7,13 +7,13 @@ import { LeafCategory } from "../../assets/icons";
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 const families = [
-  { name: "Anturio", color: "bg-primary/25" },
-  { name: "Calathea", color: "bg-secondary/25" },
-  { name: "Maranta", color: "bg-alt/20" },
-  { name: "Monstera", color: "bg-primary/25" },
-  { name: "Philodendro", color: "bg-secondary/25" },
-  { name: "Potus", color: "bg-primary/25" },
-  { name: "Singonio", color: "bg-secondary/25" },
+  "Anturio",
+  "Calathea",
+  "Maranta",
+  "Monstera",
+  "Philodendro",
+  "Potus",
+  "Singonio",
 ];
 
 export default function Category() {
@@ -49,7 +49,7 @@ export default function Category() {
   };
 
   return (
-    <main className="min-h-[calc(100svh-64px)] w-full bg-bg-light font-Outfit text-black">
+    <main className="min-h-[calc(100svh-64px)] w-full font-Outfit text-black">
       <section className="mx-auto w-full max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-5">
         <h1 className="mb-3 text-3xl font-semibold leading-tight sm:mb-4 sm:text-4xl">
           Categorías
@@ -66,15 +66,14 @@ export default function Category() {
             type="button"
             onClick={() => handleNavigate("Ofertas")}
             aria-label={`Ofertas, ${formatCount(offerCount)}`}
-            className="col-span-2 flex min-h-24 items-center justify-between gap-3 rounded-2xl bg-alt/25 px-4 py-3 text-left transition hover:bg-alt/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark sm:min-h-28 sm:px-5"
-          >
+            className="col-span-2 flex min-h-24 items-center justify-between gap-3 rounded-2xl bg-primary-dark px-4 py-3 text-left text-bg-light transition hover:bg-primary-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest sm:min-h-28 sm:px-5">
             <span className="text-xl font-semibold sm:text-2xl">Ofertas</span>
-            <span className="shrink-0 rounded-full bg-bg-light px-3 py-1.5 font-Manrope text-xs text-black/80 sm:text-sm">
+            <span className="shrink-0 rounded-full bg-primary/25 px-3 py-1 font-Manrope text-xs text-bg-light sm:text-sm">
               {formatCount(offerCount)}
             </span>
           </button>
 
-          {families.map(({ name, color }) => {
+          {families.map((name) => {
             const amount = countFamily(name);
             return (
               <button
@@ -82,15 +81,17 @@ export default function Category() {
                 key={name}
                 onClick={() => handleNavigate(name)}
                 aria-label={`${name}, ${formatCount(amount)}`}
-                className={`flex min-h-28 flex-col items-start justify-end gap-0.5 rounded-2xl ${color} p-3 text-left transition hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark sm:min-h-32 sm:p-4`}
-              >
+                className="flex min-h-28 flex-col items-start justify-end gap-1 rounded-2xl bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_25%,#D8CAB8_100%)] p-3 text-left shadow-md transition hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark sm:min-h-32 sm:p-4">
                 <span className="mb-auto self-end">
-                  <LeafCategory aria-hidden="true" className="h-6 w-6 text-black/55" />
+                  <LeafCategory
+                    aria-hidden="true"
+                    className="h-6 w-6 text-primary-dark/70"
+                  />
                 </span>
-                <span className="text-lg font-semibold leading-tight sm:text-xl">
+                <span className="text-lg font-semibold leading-tight sm:text-lg">
                   {name}
                 </span>
-                <span className="font-Manrope text-xs text-black/80 sm:text-sm">
+                <span className="font-Manrope text-xs text-black sm:text-sm">
                   {formatCount(amount)}
                 </span>
               </button>
@@ -101,9 +102,8 @@ export default function Category() {
             type="button"
             onClick={() => handleNavigate("Todo")}
             aria-label={`Todo, ${formatCount(plants?.length)}`}
-            className="flex min-h-28 flex-col justify-end gap-0.5 rounded-2xl bg-primary-dark p-3 text-left text-bg-light transition hover:bg-primary-dark/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark sm:min-h-32 sm:p-4"
-          >
-            <span className="text-lg font-semibold leading-tight sm:text-xl">
+            className="flex min-h-28 flex-col justify-end gap-1 rounded-2xl bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_25%,#D8CAB8_100%)] p-3 text-left text-black shadow-md transition hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark sm:min-h-32 sm:p-4">
+            <span className="text-base font-semibold leading-tight sm:text-lg">
               Todo
             </span>
             <span className="font-Manrope text-xs text-bg-light/85 sm:text-sm">

@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
-import { Footer, Header } from "../Components/common";
+import { Footer, Header, LeafGradientBackground } from "../Components/common";
 import { ScrollToTop } from "../Components/mainLayout";
 export default function MainLayout() {
   const location = useLocation();
@@ -10,6 +10,7 @@ export default function MainLayout() {
     <>
       <div className="relative isolate flex min-h-svh flex-col bg-bg-light">
         <ScrollToTop />
+        {location.pathname === "/categories" && <LeafGradientBackground />}
         <Header />
 
         <main className="relative z-10 flex-1">

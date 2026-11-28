@@ -1,13 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
-import { User, Phone, Location } from "../../assets/icons";
-import { BnaIcon, CashIcon, MercadoPagoIcon } from "../../assets/images";
+import { User, Phone } from "../../assets/icons";
+import { Bank, Wallet, CardCheckout, BgLocation } from "../../assets/icons";
 import LocationModal from "../../Components/checkout/LocationModal";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
 import { isProductAvailable } from "../../utils/productAvailability";
 import {
-  formatLocation,
   readSavedLocation,
   saveLocation,
   type SavedLocation,
@@ -63,6 +62,7 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const navigate = useNavigate();
   const { removeItem } = useCart();
+
   useEffect(() => {
     if (!items || items.length === 0) {
       navigate("/", { replace: true });
@@ -79,9 +79,7 @@ export default function Checkout() {
           items.map((item) =>
             axios.get<CheckoutPlant>(
               `${API_BASE_URL}/api/plantas/${item.plantId}`,
-              {
-                signal: controller.signal,
-              },
+              { signal: controller.signal },
             ),
           ),
         );
@@ -169,200 +167,244 @@ export default function Checkout() {
     }
   };
 
+  const originalTotal = plants.reduce((total, plant) => {
+    const item = items?.find(({ plantId }) => plantId === plant.id);
+    return item ? total + plant.precio * item.quantity : total;
+  }, 0);
+  const total = plants.reduce((sum, plant) => {
+    const item = items?.find(({ plantId }) => plantId === plant.id);
+    return item
+      ? sum + discountedPrice(plant.precio, plant.discount) * item.quantity
+      : sum;
+  }, 0);
+  const totalDiscount = originalTotal - total;
+
+  const paymentOptions: Array<{
+    value: PaymentMethod;
+    label: string;
+  }> = [
+    { value: "transferencia", label: "Transferencia bancaria" },
+    { value: "mercado_pago", label: "Mercado Pago" },
+    { value: "efectivo", label: "Efectivo" },
+  ];
+
   return (
-    <main className="min-h-svh bg-bg-light flex w-full flex-col gap-6 items-center px-4 pb-24">
-      <section className="w-full max-w-2xl flex flex-col gap-3 font-Manrope text-black font-light text-sm mt-4">
+    <main className="min-h-svh bg-primary pb-0 font-Manrope text-primary-darkest">
+      <section className="relative h-64 overflow-hidden bg-primary sm:h-72">
+        <div className="absolute inset-0 bg-primary h-64" aria-hidden="true">
+          <BgLocation className="h-full w-full" />
+        </div>
+        <div
+          className="absolute left-1/2 top-8 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary-dark/20"
+          aria-hidden="true">
+          <div className="flex size-12 items-center justify-center rounded-full bg-primary-dark text-bg-light shadow-md">
+            <svg
+              viewBox="0 0 24 24"
+              className="size-6 fill-none stroke-current stroke-2"
+              aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.5" />
+            </svg>
+          </div>
+        </div>
+        <div className="absolute inset-x-4 bottom-6 z-10 mx-auto flex min-h-20 max-w-2xl items-center justify-between gap-3 rounded-[28px] border border-white/70 bg-bg-light px-4 py-3 shadow-[0_8px_20px_rgba(42,66,38,0.18)] sm:px-6">
+          <div className="min-w-0">
+            <p className="text-sm text-primary-dark font-medium sm:text-sm">
+              Entrega en
+            </p>
+            <p className="truncate font-Outfit text-base font-semibold text-primary-darkest sm:text-lg">
+              {displayAddress || "Tu ubicación"}
+            </p>
+            {savedLocation?.details && (
+              <p className="mt-1 truncate text-xs text-alt-faded">
+                {savedLocation.details}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowLocationModal(true)}
+              className="mt-1 cursor-pointer text-left text-sm font-Outfit font-base text-alt-dark underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark">
+              {savedLocation ? "Cambiar dirección" : "Agregar dirección"}
+            </button>
+          </div>
+          <span className="shrink-0 rounded-xs bg-primary-dark px-2 py-1.5 text-sm font-Outfit font-base text-white sm:text-xs">
+            Envío gratis!
+          </span>
+        </div>
+      </section>
+
+      <div className="relative -mt-1 rounded-t-4xl bg-bg-light px-4 pb-6 pt-4 sm:px-6">
         <form
           id="checkout-form"
           onSubmit={handleSubmit}
-          className="flex flex-col gap-3">
-          <span className="font-Outfit font-normal text-lg">
-            Datos de contacto
-          </span>
-          <label className="relative flex items-center">
-            <User className="absolute left-3 h-5 text-alt-faded" />
-            <input
-              name="nombre"
-              type="text"
-              id="nombre"
-              placeholder="Nombre completo"
-              className="border border-alt-faded rounded-sm focus:outline-none h-10 px-10 w-full shadow-sm"
-            />
-          </label>
-          <label className="relative flex items-center">
-            <Phone className="absolute left-3 h-5" />
-            <input
-              name="telefono"
-              type="tel"
-              id="telefono"
-              placeholder="Numero de telefono"
-              className="border border-alt-faded rounded-sm focus:outline-none h-10 px-10 w-full shadow-sm"
-            />
-          </label>
-          <button
-            type="button"
-            className="relative flex items-center border border-alt-faded rounded-sm focus:outline-none h-13 px-10 w-full shadow-sm cursor-pointer text-left"
-            onClick={() => {
-              setShowLocationModal(true);
-            }}>
-            <Location className="absolute left-3 h-5" />
-            <div className="flex flex-col">
-              <span className="font-normal text-black">
-                {displayAddress || "Tu ubicación"}
-              </span>
-              <span className="font-normal text-xs text-alt-faded">
-                {savedLocation
-                  ? formatLocation(savedLocation)
-                  : "Agregar dirección"}
-              </span>
-              {savedLocation?.details && (
-                <span className="font-normal text-xs text-alt-faded truncate">
-                  Detalles: {savedLocation.details}
-                </span>
-              )}
+          className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <section
+            aria-labelledby="contact-heading"
+            className="flex flex-col gap-3">
+            <h1
+              id="contact-heading"
+              className="font-Outfit text-xl font-medium text-primary-darkest">
+              Datos de contacto
+            </h1>
+            <label className="relative flex min-h-12 items-center">
+              <User
+                className="pointer-events-none absolute left-3 size-5 text-alt-dark"
+                aria-hidden="true"
+              />
+              <input
+                name="nombre"
+                type="text"
+                id="nombre"
+                autoComplete="name"
+                placeholder="Nombre completo"
+                aria-label="Nombre completo"
+                className="h-12 w-full rounded-2xl border border-alt/30 bg-bg-dark pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25 sm:text-base"
+              />
+            </label>
+            <label className="relative flex min-h-12 items-center">
+              <Phone
+                className="pointer-events-none absolute left-3 size-5 text-alt-dark"
+                aria-hidden="true"
+              />
+              <input
+                name="telefono"
+                type="tel"
+                id="telefono"
+                autoComplete="tel"
+                placeholder="Número"
+                aria-label="Número de teléfono (opcional)"
+                className="h-12 w-full rounded-2xl border border-alt/30 bg-bg-dark pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25 sm:text-base"
+              />
+            </label>
+          </section>
+
+          <fieldset
+            className="flex flex-col gap-3"
+            aria-describedby="payment-hint">
+            <legend className="mb-1 font-Outfit text-xl font-medium text-primary-darkest">
+              Medios de pago
+            </legend>
+            <p id="payment-hint" className="sr-only">
+              Seleccioná un medio de pago para continuar.
+            </p>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {paymentOptions.map(({ value, label }) => {
+                const isSelected = paymentMethod === value;
+                return (
+                  <label key={value} className="block cursor-pointer">
+                    <input
+                      className="peer sr-only"
+                      name="pago"
+                      type="radio"
+                      value={value}
+                      checked={isSelected}
+                      onChange={() => setPaymentMethod(value)}
+                    />
+                    <span
+                      className={`flex min-h-25 flex-col items-center justify-center gap-2 bg-bg-light rounded-2xl border px-2 py-3 text-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-dark sm:min-h-32 sm:gap-3 ${
+                        isSelected
+                          ? "border-primary-dark/60 bg-bg-order"
+                          : "border-bg-darker bg-bg-light hover:bg-bg-dark/70"
+                      }`}>
+                      {value === "transferencia" ? (
+                        <Bank className="w-7" />
+                      ) : value === "efectivo" ? (
+                        <Wallet className="w-7" />
+                      ) : (
+                        <CardCheckout className="w-7" />
+                      )}
+                      <span className="font-Outfit text-sm font-base leading-tight text-primary-darkest sm:text-sm">
+                        {label}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
-          </button>
-        </form>
-      </section>
-      <section className="w-full max-w-2xl flex flex-col justify-start gap-3 font-Manrope text-black font-light text-sm">
-        <hr className="border border-black/30" />
-        <span className="font-Outfit font-normal text-lg">Medios de pago</span>
-        <form className="px-4 flex flex-col gap-4">
-          <label className="flex gap-3 items-center">
-            <input
-              name="pago"
-              type="radio"
-              value="transferencia"
-              form="checkout-form"
-              checked={paymentMethod === "transferencia"}
-              onChange={() => setPaymentMethod("transferencia")}
-              className="appearance-none w-4 h-4 border border-black/30 bg-bg-light rounded-lg checked:bg-primary checked:border-primary"
-            />
-            <div className="flex items-center gap-2">
-              <div className="border border-black/10 rounded-full p-1">
-                <img src={BnaIcon} alt="" className="h-5" />
-              </div>
-              <span>Transferencia</span>
-            </div>
-          </label>
-          <label className="flex gap-3 items-center">
-            <input
-              name="pago"
-              type="radio"
-              value="mercado_pago"
-              form="checkout-form"
-              checked={paymentMethod === "mercado_pago"}
-              onChange={() => setPaymentMethod("mercado_pago")}
-              className="appearance-none w-4 h-4 border border-black/30 bg-bg-light rounded-lg checked:bg-primary checked:border-primary"
-            />
-            <div className="flex items-center gap-2">
-              <div className="border border-black/10 rounded-full p-1">
-                <img src={MercadoPagoIcon} alt="" className="h-5" />
-              </div>
-              <span>Mercado Pago</span>
-            </div>
-          </label>
-          <label className="flex gap-3 items-center">
-            <input
-              name="pago"
-              type="radio"
-              value="efectivo"
-              form="checkout-form"
-              checked={paymentMethod === "efectivo"}
-              onChange={() => setPaymentMethod("efectivo")}
-              className="appearance-none w-4 h-4 border border-black/30 bg-bg-light rounded-lg checked:bg-primary checked:border-primary"
-            />
-            <div className="flex items-center gap-2">
-              <div className="border border-black/10 rounded-full p-1">
-                <img src={CashIcon} alt="" className="h-5" />
-              </div>
-              <span>Efectivo</span>
-            </div>
-          </label>
-        </form>
-      </section>
-      <section className="w-full max-w-2xl font-Manrope font-light text-black text-sm flex flex-col gap-3">
-        <hr className="border border-black/30" />
-        <span className="font-Outfit font-normal text-lg">
-          Resumen de compra
-        </span>
-        {isLoadingPlants && <span>Cargando productos...</span>}
-        {loadError && <span className="text-red-700">{loadError}</span>}
-        {plants.map((plant, index) => {
-          const item = items?.find((i) => i.plantId === plant.id);
-          if (!item) return null;
-          const quantity = item.quantity;
-          const price = discountedPrice(plant.precio, plant.discount);
-          return (
-            <div
-              key={`${plant.id}-${index}`}
-              className="flex justify-between items-center">
-              <span>
-                {quantity} x {plant.familia} {plant.nombre}
-              </span>
-              <span>{formatMoney(price * quantity)}</span>
-            </div>
-          );
-        })}
-        {plants.map((plant, index) => {
-          const item = items?.find((i) => i.plantId === plant.id);
-          if (!item) return null;
-          const discountedPriceValue = discountedPrice(
-            plant.precio,
-            plant.discount,
-          );
-          if (plant.discount > 0) {
-            return (
-              <div
-                key={index}
-                className="flex justify-between items-center text-black text-sm font-Manrope font-light">
-                <span>Descuento total</span>
-                <span className="text-primary-dark">
-                  -
-                  {formatMoney(
-                    (plant.precio - discountedPriceValue) * item.quantity,
-                  )}
-                </span>
-              </div>
-            );
-          }
-        })}
-        <div className="flex justify-between items-center">
-          <span>Envio</span>
-          <span className="text-primary-dark">Gratis</span>
-        </div>
-      </section>
-      <section className="w-full max-w-2xl flex flex-col gap-3 justify-between text-black text-xl">
-        <hr className="border border-black/30" />
-        <div className="flex justify-between">
-          <span className="font-Outfit font-normal">Total</span>
-          <span className="font-Manrope font-normal">
-            {formatMoney(
-              plants.reduce((acc, plant) => {
-                const item = items?.find((i) => i.plantId === plant.id);
-                if (!item) return acc;
-                const quantity = item.quantity;
-                const price = discountedPrice(plant.precio, plant.discount);
-                return acc + price * quantity;
-              }, 0),
+          </fieldset>
+
+          <section
+            aria-labelledby="summary-heading"
+            className="flex flex-col gap-2 pb-32">
+            <h2
+              id="summary-heading"
+              className="font-Outfit text-xl font-medium text-primary-darkest">
+              Resumen de compra
+            </h2>
+            {isLoadingPlants && (
+              <p className="text-sm text-primary-dark/75" role="status">
+                Cargando productos...
+              </p>
             )}
-          </span>
+            {loadError && (
+              <p className="text-sm text-cancel" role="alert">
+                {loadError}
+              </p>
+            )}
+            {plants.map((plant) => {
+              const item = items?.find(({ plantId }) => plantId === plant.id);
+              if (!item) return null;
+              return (
+                <div
+                  key={plant.id}
+                  className="flex items-start justify-between gap-4 text-base text-primary-darkest">
+                  <span className="min-w-0">
+                    {plant.familia} {plant.nombre} x{item.quantity}
+                  </span>
+                  <span className="shrink-0 font-Outfit text-lg">
+                    {formatMoney(
+                      discountedPrice(plant.precio, plant.discount) *
+                        item.quantity,
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+            {totalDiscount > 0 && (
+              <div className="flex justify-between gap-4 text-base text-primary-dark">
+                <span>Descuento de productos</span>
+                <span className="shrink-0 font-Outfit text-lg">
+                  − {formatMoney(totalDiscount)}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between gap-4 text-base text-primary-dark">
+              <span>Envío</span>
+              <span className="text-primary-dark font-Outfit text-lg font-medium">
+                Gratis
+              </span>
+            </div>
+          </section>
+        </form>
+      </div>
+
+      <section className="fixed bottom-5 left-1/2 z-20 flex w-11/12 max-w-2xl -translate-x-1/2 rounded-full border bg-primary-dark py-3 pl-6 pr-3 text-white">
+        <div className="grid w-full grid-cols-2 items-center">
+          <div className="flex flex-col font-Outfit text-lg font-base">
+            <span>Total</span>
+            <span className="font-Manrope font-bold text-3xl">
+              {formatMoney(total)}
+            </span>
+          </div>
+          {submitError && (
+            <p
+              className="absolute -top-6 mb-2 text-center text-sm text-cancel"
+              role="alert">
+              {submitError}
+            </p>
+          )}
+          <div className="w-full h-full flex justify-center items-center">
+            <button
+              form="checkout-form"
+              type="submit"
+              disabled={isSubmitting || isLoadingPlants || !!loadError}
+              className="min-h-11/12 w-full rounded-full bg-bg-light font-Outfit text-lg font-medium text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
+              {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
+            </button>
+          </div>
         </div>
       </section>
-      <section className="w-full min-h-22 flex flex-col gap-3 justify-between items-center text-black text-xl font-Outfit font-light bg-bg-light fixed bottom-0 z-30 px-4 pb-3 shadow-[0_-4px_20px_rgba(0,0,0,0.25)]">
-        {submitError && (
-          <span className="w-11/12 text-center font-Manrope text-sm text-red-700">
-            {submitError}
-          </span>
-        )}
-        <button
-          form="checkout-form"
-          type="submit"
-          disabled={isSubmitting || isLoadingPlants || !!loadError}
-          className="w-full max-w-2xl py-2 mt-3 bg-primary-dark/80 text-bg-light rounded-md shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
-          {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
-        </button>
-      </section>
+
       {showLocationModal && (
         <LocationModal
           initialLocation={savedLocation}
