@@ -41,9 +41,12 @@ function discountedPrice(price: number, discount: number) {
 
 function SelectionBox({ selected }: { selected: boolean }) {
   return selected ? (
-    <Checked className="h-5 w-5 shrink-0" aria-hidden="true" />
+    <Checked className="h-6 w-6 shrink-0" aria-hidden="true" />
   ) : (
-    <span className="inline-flex h-5 w-5 shrink-0 rounded-xs border border-black/40" aria-hidden="true" />
+    <span
+      className="inline-flex h-6 w-6 shrink-0 rounded-md border border-black/40"
+      aria-hidden="true"
+    />
   );
 }
 
@@ -51,7 +54,9 @@ export default function Cart() {
   const navigate = useNavigate();
   const { cart, removeItem, setQuantity } = useCart();
   const [cartProducts, setCartProducts] = useState<CartProduct[]>([]);
-  const [selectedProductIds, setSelectedProductIds] = useState<Set<number>>(new Set());
+  const [selectedProductIds, setSelectedProductIds] = useState<Set<number>>(
+    new Set(),
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const loadedProductIds = useRef<Set<number>>(new Set());
@@ -90,11 +95,19 @@ export default function Cart() {
 
       setCartProducts(products);
       setSelectedProductIds((current) => {
-        const nextIds = new Set(products.filter(({ plant }) => isProductAvailable(plant)).map(({ plant }) => plant.id));
+        const nextIds = new Set(
+          products
+            .filter(({ plant }) => isProductAvailable(plant))
+            .map(({ plant }) => plant.id),
+        );
         const next = new Set([...current].filter((id) => nextIds.has(id)));
 
         products.forEach(({ plant }) => {
-          if (isProductAvailable(plant) && !loadedProductIds.current.has(plant.id)) next.add(plant.id);
+          if (
+            isProductAvailable(plant) &&
+            !loadedProductIds.current.has(plant.id)
+          )
+            next.add(plant.id);
         });
 
         loadedProductIds.current = nextIds;
@@ -126,18 +139,28 @@ export default function Cart() {
     return Array.from(groups, ([family, products]) => ({ family, products }));
   }, [cartProducts]);
 
-  const availableProducts = cartProducts.filter(({ plant }) => isProductAvailable(plant));
-  const selectedProducts = availableProducts.filter(({ plant }) => selectedProductIds.has(plant.id));
-  const totalUnits = selectedProducts.reduce((total, product) => total + product.quantity, 0);
+  const availableProducts = cartProducts.filter(({ plant }) =>
+    isProductAvailable(plant),
+  );
+  const selectedProducts = availableProducts.filter(({ plant }) =>
+    selectedProductIds.has(plant.id),
+  );
+  const totalUnits = selectedProducts.reduce(
+    (total, product) => total + product.quantity,
+    0,
+  );
   const originalTotal = selectedProducts.reduce(
     (total, { plant, quantity }) => total + plant.precio * quantity,
     0,
   );
   const total = selectedProducts.reduce(
-    (sum, { plant, quantity }) => sum + discountedPrice(plant.precio, plant.discount) * quantity,
+    (sum, { plant, quantity }) =>
+      sum + discountedPrice(plant.precio, plant.discount) * quantity,
     0,
   );
-  const allSelected = availableProducts.length > 0 && availableProducts.every(({ plant }) => selectedProductIds.has(plant.id));
+  const allSelected =
+    availableProducts.length > 0 &&
+    availableProducts.every(({ plant }) => selectedProductIds.has(plant.id));
 
   const toggleProduct = (plantId: number) => {
     if (!availableProducts.some(({ plant }) => plant.id === plantId)) return;
@@ -151,13 +174,17 @@ export default function Cart() {
 
   const toggleAll = () => {
     setSelectedProductIds(
-      allSelected ? new Set() : new Set(availableProducts.map(({ plant }) => plant.id)),
+      allSelected
+        ? new Set()
+        : new Set(availableProducts.map(({ plant }) => plant.id)),
     );
   };
 
   const toggleFamily = (products: CartProduct[]) => {
     products = products.filter(({ plant }) => isProductAvailable(plant));
-    const familyIsSelected = products.every(({ plant }) => selectedProductIds.has(plant.id));
+    const familyIsSelected = products.every(({ plant }) =>
+      selectedProductIds.has(plant.id),
+    );
 
     setSelectedProductIds((current) => {
       const next = new Set(current);
@@ -170,14 +197,18 @@ export default function Cart() {
   };
 
   const updateQuantity = (plantId: number, quantity: number) => {
-    setCartProducts((current) => current.map((product) =>
-      product.plant.id === plantId ? { ...product, quantity } : product,
-    ));
+    setCartProducts((current) =>
+      current.map((product) =>
+        product.plant.id === plantId ? { ...product, quantity } : product,
+      ),
+    );
     setQuantity(plantId, quantity);
   };
 
   const removeProduct = (plantId: number) => {
-    setCartProducts((current) => current.filter(({ plant }) => plant.id !== plantId));
+    setCartProducts((current) =>
+      current.filter(({ plant }) => plant.id !== plantId),
+    );
     setSelectedProductIds((current) => {
       const next = new Set(current);
       next.delete(plantId);
@@ -188,174 +219,218 @@ export default function Cart() {
 
   return (
     <main className="min-h-svh bg-bg-light pb-40 font-Outfit text-black">
-
-      
       <section>
         {!isLoading && !error && cartProducts.length > 0 && (
           <button
-          type="button"
-          onClick={toggleAll}
-          disabled={availableProducts.length === 0}
-          className="flex h-10 w-full items-center gap-2 border-b border-black/20 bg-bg px-2 text-left font-Outfit font-light text-sm text-black shadow-sm"
-          aria-pressed={allSelected}
-        >
-          <SelectionBox selected={allSelected} />
-          Todos los productos
-        </button>
+            type="button"
+            onClick={toggleAll}
+            disabled={availableProducts.length === 0}
+            className="flex h-10 w-full items-center gap-2 bg-primary/40 px-4 text-left font-Outfit font-light text-sm text-black"
+            aria-pressed={allSelected}>
+            <SelectionBox selected={allSelected} />
+            Todos los productos
+          </button>
         )}
-        
 
         {isLoading && <p className="px-2 py-8">Cargando carrito...</p>}
         {error && <p className="px-2 py-8 text-cancel">{error}</p>}
 
         {!isLoading && !error && cartProducts.length === 0 && (
-          <div className="flex flex-col items-center gap-4 px-2 py-16 text-center">
-            <p className="font-Outfit text-black text-2xl">Tu carrito esta vacio</p>
+          <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
+            <p className="font-Outfit text-black text-2xl">
+              Tu carrito esta vacio
+            </p>
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="rounded-sm bg-primary-dark px-6 py-2 font-Manrope font-normal text-lg text-bg-light shadow-md cursor-pointer"
-            >
+              className="rounded-sm bg-primary-dark px-6 py-2 font-Manrope font-normal text-lg text-bg-light shadow-md cursor-pointer">
               Ver plantas
             </button>
           </div>
         )}
 
         {groupedProducts.map(({ family, products }) => {
-          const availableFamilyProducts = products.filter(({ plant }) => isProductAvailable(plant));
-          const familyIsSelected = availableFamilyProducts.length > 0 && availableFamilyProducts.every(({ plant }) => selectedProductIds.has(plant.id));
+          const availableFamilyProducts = products.filter(({ plant }) =>
+            isProductAvailable(plant),
+          );
+          const familyIsSelected =
+            availableFamilyProducts.length > 0 &&
+            availableFamilyProducts.every(({ plant }) =>
+              selectedProductIds.has(plant.id),
+            );
           return (
-          <section key={family} className="mx-auto w-full max-w-3xl border-y border-black/20 bg-bg shadow-sm mt-4">
-            <button
-              type="button"
-              onClick={() => toggleFamily(products)}
-              disabled={availableFamilyProducts.length === 0}
-              className="flex h-10 w-full items-center gap-2 px-2 text-left font-Outfit text-sm"
-              aria-pressed={familyIsSelected}
-            >
-              <SelectionBox selected={familyIsSelected} />
-              Productos de {family}
-            </button>
+            <section
+              key={family}
+              className="mx-auto w-full max-w-3xl border-b border-black/20 bg-transparent mt-0 px-0">
+              <button
+                type="button"
+                onClick={() => toggleFamily(products)}
+                disabled={availableFamilyProducts.length === 0}
+                className="flex h-10 w-full items-center gap-2 px-4 text-left font-Outfit text-primary-darkest text-xl"
+                aria-pressed={familyIsSelected}>
+                {/*<SelectionBox selected={familyIsSelected} />*/}
+                {family}
+              </button>
 
-            {products.map(({ plant, quantity }) => {
-              const detailImage = plant.imagenes.find(({ tipo }) => tipo === "detail");
-              const image = detailImage
-                ? productImageUrl(detailImage.url)
-                : undefined;
-              const discountedUnitPrice = discountedPrice(plant.precio, plant.discount);
-              const quantityOptions = Array.from(
-                { length: Math.max(quantity, 1, Math.min(plant.stock || 1, 20)) },
-                (_, index) => index + 1,
-              );
+              {products.map(({ plant, quantity }) => {
+                const detailImage = plant.imagenes.find(
+                  ({ tipo }) => tipo === "detail",
+                );
+                const image = detailImage
+                  ? productImageUrl(detailImage.url)
+                  : undefined;
+                const discountedUnitPrice = discountedPrice(
+                  plant.precio,
+                  plant.discount,
+                );
+                const quantityOptions = Array.from(
+                  {
+                    length: Math.max(
+                      quantity,
+                      1,
+                      Math.min(plant.stock || 1, 20),
+                    ),
+                  },
+                  (_, index) => index + 1,
+                );
 
-              return (
-                <article key={plant.id} className="grid grid-cols-[24px_1fr] gap-3 border-t border-black/20 px-3 py-4">
-                  <button
-                    type="button"
-                    className="h-5 w-5"
-                    disabled={!isProductAvailable(plant)}
-                    onClick={() => toggleProduct(plant.id)}
-                    aria-label={`Seleccionar ${plant.nombre}`}
-                    aria-pressed={selectedProductIds.has(plant.id)}
-                  >
-                    <SelectionBox selected={selectedProductIds.has(plant.id)} />
-                  </button>
-
-                  <div className="grid grid-cols-[minmax(112px,0.8fr)_minmax(0,1.35fr)] gap-2">
-                    {image ? (
-                      <img
-                        src={image}
-                        alt={plant.nombre}
-                        className="h-full w-full rounded-sm bg-bg-darker/50 object-cover "
+                return (
+                  <article
+                    key={plant.id}
+                    className="grid grid-cols-[24px_1fr] justify-center items-center gap-3 px-3 py-4">
+                    <button
+                      type="button"
+                      className="h-8 w-8 "
+                      disabled={!isProductAvailable(plant)}
+                      onClick={() => toggleProduct(plant.id)}
+                      aria-label={`Seleccionar ${plant.nombre}`}
+                      aria-pressed={selectedProductIds.has(plant.id)}>
+                      <SelectionBox
+                        selected={selectedProductIds.has(plant.id)}
                       />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center rounded-sm bg-bg-darker/50 px-3 text-center text-sm text-black/60">
-                        Sin imagen
-                      </div>
-                    )}
+                    </button>
 
-                    <div className="flex min-w-0 flex-col">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="font-Outfit font-light text-sm  leading-tight">
-                          {[plant.familia, plant.nombre].filter(Boolean).join(" ")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => removeProduct(plant.id)}
-                          className="p-1"
-                          aria-label={`Quitar ${plant.nombre} del carrito`}
-                        >
-                          <Trash className="h-4 w-4" />
-                        </button>
-                      </div>
-
-                      {!isProductAvailable(plant) && (
-                        <span className="mt-2 font-Manrope text-xs text-cancel">Sin stock · No disponible para comprar</span>
+                    <div className="grid grid-cols-[minmax(112px,0.8fr)_minmax(0,1.35fr)] gap-2">
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={plant.nombre}
+                          className="h-full w-full rounded-sm bg-bg-darker/50 object-cover "
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center rounded-sm bg-bg-darker/50 px-3 text-center text-sm text-black/60">
+                          Sin imagen
+                        </div>
                       )}
-                      <div className="flex items-end justify-between pt-5 ">
-                        <label className="relative">
-                          <span className="sr-only">Cantidad de {plant.nombre}</span>
-                          <select
-                            value={quantity}
-                            disabled={!isProductAvailable(plant)}
-                            onChange={(event) => updateQuantity(plant.id, Number(event.target.value))}
-                            className="h-8 min-w-15 appearance-none rounded-md border border-black/20 bg-bg-light px-1 pr-5 text-xs outline-none cursor-pointer"
-                          >
-                            {quantityOptions.map((option) => (
-                              <option key={option} value={option}>{option} u.</option>
-                            ))}
-                          </select>
-                          <Arrow2 className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-secondary rotate-90" />
-                        </label>
 
-                        <div className="flex flex-col items-end gap-1 whitespace-nowrap">
-                          {plant.discount > 0 && (
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs text-black/50 line-through">{formatMoney(plant.precio * quantity)}</span>
-                              <DiscountBadge discount={plant.discount} size={'mini'} />
+                      <div className="flex min-w-0 flex-col">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-Outfit font-base text-black text-lg  leading-tight">
+                            {plant.nombre}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => removeProduct(plant.id)}
+                            className="p-1"
+                            aria-label={`Quitar ${plant.nombre} del carrito`}>
+                            <Trash className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        {!isProductAvailable(plant) && (
+                          <span className="mt-2 font-Manrope text-xs text-cancel">
+                            Sin stock · No disponible para comprar
+                          </span>
+                        )}
+                        <div className="flex items-end justify-between pt-5 ">
+                          <label className="relative">
+                            <span className="sr-only">
+                              Cantidad de {plant.nombre}
+                            </span>
+                            <select
+                              value={quantity}
+                              disabled={!isProductAvailable(plant)}
+                              onChange={(event) =>
+                                updateQuantity(
+                                  plant.id,
+                                  Number(event.target.value),
+                                )
+                              }
+                              className="h-8 min-w-15 appearance-none rounded-xl border border-black/20 bg-bg px-3 pr-5 text-xs outline-none cursor-pointer">
+                              {quantityOptions.map((option) => (
+                                <option key={option} value={option}>
+                                  {option} u.
+                                </option>
+                              ))}
+                            </select>
+                            <Arrow2 className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-secondary rotate-90" />
+                          </label>
+
+                          <div className="flex flex-col items-end gap-0 whitespace-nowrap">
+                            {plant.discount > 0 && (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-black/50 line-through">
+                                  {formatMoney(plant.precio * quantity)}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex gap-3 w-full">
+                              <DiscountBadge
+                                discount={plant.discount}
+                                size={"mini"}
+                              />
+                              <span className="font-Outfit font-base text-black text-xl">
+                                {formatMoney(discountedUnitPrice * quantity)}
+                              </span>
                             </div>
-                          )}
-                          <span className="font-Outfit font-light text-black text-xl">{formatMoney(discountedUnitPrice * quantity)}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+                  </article>
+                );
+              })}
+            </section>
           );
         })}
       </section>
 
-      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)]">
+      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)]">
+        <div className="w-full absolute left-0 top-0 flex justify-center items-center h-5">
+          <div className="rounded-full px-5 h-1 z-20 bg-bg-darker"></div>
+        </div>
         <div className="mx-auto max-w-3xl">
-        <div className="mb-5 flex justify-between font-light text-sm">
-          <span>Productos ({totalUnits})</span>
-          <div className="flex gap-4">
-            {originalTotal > total && <span className="text-black/45 line-through">{formatMoney(originalTotal)}</span>}
+          <div className="mb-5 flex justify-between font-light text-sm">
+            <span>Productos ({totalUnits})</span>
+            <div className="flex gap-4">
+              {originalTotal > total && (
+                <span className="text-black/45 line-through">
+                  {formatMoney(originalTotal)}
+                </span>
+              )}
+              <span>{formatMoney(total)}</span>
+            </div>
+          </div>
+          <div className="mb-5 flex items-end justify-between font-medium text-xl">
+            <span>TOTAL</span>
             <span>{formatMoney(total)}</span>
           </div>
-        </div>
-        <div className="mb-5 flex items-end justify-between font-medium text-xl">
-          <span>TOTAL</span>
-          <span>{formatMoney(total)}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("/checkout", {
-            state: {
-              items: selectedProducts.map(({ plant, quantity }) => ({
-                plantId: plant.id,
-                quantity,
-              })),
-            },
-          })}
-          disabled={selectedProducts.length === 0}
-          className="h-10 w-full rounded-md bg-primary-dark/80 font-Outfit font-normal text-xl text-bg-light shadow-md disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-        >
-          Continuar
-        </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigate("/checkout", {
+                state: {
+                  items: selectedProducts.map(({ plant, quantity }) => ({
+                    plantId: plant.id,
+                    quantity,
+                  })),
+                },
+              })
+            }
+            disabled={selectedProducts.length === 0}
+            className="h-10 w-full rounded-md bg-primary-dark/80 font-Outfit font-normal text-xl text-bg-light shadow-md disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
+            Continuar
+          </button>
         </div>
       </aside>
     </main>
