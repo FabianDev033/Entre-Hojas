@@ -1,32 +1,21 @@
-import {
-  PotusPromo10Off,
-  PromoIcon,
-  SingonioIcon,
-  PotusIcon,
-  MonsteraIcon,
-  CalatheaIcon,
-  MarantaIcon,
-  PhilodendroIcon,
-  AnturioIcon,
-} from "../../assets/images";
+import { useState } from "react";
+import { PotusPromo10Off } from "../../assets/images";
 import { Truck, Plant } from "../../assets/icons";
 import { LeafGradientBackground } from "../../Components/common";
-import { useNavigate } from "react-router-dom";
 import { ProductList } from "../../Components/mainLayout";
 const categories = [
-  { name: "Todo", icon: PromoIcon, path: "./" },
-  { name: "Ofertas", icon: PromoIcon, path: "./categories/Ofertas" },
-  { name: "Singonio", icon: SingonioIcon, path: "/categories/Singonio" },
-  { name: "Potus", icon: PotusIcon, path: "/categories/Potus" },
-  { name: "Monstera", icon: MonsteraIcon, path: "/categories/Monstera" },
-  { name: "Maranta", icon: MarantaIcon, path: "/categories/Maranta" },
-  { name: "Calathea", icon: CalatheaIcon, path: "/categories/Calathea" },
+  { name: "Todo", family: "AllPlants" },
+  { name: "Ofertas", family: "Ofertas" },
+  { name: "Singonio", family: "Singonio" },
+  { name: "Potus", family: "Potus" },
+  { name: "Monstera", family: "Monstera" },
+  { name: "Maranta", family: "Maranta" },
+  { name: "Calathea", family: "Calathea" },
   {
     name: "Philodendro",
-    icon: PhilodendroIcon,
-    path: "/categories/Philodendro",
+    family: "Philodendro",
   },
-  { name: "Anturio", icon: AnturioIcon, path: "/categories/Anturio" },
+  { name: "Anturio", family: "Anturio" },
 ];
 const features = [
   { name: "San Luis y Villa Mercedes", icon: Truck },
@@ -34,13 +23,7 @@ const features = [
 ];
 
 export default function Home() {
-  const navigate = useNavigate();
-
-  const handleCategories = (path?: string) => {
-    if (path) {
-      navigate(path);
-    }
-  };
+  const [selectedFamily, setSelectedFamily] = useState("AllPlants");
 
   return (
     <main className="w-full flex flex-col items-center text-white gap-0">
@@ -88,22 +71,22 @@ export default function Home() {
           </div>
         </section>
         <section className="relative z-10 flex overflow-x-auto scrollbar-none gap-2 sm:gap-8 w-full max-w-6xl h-fit px-4 py-3">
-          {categories.map((category, index) => (
-            <div
-              key={index}
-              className={`flex shrink-0 flex-col items-center gap-0 cursor-pointer border px-5 py-2 rounded-full border-black/20 ${category.name == "Todo" ? "bg-primary" : "bg-bg-light"}`}
-              onClick={() => {
-                handleCategories(category.path);
-              }}>
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.name}
+              aria-pressed={selectedFamily === category.family}
+              className={`flex shrink-0 flex-col items-center gap-0 border px-5 py-2 rounded-full border-black/20 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest ${selectedFamily === category.family ? "bg-primary" : "bg-bg-light"}`}
+              onClick={() => setSelectedFamily(category.family)}>
               <span className="text-sm font-Outfit text-black">
                 {category.name}
               </span>
-            </div>
+            </button>
           ))}
         </section>
       </div>
       <section className="w-full h-full">
-        <ProductList family="AllPlants" />
+        <ProductList family={selectedFamily} showTitle={false} />
       </section>
     </main>
   );

@@ -21,7 +21,13 @@ export interface Plant {
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
-export default function ProductList({ family }: { family?: string }) {
+export default function ProductList({
+  family,
+  showTitle = true,
+}: {
+  family?: string;
+  showTitle?: boolean;
+}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const query = (searchParams.get("q") ?? "").trim();
@@ -94,9 +100,11 @@ export default function ProductList({ family }: { family?: string }) {
 
   return (
     <main className="bg-bg-light flex w-full flex-col items-center pt-0 min-h-[calc(100svh-64px)]">
-      <span className="font-Outfit text-4xl self-start w-full max-w-6xl px-4 text-black text-shadow-sm">
-        {title}
-      </span>
+      {showTitle && title && (
+        <span className="font-Outfit text-4xl self-start w-full max-w-6xl px-4 text-black text-shadow-sm">
+          {title}
+        </span>
+      )}
 
       {isLoading && (
         <p className="mt-6 px-4 font-Manrope text-black" role="status">
