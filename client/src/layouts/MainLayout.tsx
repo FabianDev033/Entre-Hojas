@@ -8,18 +8,16 @@ export default function MainLayout() {
 
   return (
     <>
-    <div className="relative isolate flex min-h-svh flex-col bg-bg-light">
-      <ScrollToTop/>
-      {location.pathname === "/" && (
-        <LeafGradientBackground className="absolute inset-x-0 top-0 z-0 h-80" />
-      )}
-      <Header/>
+      <div className="relative isolate flex min-h-svh flex-col bg-bg-light">
+        <ScrollToTop />
+        {location.pathname === "/categories" && <LeafGradientBackground />}
+        <Header />
 
-      <main className="relative z-10 flex-1">
-        <Outlet />
-      </main>
-      {!isCartPage && !isCheckoutPage && <Footer />}
-    </div>
+        <main className="relative z-10 flex-1">
+          <Outlet />
+        </main>
+        {!isCartPage && !isCheckoutPage && <Footer />}
+      </div>
     </>
   );
 }

@@ -75,6 +75,7 @@ export default function Header() {
 
   const isCheckout = header.title === "Finaliza tu orden";
   const isOrder = header.title === "Entre Hojas";
+  const isCategoryLanding = pathname === "/categories";
   const handleHomeNavigate = () => {
     navigate(pathname === "/" ? "/admin" : "/");
   };
@@ -82,33 +83,25 @@ export default function Header() {
   return (
     <div
       className={`
-        ${isCheckout ? "flex items-center" : "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center"}
-        px-3 py-2 sm:px-6 w-full min-h-12 pt-2
-        ${header.showShadow ? "shadow-md border-b border-black/30" : ""}
-        ${pathname === "/" ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
-        relative z-20
+        ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 sm:px-6 w-full min-h-12 pt-2 relative z-20"}
+        ${header.showShadow && !isCategoryLanding && !isCheckout ? "shadow-md border-b border-black/30" : ""}
+        ${isCheckout || pathname === "/" || isCategoryLanding ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
       `}>
       {header.showBackButton ? (
         <button
           type="button"
           aria-label="Volver"
           className={`
-            flex h-10 items-center gap-4 rounded-full
-            ${isCheckout ? "w-full" : ""}
+            flex items-center gap-4 rounded-full
+            ${isCheckout ? "h-10 w-10 shrink-0 justify-center bg-bg-light shadow-md" : "h-10"}
             ${isOrder ? "w-full px-3 py-2 justify-center bg-[#fff]" : ""}
           `}
           onClick={() => navigate(-1)}>
-          <Arrow className="size-4" />
+          <Arrow className="size-5 text-primary-darkest" />
 
           {header.title === "Carrito" && (
             <div className="font-Outfit font-normal text-black text-lg">
               Carrito
-            </div>
-          )}
-
-          {isCheckout && (
-            <div className="font-Outfit font-normal text-black text-lg">
-              Finaliza tu orden
             </div>
           )}
         </button>

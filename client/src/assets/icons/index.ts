@@ -49,3 +49,7 @@ export { default as MiniAdd } from "./MiniAdd";
 export { default as LeafCategory } from "./LeafCategory";
 export { default as LeafBg } from "./LeafBg";
 export { default as AcceptMini } from "./AcceptMini";
+export { default as CardCheckout } from "./CardCheckout";
+export { default as Bank } from "./Bank";
+export { default as Wallet } from "./Wallet";
+export { default as BgLocation } from "./BgLocation";
