@@ -18,7 +18,7 @@ export default function Footer() {
     <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-8 pb-[calc(0.75rem)] transform-gpu will-change-transform">
       <nav
         aria-label="Navegación principal"
-        className={`pointer-events-auto mx-auto flex h-15 w-full max-w-160 items-center justify-around rounded-full px-2 ${
+        className={`pointer-events-auto mx-auto flex h-15 w-full max-w-160 items-center justify-around rounded-full px-2 shadow-md ${
           isOrderPage ? "bg-[#fff]" : "bg-bg"
         }`}>
         {items.map(({ label, path, Icon }) => (

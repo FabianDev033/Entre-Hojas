@@ -222,7 +222,12 @@ export default function LocationModal({
             />
           </div>
           
-          <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void showTypedAddress(); }}>
+          <form
+            className="flex gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void showTypedAddress();
+            }}>
             <label className="relative flex items-center flex-1">
               <Location className="absolute left-3 h-5" />
               <input
@@ -239,13 +244,20 @@ export default function LocationModal({
             </label>
           </form>
           <button
-              type="submit"
-              className="flex justify-center items-center rounded-sm gap-2 bg-primary-dark/35 h-10 px-3 shadow-sm font-Manrope font-medium text-lg text-primary-dark cursor-pointer disabled:cursor-wait disabled:opacity-70"
-              disabled={isSearching}
-            >
-              {isSearching ? "Buscando..." : "Buscar"}
-              <Search className="text-primary-dark h-6 w-6"/>
-            </button>
+            type="button"
+            onClick={() => void showTypedAddress()}
+            className="flex h-10 items-center justify-center gap-2 rounded-sm bg-primary-dark/35 px-3 font-Manrope text-lg font-medium text-primary-dark shadow-sm disabled:cursor-wait disabled:opacity-70"
+            disabled={isSearching}>
+            {isSearching ? "Buscando..." : "Buscar"}
+            <Search className="size-6 text-primary-dark" />
+          </button>
+          <button
+            type="button"
+            onClick={useCurrentLocation}
+            className="min-h-10 rounded-sm border border-primary-dark/30 px-3 font-Manrope text-sm font-medium text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark disabled:cursor-wait disabled:opacity-70"
+            disabled={isLocating}>
+            {isLocating ? "Obteniendo ubicación..." : "Usar mi ubicación actual"}
+          </button>
           {error && <p className="font-Manrope text-xs text-red-700">{error}</p>}
           <p className="font-Manrope text-xs text-black/60">
             Hacemos envíos únicamente en Villa Mercedes y San Luis.
