@@ -9,7 +9,7 @@ test(
   { skip: process.env.RUN_DB_TESTS !== "1" },
   async () => {
     const { default: pool } = await import("../src/config/database.js");
-    const { default: plants } = await import("../src/models/planta.model.js");
+    const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
     const { default: app } = await import("../src/app.js");
     const { createAuthToken } = await import("../src/utils/auth-token.js");
     const server = app.listen(0, "127.0.0.1");
