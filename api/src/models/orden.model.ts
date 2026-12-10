@@ -1,6 +1,7 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { BaseModel } from "./base.model.js";
 import pool from "../config/database.js";
+import { randomUUID } from "node:crypto";
 export interface Orden {
   id: number;
   fecha: string | null;
@@ -58,6 +59,17 @@ export interface OrdenConsulta extends Orden {
   cliente: { nombre: string; telefono: string | null };
   items: OrdenDetalleConsulta[];
 }
+/** Datos que ve quien tiene el código de seguimiento: sin ids internos ni coordenadas. */
+export interface OrdenSeguimiento {
+  id: number;
+  fecha: string | null;
+  estado: string | null;
+  total: number;
+  direccion: string | null;
+  medioPago: PaymentMethod | null;
+  cliente: { nombre: string; telefono: string | null };
+  items: OrdenDetalleConsulta[];
+}
 interface OrdenJoinRow extends RowDataPacket {
   id: number;
   fecha: string | null;
@@ -105,10 +117,11 @@ class OrdenModel extends BaseModel<Orden> {
 
   async createFromCheckout(
     input: OrdenCheckoutInput,
-  ): Promise<{ orderId: number }> {
+  ): Promise<{ orderId: number; trackingCode: string }> {
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
+      const trackingCode = randomUUID();
       const items = Array.from(
         input.items.reduce((quantities, item) => {
           quantities.set(
@@ -156,7 +169,7 @@ class OrdenModel extends BaseModel<Orden> {
         ],
       );
       const [orderResult] = await connection.execute<ResultSetHeader>(
-        ` INSERT INTO ordenes (fecha, estado, estado_actualizado, total, clientes_id, direccion_entrega, detalle_ubicacion, latitud, longitud, medio_pago) VALUES (NOW(), ?, NOW(), ?, ?, ?, ?, ?, ?, ?) `,
+        ` INSERT INTO ordenes (fecha, estado, estado_actualizado, total, clientes_id, direccion_entrega, detalle_ubicacion, latitud, longitud, medio_pago, codigo_seguimiento) VALUES (NOW(), ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?) `,
         [
           "pendiente",
           total,
@@ -166,6 +179,7 @@ class OrdenModel extends BaseModel<Orden> {
           input.customer.latitude,
           input.customer.longitude,
           input.paymentMethod,
+          trackingCode,
         ],
       );
       for (const detail of details) {
@@ -184,7 +198,7 @@ class OrdenModel extends BaseModel<Orden> {
         );
       }
       await connection.commit();
-      return { orderId: orderResult.insertId };
+      return { orderId: orderResult.insertId, trackingCode };
     } catch (error) {
       await connection.rollback();
       throw error;
@@ -275,6 +289,29 @@ class OrdenModel extends BaseModel<Orden> {
       });
     }
     return order;
+  }
+  async findByTrackingCode(code: string): Promise<OrdenSeguimiento | null> {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM ordenes WHERE codigo_seguimiento = ?",
+      [code],
+    );
+    if (rows.length === 0) {
+      return null;
+    }
+    const order = await this.findOrderDetailById(Number(rows[0].id));
+    if (!order) {
+      return null;
+    }
+    return {
+      id: order.id,
+      fecha: order.fecha,
+      estado: order.estado,
+      total: order.total,
+      direccion: order.direccion,
+      medioPago: order.medioPago,
+      cliente: order.cliente,
+      items: order.items,
+    };
   }
 }
 export default new OrdenModel();

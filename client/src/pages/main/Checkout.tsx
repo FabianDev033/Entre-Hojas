@@ -134,7 +134,7 @@ export default function Checkout() {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      const response = await axios.post<{ orderId: number }>(
+      const response = await axios.post<{ orderId: number; trackingCode: string }>(
         `${API_BASE_URL}/api/ordenes/checkout`,
         {
           items,
@@ -152,7 +152,7 @@ export default function Checkout() {
         },
       );
       items.forEach(({ plantId }) => removeItem(plantId));
-      navigate(`/orden/${response.data.orderId}`, { replace: true });
+      navigate(`/orden/${response.data.trackingCode}`, { replace: true });
     } catch (error) {
       if (axios.isAxiosError(error)) {
         setSubmitError(

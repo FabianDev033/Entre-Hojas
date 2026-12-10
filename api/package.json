@@ -11,7 +11,8 @@
     "migrate:product-availability": "tsx src/scripts/migrate-product-availability.ts",
     "migrate:purchases": "tsx src/scripts/migrate-purchases.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "migrate:order-tracking": "tsx src/scripts/migrate-order-tracking.ts"
   },
   "license": "ISC",
   "devEngines": {

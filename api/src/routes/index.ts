@@ -27,7 +27,7 @@ router.get("/productos/:id", plantaController.findById);
 router.get("/imagenes", imagenController.findAll);
 router.get("/imagenes/:id", imagenController.findById);
 router.post("/ordenes/checkout", ordenController.checkout);
-router.get("/ordenes/:id", ordenController.findOrderDetailById);
+router.get("/ordenes/seguimiento/:codigo", ordenController.findByTrackingCode);
 
 router.use(requireAuth);
 router.get("/compras", compraController.findAll);
@@ -45,6 +45,7 @@ router.use("/plantas", createCrudRouter(plantaController));
 router.use("/productos", createCrudRouter(plantaController));
 router.use("/imagenes", createCrudRouter(imagenController));
 router.patch("/ordenes/:id/estado", ordenController.updateStatus);
+router.get("/ordenes/:id", ordenController.findOrderDetailById);
 router.use("/ordenes", createCrudRouter(ordenController));
 
 router.route("/orden-detalles")

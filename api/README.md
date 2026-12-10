@@ -20,7 +20,16 @@ Express + TypeScript API using an MVC-style structure:
 2. Copy `.env.example` to `.env` and set the MySQL credentials.
 3. Run `pnpm migrate:product-labels` to enable multiple labels (safe to run again).
 4. Run `pnpm migrate:pet-friendly` to add the optional pet suitability field (safe to run again).
-5. Run `pnpm dev` from this directory.
+5. Run `pnpm migrate:order-tracking` to give every order a random tracking code (safe to run again).
+6. Run `pnpm dev` from this directory.
+
+## Seguimiento de órdenes
+
+La página pública de la orden usa `GET /api/ordenes/seguimiento/:codigo`, donde
+`codigo` es un UUID aleatorio que devuelve el checkout (`trackingCode`). Responde
+solo estado, ítems, total, medio de pago y los datos de contacto que cargó el
+cliente; no expone coordenadas ni ids internos. Un código mal formado o
+inexistente responde 404. `GET /api/ordenes/:id` requiere sesión de administrador.
 
 The health check is `GET /health`. All application endpoints are under `/api`.
 

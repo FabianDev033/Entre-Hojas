@@ -38,6 +38,13 @@ class OrdenService extends BaseService<Orden> {
   async findAllWithDetails() {
     return ordenModel.findAllWithDetails();
   }
+  async findByTrackingCode(code: string) {
+    const order = await ordenModel.findByTrackingCode(code);
+    if (!order) {
+      throw new HttpError(404, "Order not found.");
+    }
+    return order;
+  }
   async findOrderDetailById(id: number) {
     const order = await ordenModel.findOrderDetailById(id);
     if (!order) {
