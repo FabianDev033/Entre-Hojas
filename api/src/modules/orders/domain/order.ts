@@ -10,6 +10,13 @@ export const orderStatuses = [
 ] as const;
 export type OrderStatus = (typeof orderStatuses)[number];
 
+export function isOrderStatus(value: unknown): value is OrderStatus {
+  return typeof value === "string" && orderStatuses.includes(value as OrderStatus);
+}
+
+/** Una orden cuenta como venta cuando está confirmada. */
+export const saleStatuses: readonly OrderStatus[] = ["confirmado"];
+
 export const paymentMethods = ["transferencia", "mercado_pago", "efectivo"] as const;
 export type PaymentMethod = (typeof paymentMethods)[number];
 
@@ -39,6 +46,8 @@ export interface PricedOrder {
 }
 
 export const orderErrors = {
+  orderNotFound: () => new DomainError("not_found", "ORDER_NOT_FOUND", "Order not found."),
+  invalidStatus: () => new DomainError("invalid", "INVALID_STATUS", "Invalid order status."),
   plantNotFound: () =>
     new DomainError("not_found", "PLANT_NOT_FOUND", "One or more plants were not found."),
   plantDisabled: () =>

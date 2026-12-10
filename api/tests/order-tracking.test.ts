@@ -9,10 +9,10 @@ process.env.DB_NAME = "tracking_test";
 process.env.DB_USER = "tracking_test";
 process.env.JWT_SECRET = "local-tracking-test";
 
-const { default: ordenService } = await import("../src/services/orden.service.js");
+const { container } = await import("../src/main/container.js");
 const lookups: string[] = [];
-Object.assign(ordenService, {
-  findByTrackingCode: async (code: string) => {
+Object.assign(container.orderQueries, {
+  getByTrackingCode: async (code: string) => {
     lookups.push(code);
     return { id: 7, total: 100, items: [] };
   },

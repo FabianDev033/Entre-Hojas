@@ -17,7 +17,9 @@ puertos y adaptadores, módulo por módulo. Lo ya migrado vive en `src/modules/<
 
 `src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de
 trabajo transaccional y el manejador de errores HTTP) y `src/main/container.ts`
-arma las dependencias. Migrado hasta ahora: checkout de órdenes.
+arma las dependencias. Migrado hasta ahora: órdenes (checkout, listado, detalle,
+cambio de estado y seguimiento). Las consultas de lectura usan un "read model"
+(`OrderReadModel`) que arma la vista con SQL, sin pasar por el dominio.
 
 ## Setup
 

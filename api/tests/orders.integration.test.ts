@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import type { AddressInfo } from "node:net";
+import { test } from "node:test";
+
+// Recorre el ciclo de una orden por HTTP contra MySQL real. Solo toca filas que crea.
+test(
+  "an order goes through checkout, admin listing, status changes and public tracking",
+  { skip: process.env.RUN_DB_TESTS !== "1" },
+  async () => {
+    const { default: pool } = await import("../src/config/database.js");
+    const { default: plants } = await import("../src/models/planta.model.js");
+    const { default: app } = await import("../src/app.js");
+    const { createAuthToken } = await import("../src/utils/auth-token.js");
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise<void>((resolve) => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ordenes`;
+    const { token } = createAuthToken({ id: 1, user: "orders-test" });
+    const admin = { cookie: `auth_token=${token}`, "content-type": "application/json" };
+    const customerName = `Cliente ${randomUUID()}`;
+    const plant = await plants.create({ nombre: `Orden ${randomUUID()}`, precio: 1000, discount: 10, stock: 5 });
+    try {
+      let response = await fetch(`${base}/checkout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          items: [{ plantId: plant.id, quantity: 2 }],
+          customer: { nombre: customerName, direccion: "Calle 1", detalleUbicacion: "timbre", latitude: -33.5, longitude: -65.5 },
+          paymentMethod: "transferencia",
+        }),
+      });
+      assert.equal(response.status, 201, await response.clone().text());
+      const { orderId, trackingCode } = (await response.json()) as { orderId: number; trackingCode: string };
+
+      response = await fetch(`${base}/${orderId}`, { headers: admin });
+      const detail = await response.json();
+      assert.equal(detail.estado, "pendiente");
+      assert.equal(detail.total, 1800);
+      assert.equal(detail.latitud, -33.5);
+      assert.deepEqual(detail.items.map((item: { cantidad: number; precioUnitario: number; subtotal: number }) =>
+        [item.cantidad, item.precioUnitario, item.subtotal]), [[2, 900, 1800]]);
+
+      const list = (await (await fetch(base, { headers: admin })).json()) as { id: number }[];
+      assert.ok(list.some((order) => order.id === orderId));
+
+      response = await fetch(`${base}/${orderId}/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "enviado" }) });
+      assert.equal(response.status, 200);
+      const updated = await response.json();
+      assert.equal(updated.estado, "enviado");
+      assert.ok(updated.estadoActualizado);
+      response = await fetch(`${base}/${orderId}/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "entregado" }) });
+      assert.equal(response.status, 400);
+      response = await fetch(`${base}/999999999/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "listo" }) });
+      assert.equal(response.status, 404);
+
+      const tracking = await (await fetch(`${base}/seguimiento/${trackingCode}`)).json();
+      assert.equal(tracking.estado, "enviado");
+      assert.equal(tracking.latitud, undefined);
+      assert.equal(tracking.clientes_id, undefined);
+    } finally {
+      await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
+      await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
+      await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);
+      await plants.delete(plant.id);
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await pool.end();
+    }
+  },
+);
