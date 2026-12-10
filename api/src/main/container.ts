@@ -18,6 +18,9 @@ import { AddStock, CreatePlant, EditPlant } from "../modules/catalog/application
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
+import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
+import { CaptureCompletedMonths, GetDashboard } from "../modules/statistics/application/dashboard.js";
+import { MonthlyStatisticsScheduler } from "../modules/statistics/infrastructure/monthly-scheduler.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
 const orders = new MySqlOrders(db);
@@ -27,6 +30,9 @@ const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
 // Para el deploy: cambiar por un adaptador de Cloudflare Images.
 const imageStorage = new LocalImageStorage(uploadsDirectory);
+const statistics = new MySqlStatistics(db);
+const snapshots = new MySqlMonthlySnapshots(db);
+const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);
 const purchaseUnitOfWork = new MySqlUnitOfWork(db, createPurchaseRepositories);
 
 export const container = {
@@ -44,4 +50,6 @@ export const container = {
   createPlant: new CreatePlant(catalogUnitOfWork, imageStorage, catalogQueries),
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
   addStock: new AddStock(catalogUnitOfWork, catalogQueries),
+  getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),
+  monthlyStatistics: new MonthlyStatisticsScheduler(captureCompletedMonths),
 };
