@@ -1,7 +1,6 @@
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { BaseModel } from "./base.model.js";
 import pool from "../config/database.js";
-import { randomUUID } from "node:crypto";
 export interface Orden {
   id: number;
   fecha: string | null;
@@ -11,37 +10,13 @@ export interface Orden {
   clientes_id: number;
 }
 
-export const orderStatuses = [
-  "pendiente",
-  "listo",
-  "enviado",
-  "confirmado",
-  "cancelado",
-] as const;
-
-export type OrderStatus = (typeof orderStatuses)[number];
-export const paymentMethods = [
-  "transferencia",
-  "mercado_pago",
-  "efectivo",
-] as const;
-export type PaymentMethod = (typeof paymentMethods)[number];
-export interface OrdenItemInput {
-  plantId: number;
-  quantity: number;
-}
-export interface OrdenCheckoutInput {
-  items: OrdenItemInput[];
-  customer: {
-    nombre: string;
-    telefono?: string;
-    direccion: string;
-    detalleUbicacion?: string;
-    latitude: number;
-    longitude: number;
-  };
-  paymentMethod: PaymentMethod;
-}
+export {
+  orderStatuses,
+  paymentMethods,
+  type OrderStatus,
+  type PaymentMethod,
+} from "../modules/orders/domain/order.js";
+import type { OrderStatus, PaymentMethod } from "../modules/orders/domain/order.js";
 export interface OrdenDetalleConsulta {
   plantId: number;
   nombre: string;
@@ -115,97 +90,6 @@ class OrdenModel extends BaseModel<Orden> {
     return (rows[0] as Orden | undefined) ?? null;
   }
 
-  async createFromCheckout(
-    input: OrdenCheckoutInput,
-  ): Promise<{ orderId: number; trackingCode: string }> {
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      const trackingCode = randomUUID();
-      const items = Array.from(
-        input.items.reduce((quantities, item) => {
-          quantities.set(
-            item.plantId,
-            (quantities.get(item.plantId) ?? 0) + item.quantity,
-          );
-          return quantities;
-        }, new Map<number, number>()),
-      );
-      let total = 0;
-      const details: Array<{
-        plantId: number;
-        quantity: number;
-        unitPrice: number;
-      }> = [];
-      for (const [plantId, quantity] of items) {
-        const [rows] = await connection.execute<RowDataPacket[]>(
-          ` SELECT id, precio, COALESCE(discount, 0) AS discount, stock, habilitado FROM plantas WHERE id = ? FOR UPDATE `,
-          [plantId],
-        );
-        const plant = rows[0] as
-          | { id: number; precio: number; discount: number; stock: number; habilitado: number }
-          | undefined;
-        if (!plant) {
-          throw new Error("PLANT_NOT_FOUND");
-        }
-        if (!plant.habilitado) {
-          throw new Error("PLANT_DISABLED");
-        }
-        if (plant.stock < quantity) {
-          throw new Error("INSUFFICIENT_STOCK");
-        }
-        const unitPrice =
-          Number(plant.precio) *
-          (1 - Math.max(0, Number(plant.discount)) / 100);
-        details.push({ plantId, quantity, unitPrice });
-        total += unitPrice * quantity;
-      }
-      const [customerResult] = await connection.execute<ResultSetHeader>(
-        ` INSERT INTO clientes (nombre, telefono, direccion) VALUES (?, ?, ?) `,
-        [
-          input.customer.nombre,
-          input.customer.telefono ?? null,
-          input.customer.direccion,
-        ],
-      );
-      const [orderResult] = await connection.execute<ResultSetHeader>(
-        ` INSERT INTO ordenes (fecha, estado, estado_actualizado, total, clientes_id, direccion_entrega, detalle_ubicacion, latitud, longitud, medio_pago, codigo_seguimiento) VALUES (NOW(), ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?) `,
-        [
-          "pendiente",
-          total,
-          customerResult.insertId,
-          input.customer.direccion,
-          input.customer.detalleUbicacion ?? null,
-          input.customer.latitude,
-          input.customer.longitude,
-          input.paymentMethod,
-          trackingCode,
-        ],
-      );
-      for (const detail of details) {
-        await connection.execute(
-          ` INSERT INTO orden_detalle (plantas_id, ordenes_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?) `,
-          [
-            detail.plantId,
-            orderResult.insertId,
-            detail.quantity,
-            detail.unitPrice,
-          ],
-        );
-        await connection.execute(
-          ` UPDATE plantas SET stock = stock - ? WHERE id = ? `,
-          [detail.quantity, detail.plantId],
-        );
-      }
-      await connection.commit();
-      return { orderId: orderResult.insertId, trackingCode };
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
-  }
   /** * Obtiene todas las órdenes junto con: * - cliente * - teléfono * - dirección * - plantas * - familia * - cantidades * - precios * * Todo en una única consulta SQL. */ async findAllWithDetails(): Promise<
     OrdenConsulta[]
   > {

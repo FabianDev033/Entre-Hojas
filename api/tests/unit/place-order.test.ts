@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Money } from "../../src/shared/domain/money.js";
+import type { PlantForSale } from "../../src/modules/orders/domain/order.js";
+import { PlaceOrder, type PlaceOrderInput } from "../../src/modules/orders/application/place-order.js";
+import type { CheckoutRepositories, CheckoutUnitOfWork, NewOrder } from "../../src/modules/orders/application/ports.js";
+
+/**
+ * Unidad de trabajo en memoria: aplica los cambios sobre una copia y solo los
+ * confirma si el caso de uso termina sin error, igual que una transacción.
+ */
+class InMemoryCheckout implements CheckoutUnitOfWork {
+  stock = new Map<number, number>();
+  customers: string[] = [];
+  orders: NewOrder[] = [];
+  lockedIds: number[][] = [];
+
+  constructor(private readonly plants: PlantForSale[]) {
+    for (const plant of plants) this.stock.set(plant.id, plant.stock);
+  }
+
+  async run<T>(work: (repositories: CheckoutRepositories) => Promise<T>): Promise<T> {
+    const stock = new Map(this.stock);
+    const customers = [...this.customers];
+    const orders = [...this.orders];
+    const result = await work({
+      plants: {
+        lockForSale: async (ids) => {
+          this.lockedIds.push(ids);
+          return this.plants
+            .filter((plant) => ids.includes(plant.id))
+            .map((plant) => ({ ...plant, stock: stock.get(plant.id)! }));
+        },
+        decreaseStock: async (lines) => {
+          for (const line of lines) stock.set(line.plantId, stock.get(line.plantId)! - line.quantity);
+        },
+      },
+      customers: {
+        create: async (customer) => customers.push(customer.nombre),
+      },
+      orders: {
+        create: async (order) => orders.push(order),
+      },
+    });
+    this.stock = stock;
+    this.customers = customers;
+    this.orders = orders;
+    return result;
+  }
+}
+
+const plants: PlantForSale[] = [
+  { id: 1, price: Money.fromDecimal(7000), discountPercent: 5, stock: 3, enabled: true },
+  { id: 2, price: Money.fromDecimal(10000), discountPercent: 0, stock: 1, enabled: false },
+];
+
+const input = (items: PlaceOrderInput["items"]): PlaceOrderInput => ({
+  items,
+  customer: { nombre: "Cliente", direccion: "Calle 1", latitude: -33.6, longitude: -65.4 },
+  paymentMethod: "efectivo",
+});
+
+test("a valid checkout creates customer and order, decreases stock and returns the tracking code", async () => {
+  const store = new InMemoryCheckout(plants);
+  const placeOrder = new PlaceOrder(store, () => "code-1");
+
+  const result = await placeOrder.execute(input([{ plantId: 1, quantity: 1 }, { plantId: 1, quantity: 1 }]));
+
+  assert.deepEqual(result, { orderId: 1, trackingCode: "code-1" });
+  assert.deepEqual(store.lockedIds, [[1]], "repeated plants are locked once");
+  assert.equal(store.stock.get(1), 1);
+  assert.deepEqual(store.customers, ["Cliente"]);
+  assert.equal(store.orders[0].total.toNumber(), 13300);
+  assert.equal(store.orders[0].trackingCode, "code-1");
+});
+
+test("a rejected checkout leaves no customer, order or stock change", async () => {
+  const store = new InMemoryCheckout(plants);
+  const placeOrder = new PlaceOrder(store, () => "code-1");
+
+  await assert.rejects(placeOrder.execute(input([{ plantId: 1, quantity: 1 }, { plantId: 2, quantity: 1 }])));
+
+  assert.equal(store.stock.get(1), 3);
+  assert.deepEqual(store.customers, []);
+  assert.deepEqual(store.orders, []);
+});
