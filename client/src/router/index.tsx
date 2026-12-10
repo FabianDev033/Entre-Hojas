@@ -54,7 +54,7 @@ export const router = createBrowserRouter([
         element: <Checkout />,
       },
       {
-        path: "/orden/:orderId",
+        path: "/orden/:trackingCode",
         element: <Order />,
       },
     ],

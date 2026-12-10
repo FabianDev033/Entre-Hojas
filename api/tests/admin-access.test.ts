@@ -43,6 +43,7 @@ const protectedRoutes = [
   ["POST", "/compras/1/anular"],
   ["GET", "/dashboard"],
   ["GET", "/ordenes"],
+  ["GET", "/ordenes/1"],
   ["PATCH", "/ordenes/1/estado"],
   ["POST", "/ordenes"],
   ["DELETE", "/ordenes/1"],
@@ -102,7 +103,7 @@ test("catalog, checkout and customer order pages remain public", async () => {
     ["GET", "/imagenes", "findAll"],
     ["GET", "/imagenes/1", "findById"],
     ["POST", "/ordenes/checkout", "checkout"],
-    ["GET", "/ordenes/1", "findOrderDetailById"],
+    ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "findByTrackingCode"],
   ];
   for (const [method, path, handler] of publicRoutes) {
     const response = await fetch(baseUrl + path, { method });

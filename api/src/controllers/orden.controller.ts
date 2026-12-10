@@ -4,6 +4,8 @@ import { paymentMethods, type PaymentMethod } from "../models/orden.model.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { HttpError } from "../utils/http-error.js";
 import { parseId } from "../utils/request.js";
+const trackingCodePattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const crudController = createCrudController(
   ordenService,
   ["fecha", "estado", "total", "clientes_id"],
@@ -109,6 +111,14 @@ export default {
           paymentMethod: paymentMethod as PaymentMethod,
         }),
       );
+  }),
+  findByTrackingCode: asyncHandler(async (request, response) => {
+    const code = request.params.codigo;
+    // Un código mal formado responde igual que uno inexistente.
+    if (typeof code !== "string" || !trackingCodePattern.test(code)) {
+      throw new HttpError(404, "Order not found.");
+    }
+    response.json(await ordenService.findByTrackingCode(code));
   }),
   findOrderDetailById: asyncHandler(async (request, response) => {
     response.json(

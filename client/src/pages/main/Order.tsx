@@ -14,6 +14,7 @@ interface OrderItem {
 }
 
 interface OrderData {
+  id: number;
   total: number;
   direccion: string | null;
   cliente: {
@@ -28,7 +29,7 @@ function formatMoney(value: number) {
 }
 
 export default function Order() {
-  const { orderId } = useParams();
+  const { trackingCode } = useParams();
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,7 +43,7 @@ export default function Order() {
       setError(null);
       try {
         const response = await axios.get<OrderData>(
-          `${API_BASE_URL}/api/ordenes/${encodeURIComponent(orderId ?? "")}`,
+          `${API_BASE_URL}/api/ordenes/seguimiento/${encodeURIComponent(trackingCode ?? "")}`,
           { signal: controller.signal },
         );
         if (!controller.signal.aborted) setOrder(response.data);
@@ -56,19 +57,19 @@ export default function Order() {
       }
     };
 
-    if (!orderId) return () => controller.abort();
+    if (!trackingCode) return () => controller.abort();
 
     void loadOrder();
     return () => controller.abort();
-  }, [orderId]);
+  }, [trackingCode]);
 
-  if (!orderId || isLoading || error || !order) {
+  if (!trackingCode || isLoading || error || !order) {
     return (
       <main className="flex min-h-[calc(100svh-3rem)] items-center justify-center bg-[color-mix(in_srgb,var(--pri1)_30%,var(--bg1))] px-4 font-Manrope text-black">
         <p
-          role={!orderId || error ? "alert" : "status"}
-          className={error || !orderId ? "text-cancel" : ""}>
-          {!orderId
+          role={!trackingCode || error ? "alert" : "status"}
+          className={error || !trackingCode ? "text-cancel" : ""}>
+          {!trackingCode
             ? "El identificador de la orden no es válido."
             : isLoading
               ? "Cargando orden..."
@@ -112,7 +113,7 @@ export default function Order() {
               Tu pedido
             </h2>
             <span className="ml-auto rounded-full bg-primary/20 px-3 py-1 font-Manrope font-semibold text-primary-dark">
-              #{orderId}
+              #{order.id}
             </span>
           </div>
 
