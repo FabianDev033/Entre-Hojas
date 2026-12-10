@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { DomainError } from "../../src/shared/domain/domain-error.js";
 import type { OrderStatus } from "../../src/modules/orders/domain/order.js";
 import { OrderQueries, type OrderReadModel, type OrderView } from "../../src/modules/orders/application/order-queries.js";
-import { ChangeOrderStatus } from "../../src/modules/orders/application/change-order-status.js";
+import {
+  ChangeOrderStatus,
+  type OrderStatusRepositories,
+  type OrderStatusUnitOfWork,
+} from "../../src/modules/orders/application/change-order-status.js";
+import { canChangeStatus } from "../../src/modules/orders/domain/order.js";
 
 const order = (id: number, estado: OrderStatus = "pendiente"): OrderView => ({
   id,
@@ -32,30 +37,78 @@ class InMemoryOrders implements OrderReadModel {
   async findByTrackingCode(code: string) {
     return code === "known" ? this.orders.get(1)! : null;
   }
-  async setStatus(id: number, status: OrderStatus) {
-    const current = this.orders.get(id);
-    if (!current) return false;
-    this.orders.set(id, { ...current, estado: status });
-    return true;
+}
+
+/** Transacción en memoria: los cambios se aplican solo si el trabajo termina bien. */
+class InMemoryStatusStore implements OrderStatusUnitOfWork {
+  restoredFor: number[] = [];
+  constructor(private readonly orders: InMemoryOrders) {}
+
+  async run<T>(work: (repositories: OrderStatusRepositories) => Promise<T>): Promise<T> {
+    const statuses = new Map([...this.orders.orders].map(([id, order]) => [id, order.estado]));
+    const restored: number[] = [];
+    const result = await work({
+      orders: {
+        lockStatus: async (id) => statuses.get(id) ?? null,
+        setStatus: async (id, status) => void statuses.set(id, status),
+      },
+      stock: { restoreForOrder: async (id) => void restored.push(id) },
+    });
+    for (const [id, estado] of statuses) this.orders.orders.set(id, { ...this.orders.orders.get(id)!, estado });
+    this.restoredFor.push(...restored);
+    return result;
   }
 }
 
+const setup = (estado: OrderStatus = "pendiente") => {
+  const orders = new InMemoryOrders();
+  orders.orders.set(1, order(1, estado));
+  const store = new InMemoryStatusStore(orders);
+  return { orders, store, change: new ChangeOrderStatus(store, new OrderQueries(orders)) };
+};
+
 const kind = (expected: string) => (error: unknown) => error instanceof DomainError && error.code === expected;
 
-test("changing to a valid status returns the updated order", async () => {
-  const orders = new InMemoryOrders();
-  const change = new ChangeOrderStatus(orders, new OrderQueries(orders));
-  assert.equal((await change.execute(1, "enviado")).estado, "enviado");
+test("orders move forward, may skip steps, and never go back", () => {
+  assert.ok(canChangeStatus("pendiente", "listo"));
+  assert.ok(canChangeStatus("listo", "confirmado"), "pickup orders can skip enviado");
+  assert.ok(!canChangeStatus("enviado", "listo"));
+  assert.ok(!canChangeStatus("listo", "pendiente"));
 });
 
-test("unknown statuses and orders are rejected", async () => {
-  const orders = new InMemoryOrders();
-  const change = new ChangeOrderStatus(orders, new OrderQueries(orders));
+test("confirmed and cancelled orders are final; anything else can be cancelled", () => {
+  for (const from of ["pendiente", "listo", "enviado"] as const) assert.ok(canChangeStatus(from, "cancelado"));
+  for (const to of ["pendiente", "listo", "enviado", "cancelado"] as const) assert.ok(!canChangeStatus("confirmado", to));
+  for (const to of ["pendiente", "listo", "enviado", "confirmado"] as const) assert.ok(!canChangeStatus("cancelado", to));
+});
+
+test("a valid change returns the updated order without touching stock", async () => {
+  const { change, store } = setup();
+  assert.equal((await change.execute(1, "enviado")).estado, "enviado");
+  assert.deepEqual(store.restoredFor, []);
+});
+
+test("cancelling restores the order's stock", async () => {
+  const { change, store } = setup("listo");
+  assert.equal((await change.execute(1, "cancelado")).estado, "cancelado");
+  assert.deepEqual(store.restoredFor, [1]);
+});
+
+test("asking for the current status changes nothing and does not restore stock twice", async () => {
+  const { change, store } = setup("cancelado");
+  assert.equal((await change.execute(1, "cancelado")).estado, "cancelado");
+  assert.deepEqual(store.restoredFor, []);
+});
+
+test("invalid statuses, transitions and orders are rejected without changes", async () => {
+  const { change, orders, store } = setup("enviado");
   for (const status of ["entregado", "", 3, undefined]) {
     await assert.rejects(change.execute(1, status), kind("INVALID_STATUS"));
   }
+  await assert.rejects(change.execute(1, "listo"), kind("INVALID_STATUS_TRANSITION"));
   await assert.rejects(change.execute(99, "listo"), kind("ORDER_NOT_FOUND"));
-  assert.equal(orders.orders.get(1)?.estado, "pendiente");
+  assert.equal(orders.orders.get(1)?.estado, "enviado");
+  assert.deepEqual(store.restoredFor, []);
 });
 
 test("the tracking view hides coordinates, location details and internal ids", async () => {

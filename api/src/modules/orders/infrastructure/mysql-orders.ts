@@ -2,12 +2,10 @@ import { asc, desc, eq, sql, type SQL } from "drizzle-orm";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
 import { clientes, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { OrderReadModel, OrderView } from "../application/order-queries.js";
-import type { OrderStatusRepository } from "../application/change-order-status.js";
-import type { OrderStatus } from "../domain/order.js";
 
 const toNumber = (value: string | number | null) => (value === null ? null : Number(value));
 
-export class MySqlOrders implements OrderReadModel, OrderStatusRepository {
+export class MySqlOrders implements OrderReadModel {
   constructor(private readonly db: Database) {}
 
   list() {
@@ -20,14 +18,6 @@ export class MySqlOrders implements OrderReadModel, OrderStatusRepository {
 
   async findByTrackingCode(code: string) {
     return (await this.query(eq(ordenes.codigoSeguimiento, code)))[0] ?? null;
-  }
-
-  async setStatus(id: number, status: OrderStatus) {
-    const [result] = await this.db
-      .update(ordenes)
-      .set({ estado: status, estadoActualizado: sql`NOW()` })
-      .where(eq(ordenes.id, id));
-    return result.affectedRows > 0;
   }
 
   /** Una sola consulta con joins; las filas (una por ítem) se agrupan por orden. */
