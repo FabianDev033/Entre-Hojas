@@ -6,13 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "create-user": "tsx src/scripts/create-user.ts",
-    "migrate:product-labels": "tsx src/scripts/migrate-product-labels.ts",
-    "migrate:pet-friendly": "tsx src/scripts/migrate-pet-friendly.ts",
-    "migrate:product-availability": "tsx src/scripts/migrate-product-availability.ts",
-    "migrate:purchases": "tsx src/scripts/migrate-purchases.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "migrate:order-tracking": "tsx src/scripts/migrate-order-tracking.ts"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/db/seed.ts"
   },
   "license": "ISC",
   "devEngines": {
@@ -25,6 +23,7 @@
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "drizzle-orm": "0.45.4",
     "express": "^5.2.1",
     "multer": "^2.4.0",
     "mysql2": "^3.15.3"
@@ -34,6 +33,7 @@
     "@types/express": "^5.0.6",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.1.1",
+    "drizzle-kit": "0.31.11",
     "tsx": "^4.23.0",
     "typescript": "^7.0.2"
   }
