@@ -15,8 +15,8 @@ export interface UploadedImage {
 }
 
 /**
- * Puerto de almacenamiento de imágenes. Hoy guarda en disco (/uploads); en el
- * deploy se cambia por Cloudflare Images sin tocar los casos de uso.
+ * Puerto de almacenamiento de imágenes. En desarrollo guarda en disco
+ * (/uploads) y en el deploy en Cloudflare Images; lo elige IMAGE_STORAGE.
  */
 export interface ImageStorage {
   /** Guarda la imagen y devuelve la url que se persiste en la base. */
