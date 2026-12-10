@@ -1,0 +1,81 @@
+import { DomainError } from "../../../shared/domain/domain-error.js";
+import { Money } from "../../../shared/domain/money.js";
+
+export const orderStatuses = [
+  "pendiente",
+  "listo",
+  "enviado",
+  "confirmado",
+  "cancelado",
+] as const;
+export type OrderStatus = (typeof orderStatuses)[number];
+
+export const paymentMethods = ["transferencia", "mercado_pago", "efectivo"] as const;
+export type PaymentMethod = (typeof paymentMethods)[number];
+
+export interface OrderLine {
+  plantId: number;
+  quantity: number;
+}
+
+/** Lo que el checkout necesita saber de una planta para venderla. */
+export interface PlantForSale {
+  id: number;
+  price: Money;
+  discountPercent: number;
+  stock: number;
+  enabled: boolean;
+}
+
+export interface PricedLine {
+  plantId: number;
+  quantity: number;
+  unitPrice: Money;
+}
+
+export interface PricedOrder {
+  lines: PricedLine[];
+  total: Money;
+}
+
+export const orderErrors = {
+  plantNotFound: () =>
+    new DomainError("not_found", "PLANT_NOT_FOUND", "One or more plants were not found."),
+  plantDisabled: () =>
+    new DomainError(
+      "conflict",
+      "PLANT_DISABLED",
+      "Uno de los productos está sin stock. Revisá tu carrito antes de continuar.",
+    ),
+  insufficientStock: () =>
+    new DomainError("conflict", "INSUFFICIENT_STOCK", "Insufficient stock for one or more plants."),
+};
+
+/** Suma las cantidades de una misma planta, manteniendo el orden del carrito. */
+export function mergeLines(lines: OrderLine[]): OrderLine[] {
+  const quantities = new Map<number, number>();
+  for (const line of lines) {
+    quantities.set(line.plantId, (quantities.get(line.plantId) ?? 0) + line.quantity);
+  }
+  return [...quantities].map(([plantId, quantity]) => ({ plantId, quantity }));
+}
+
+/**
+ * Regla central del checkout: cada planta tiene que existir, estar habilitada y
+ * tener stock suficiente. El precio unitario es el precio con su descuento.
+ * Se valida en el orden del carrito, así el error corresponde al primer ítem que falla.
+ */
+export function priceOrder(lines: OrderLine[], plants: ReadonlyMap<number, PlantForSale>): PricedOrder {
+  let total = Money.zero();
+  const priced: PricedLine[] = [];
+  for (const line of mergeLines(lines)) {
+    const plant = plants.get(line.plantId);
+    if (!plant) throw orderErrors.plantNotFound();
+    if (!plant.enabled) throw orderErrors.plantDisabled();
+    if (plant.stock < line.quantity) throw orderErrors.insufficientStock();
+    const unitPrice = plant.price.discount(plant.discountPercent);
+    priced.push({ plantId: line.plantId, quantity: line.quantity, unitPrice });
+    total = total.add(unitPrice.times(line.quantity));
+  }
+  return { lines: priced, total };
+}

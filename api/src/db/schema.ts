@@ -19,6 +19,9 @@ import {
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
+import { orderStatuses, paymentMethods } from "../modules/orders/domain/order.js";
+
+export { orderStatuses, paymentMethods };
 
 export const users = mysqlTable(
   "users",
@@ -72,20 +75,6 @@ export const clientes = mysqlTable("clientes", {
   telefono: varchar("telefono", { length: 50 }),
   direccion: text("direccion"),
 });
-
-export const orderStatuses = [
-  "pendiente",
-  "listo",
-  "enviado",
-  "confirmado",
-  "cancelado",
-] as const;
-
-export const paymentMethods = [
-  "transferencia",
-  "mercado_pago",
-  "efectivo",
-] as const;
 
 export const ordenes = mysqlTable(
   "ordenes",

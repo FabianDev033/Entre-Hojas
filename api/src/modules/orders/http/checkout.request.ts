@@ -1,0 +1,65 @@
+import { HttpError } from "../../../utils/http-error.js";
+import { paymentMethods, type PaymentMethod } from "../domain/order.js";
+import type { PlaceOrderInput } from "../application/place-order.js";
+
+const isCoordinate = (value: unknown, limit: number): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= -limit && value <= limit;
+
+/** Valida el body del checkout (frontera del sistema) y lo pasa al formato del caso de uso. */
+export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
+  const { items, customer, paymentMethod } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new HttpError(400, "items must be a non-empty array.");
+  }
+  if (!customer || typeof customer !== "object") {
+    throw new HttpError(400, "customer is required.");
+  }
+  const contact = customer as Record<string, unknown>;
+  if (
+    typeof contact.nombre !== "string" ||
+    !contact.nombre.trim() ||
+    typeof contact.direccion !== "string" ||
+    !contact.direccion.trim()
+  ) {
+    throw new HttpError(400, "customer nombre and direccion are required.");
+  }
+  if (contact.telefono !== undefined && typeof contact.telefono !== "string") {
+    throw new HttpError(400, "customer telefono must be a string.");
+  }
+  if (contact.detalleUbicacion !== undefined && typeof contact.detalleUbicacion !== "string") {
+    throw new HttpError(400, "customer detalleUbicacion must be a string.");
+  }
+  if (!isCoordinate(contact.latitude, 90) || !isCoordinate(contact.longitude, 180)) {
+    throw new HttpError(400, "customer latitude and longitude must be valid coordinates.");
+  }
+  if (typeof paymentMethod !== "string" || !paymentMethods.includes(paymentMethod as PaymentMethod)) {
+    throw new HttpError(400, "paymentMethod is invalid.");
+  }
+  const parsedItems = items.map((item) => {
+    if (!item || typeof item !== "object") {
+      throw new HttpError(400, "Each item must be an object.");
+    }
+    const value = item as Record<string, unknown>;
+    if (
+      !Number.isInteger(value.plantId) ||
+      (value.plantId as number) < 1 ||
+      !Number.isInteger(value.quantity) ||
+      (value.quantity as number) < 1
+    ) {
+      throw new HttpError(400, "Each item requires a positive integer plantId and quantity.");
+    }
+    return { plantId: value.plantId as number, quantity: value.quantity as number };
+  });
+  return {
+    items: parsedItems,
+    customer: {
+      nombre: contact.nombre.trim(),
+      direccion: contact.direccion.trim(),
+      telefono: contact.telefono?.trim() || undefined,
+      detalleUbicacion: contact.detalleUbicacion?.trim() || undefined,
+      latitude: contact.latitude,
+      longitude: contact.longitude,
+    },
+    paymentMethod: paymentMethod as PaymentMethod,
+  };
+}

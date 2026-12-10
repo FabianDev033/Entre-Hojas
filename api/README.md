@@ -5,12 +5,19 @@
 `plantas.habilitado` indica si el producto se puede comprar; los productos nuevos quedan habilitados. El formulario guarda el interruptor con los demás cambios;
 el catálogo mantiene visibles los productos deshabilitados o con stock cero y el checkout impide comprarlos.
 
-Express + TypeScript API using an MVC-style structure:
+## Arquitectura
 
-- `models/`: database queries and SQL only.
-- `services/`: resource rules and not-found handling.
-- `controllers/`: HTTP request/response handling.
-- `routes/`: URL-to-controller mapping.
+La API está migrando de MVC (`models/`, `services/`, `controllers/`, `routes/`) a
+puertos y adaptadores, módulo por módulo. Lo ya migrado vive en `src/modules/<módulo>/`:
+
+- `domain/`: reglas de negocio puras, sin Express ni base de datos (por ejemplo, el precio y la validación de stock del checkout).
+- `application/`: casos de uso y los puertos (interfaces) que necesitan.
+- `infrastructure/`: implementaciones de los puertos (MySQL con Drizzle).
+- `http/`: validación del request y handler de Express.
+
+`src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de
+trabajo transaccional y el manejador de errores HTTP) y `src/main/container.ts`
+arma las dependencias. Migrado hasta ahora: checkout de órdenes.
 
 ## Setup
 

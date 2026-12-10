@@ -1,6 +1,5 @@
 import ordenModel, {
   type Orden,
-  type OrdenCheckoutInput,
   orderStatuses,
   type OrderStatus,
 } from "../models/orden.model.js";
@@ -19,22 +18,6 @@ class OrdenService extends BaseService<Orden> {
     return order;
   }
 
-  async checkout(input: OrdenCheckoutInput) {
-    try {
-      return await ordenModel.createFromCheckout(input);
-    } catch (error) {
-      if (error instanceof Error && error.message === "PLANT_NOT_FOUND") {
-        throw new HttpError(404, "One or more plants were not found.");
-      }
-      if (error instanceof Error && error.message === "INSUFFICIENT_STOCK") {
-        throw new HttpError(409, "Insufficient stock for one or more plants.");
-      }
-      if (error instanceof Error && error.message === "PLANT_DISABLED") {
-        throw new HttpError(409, "Uno de los productos está sin stock. Revisá tu carrito antes de continuar.");
-      }
-      throw error;
-    }
-  }
   async findAllWithDetails() {
     return ordenModel.findAllWithDetails();
   }
