@@ -1,3 +1,4 @@
+import axios from "axios";
 import {
   DragDropProvider,
   DragOverlay,
@@ -141,10 +142,16 @@ export default function Orders() {
     isSavingRef.current = true;
     try {
       await updateOrderStatus(orderId, nextStatus);
-    } catch {
+    } catch (error) {
       setOrdersDnd(previousOrders);
+      // The API explains rejected moves (e.g. going back or reopening a cancelled order).
+      const reason = axios.isAxiosError<{ error?: string }>(error)
+        ? error.response?.data?.error
+        : undefined;
       toast.error(
-        "No se pudo actualizar la orden. Se restauró su estado anterior.",
+        reason
+          ? `${reason} Se restauró su estado anterior.`
+          : "No se pudo actualizar la orden. Se restauró su estado anterior.",
       );
     } finally {
       isSavingRef.current = false;

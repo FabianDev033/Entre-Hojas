@@ -48,6 +48,12 @@ test(
       const updated = await response.json();
       assert.equal(updated.estado, "enviado");
       assert.ok(updated.estadoActualizado);
+      const setStatus = (id: number, estado: string) =>
+        fetch(`${base}/${id}/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado }) });
+      response = await setStatus(orderId, "listo");
+      assert.equal(response.status, 409, "orders cannot go back");
+      assert.match((await response.json()).error, /No se puede pasar/);
+      assert.equal((await plants.findById(plant.id))?.stock, 3, "checkout took 2 units");
       response = await fetch(`${base}/${orderId}/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "entregado" }) });
       assert.equal(response.status, 400);
       response = await fetch(`${base}/999999999/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "listo" }) });
@@ -57,6 +63,15 @@ test(
       assert.equal(tracking.estado, "enviado");
       assert.equal(tracking.latitud, undefined);
       assert.equal(tracking.clientes_id, undefined);
+
+      response = await setStatus(orderId, "cancelado");
+      assert.equal(response.status, 200);
+      assert.equal((await plants.findById(plant.id))?.stock, 5, "cancelling restores the units");
+      response = await setStatus(orderId, "cancelado");
+      assert.equal(response.status, 200);
+      assert.equal((await plants.findById(plant.id))?.stock, 5, "cancelling twice restores once");
+      response = await setStatus(orderId, "pendiente");
+      assert.equal(response.status, 409, "cancelled orders are final");
     } finally {
       await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);

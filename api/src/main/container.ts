@@ -8,6 +8,7 @@ import { createCheckoutRepositories } from "../modules/orders/infrastructure/mys
 import { MySqlOrders } from "../modules/orders/infrastructure/mysql-orders.js";
 import { OrderQueries } from "../modules/orders/application/order-queries.js";
 import { ChangeOrderStatus } from "../modules/orders/application/change-order-status.js";
+import { createOrderStatusRepositories } from "../modules/orders/infrastructure/mysql-order-status-repositories.js";
 
 const orders = new MySqlOrders(db);
 const orderQueries = new OrderQueries(orders);
@@ -15,5 +16,8 @@ const orderQueries = new OrderQueries(orders);
 export const container = {
   placeOrder: new PlaceOrder(new MySqlUnitOfWork(db, createCheckoutRepositories), randomUUID),
   orderQueries,
-  changeOrderStatus: new ChangeOrderStatus(orders, orderQueries),
+  changeOrderStatus: new ChangeOrderStatus(
+    new MySqlUnitOfWork(db, createOrderStatusRepositories),
+    orderQueries,
+  ),
 };

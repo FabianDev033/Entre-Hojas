@@ -14,6 +14,25 @@ export function isOrderStatus(value: unknown): value is OrderStatus {
   return typeof value === "string" && orderStatuses.includes(value as OrderStatus);
 }
 
+/**
+ * Flujo de una orden: pendiente → listo → enviado → confirmado. Se puede avanzar
+ * salteando pasos (por ejemplo, retiro en el local: listo → confirmado), pero no
+ * volver atrás. Se cancela desde cualquier estado menos confirmado.
+ * Confirmado y cancelado son finales.
+ */
+const statusFlow: readonly OrderStatus[] = ["pendiente", "listo", "enviado", "confirmado"];
+
+export function canChangeStatus(from: OrderStatus, to: OrderStatus): boolean {
+  if (from === "confirmado" || from === "cancelado") return false;
+  if (to === "cancelado") return true;
+  return statusFlow.indexOf(to) > statusFlow.indexOf(from);
+}
+
+/** Cancelar devuelve al stock las unidades de la orden. */
+export function restoresStock(to: OrderStatus): boolean {
+  return to === "cancelado";
+}
+
 /** Una orden cuenta como venta cuando está confirmada. */
 export const saleStatuses: readonly OrderStatus[] = ["confirmado"];
 
@@ -48,6 +67,12 @@ export interface PricedOrder {
 export const orderErrors = {
   orderNotFound: () => new DomainError("not_found", "ORDER_NOT_FOUND", "Order not found."),
   invalidStatus: () => new DomainError("invalid", "INVALID_STATUS", "Invalid order status."),
+  invalidTransition: (from: OrderStatus, to: OrderStatus) =>
+    new DomainError(
+      "conflict",
+      "INVALID_STATUS_TRANSITION",
+      `No se puede pasar una orden de "${from}" a "${to}".`,
+    ),
   plantNotFound: () =>
     new DomainError("not_found", "PLANT_NOT_FOUND", "One or more plants were not found."),
   plantDisabled: () =>
