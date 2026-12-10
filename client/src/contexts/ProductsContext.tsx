@@ -30,6 +30,11 @@ type ProductsContextValue = {
   addStock: (id: number, amount: number) => Promise<void>;
 };
 
+const fetchInventory = () =>
+  axios.get<Product[]>(`${API_BASE_URL}/api/productos/inventario`, {
+    withCredentials: true,
+  });
+
 const ProductsContext = createContext<ProductsContextValue | null>(null);
 
 export function ProductsProvider({ children }: { children: ReactNode }) {
@@ -41,11 +46,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get<Product[]>(
-        `${API_BASE_URL}/api/productos/inventario`,
-        { withCredentials: true },
-      );
-      setProducts(response.data);
+      setProducts((await fetchInventory()).data);
     } catch {
       setError("No se pudieron cargar los productos.");
     } finally {
@@ -53,9 +54,23 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Initial load: state is only set after the request settles.
   useEffect(() => {
-    void refreshProducts();
-  }, [refreshProducts]);
+    let active = true;
+    fetchInventory()
+      .then((response) => {
+        if (active) setProducts(response.data);
+      })
+      .catch(() => {
+        if (active) setError("No se pudieron cargar los productos.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const addStock = useCallback(async (id: number, amount: number) => {
     if (!Number.isSafeInteger(amount) || amount < 1) {

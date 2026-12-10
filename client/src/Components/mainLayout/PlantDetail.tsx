@@ -99,10 +99,13 @@ export default function PlantDetail({ id }: { id?: number }) {
     return () => controller.abort();
   }, [selectedPlant]);
 
-  useEffect(() => {
+  // Reset per-plant UI state while rendering, so the new plant never shows stale state.
+  const [previousPlant, setPreviousPlant] = useState(selectedPlant);
+  if (previousPlant !== selectedPlant) {
+    setPreviousPlant(selectedPlant);
     setHasAddedToCart(false);
     setShowSearch(false);
-  }, [selectedPlant]);
+  }
 
   useEffect(() => {
     if (showSearch) {

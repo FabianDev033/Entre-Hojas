@@ -4,8 +4,10 @@
   "description": "**Entre Hojas** es una aplicación web desarrollada para un vivero especializado en plantas de interior.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently \"pnpm --filter api dev\" \"pnpm --filter client dev\""
+    "test": "pnpm --dir api test",
+    "dev": "concurrently \"pnpm --filter api dev\" \"pnpm --filter client dev\"",
+    "lint": "pnpm --dir api lint && pnpm --dir client lint",
+    "typecheck": "pnpm --dir api typecheck && pnpm --dir client exec tsc -b"
   },
   "repository": {
     "type": "git",

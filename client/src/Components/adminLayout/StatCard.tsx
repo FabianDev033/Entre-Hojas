@@ -40,9 +40,9 @@ export default function StatCard({
     "comparison",
   );
   const handleswitch = () => {
-    performance === "comparison"
-      ? setPerformance("complete")
-      : setPerformance("comparison");
+    setPerformance((current) =>
+      current === "comparison" ? "complete" : "comparison",
+    );
   };
   return (
     <div
