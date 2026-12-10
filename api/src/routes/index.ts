@@ -1,26 +1,20 @@
 import { Router } from "express";
-import authController from "../controllers/auth.controller.js";
-import clienteController from "../controllers/cliente.controller.js";
-import { requireAuth } from "../middleware/require-auth.js";
-import { createCrudRouter } from "./crud.routes.js";
+import { authRouter } from "../modules/auth/http/auth.routes.js";
 import { ordersRouter } from "../modules/orders/http/orders.routes.js";
 import { purchasesRouter } from "../modules/purchases/http/purchases.routes.js";
 import { productsRouter, storefrontRouter } from "../modules/catalog/http/catalog.routes.js";
 import { dashboardRouter } from "../modules/statistics/http/dashboard.routes.js";
+import { requireAuth } from "../modules/auth/http/require-auth.js";
 
+/** Cada módulo maneja su propia autenticación. */
 const router = Router();
-// Módulos migrados a puertos y adaptadores: cada uno maneja su auth.
+router.use("/auth", authRouter);
 router.use("/ordenes", ordersRouter);
 router.use("/compras", purchasesRouter);
 router.use("/plantas", storefrontRouter);
 router.use("/productos", productsRouter);
 router.use("/dashboard", dashboardRouter);
-
-router.post("/auth/login", authController.login);
-router.post("/auth/logout", authController.logout);
-router.get("/auth/me", authController.me);
-
+// Lo que no matchea: sin sesión responde 401 (no revela qué rutas existen); con sesión, 404.
 router.use(requireAuth);
-router.use("/clientes", createCrudRouter(clienteController));
 
 export default router;

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import type { AddressInfo } from "node:net";
-import type { RequestHandler } from "express";
 
 // Exercise the real router and authentication without accessing a database.
 process.env.DB_HOST = "127.0.0.1";
@@ -9,20 +8,7 @@ process.env.DB_NAME = "auth_test";
 process.env.DB_USER = "auth_test";
 process.env.JWT_SECRET = "local-auth-regression-test";
 
-const controllers = await Promise.all([
-  import("../src/controllers/cliente.controller.js"),
-]);
-
-for (const { default: controller } of controllers) {
-  for (const name of Object.keys(controller)) {
-    const handler: RequestHandler = (_request, response) => {
-      response.json({ handler: name });
-    };
-    Object.assign(controller, { [name]: handler });
-  }
-}
-
-// Orders, purchases, catalog and dashboard already moved to ports and adapters: stub the use cases instead of controllers.
+// Cada módulo resuelve sus casos de uso desde el container: se reemplazan por stubs.
 const { container } = await import("../src/main/container.js");
 const stub = (name: string) => async () => ({ handler: name });
 Object.assign(container.placeOrder, { execute: stub("checkout") });
@@ -48,7 +34,7 @@ Object.assign(container.addStock, { execute: stub("updateStock") });
 Object.assign(container.getDashboard, { execute: stub("getDashboard") });
 
 const { default: app } = await import("../src/app.js");
-const { createAuthToken } = await import("../src/utils/auth-token.js");
+const { createAuthToken } = await import("./helpers/session.js");
 const server = app.listen(0, "127.0.0.1");
 await new Promise<void>((resolve) => server.once("listening", resolve));
 const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -84,7 +70,6 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/ordenes"],
   ["GET", "/ordenes/1"],
   ["PATCH", "/ordenes/1/estado"],
-  ["GET", "/clientes"],
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock", { cantidad: 1 }],
   ["GET", "/productos/1/edicion"],
@@ -152,7 +137,7 @@ test("catalog, checkout and customer order pages remain public", async () => {
   assert.deepEqual(await checkout.json(), { handler: "checkout" });
 });
 
-test("generic order and catalog CRUD endpoints no longer exist", async () => {
+test("generic CRUD endpoints no longer exist", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
   const removed = [
     ["POST", "/ordenes"],
@@ -170,6 +155,11 @@ test("generic order and catalog CRUD endpoints no longer exist", async () => {
     ["DELETE", "/productos/1"],
     ["GET", "/imagenes"],
     ["POST", "/imagenes"],
+    ["GET", "/clientes"],
+    ["POST", "/clientes"],
+    ["PATCH", "/clientes/1"],
+    ["DELETE", "/clientes/1"],
+    ["GET", "/users"],
   ];
   for (const [method, path] of removed) {
     const anonymous = await fetch(baseUrl + path, { method });

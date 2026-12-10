@@ -21,6 +21,10 @@ import { uploadsDirectory } from "../config/uploads.js";
 import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
 import { CaptureCompletedMonths, GetDashboard } from "../modules/statistics/application/dashboard.js";
 import { MonthlyStatisticsScheduler } from "../modules/statistics/infrastructure/monthly-scheduler.js";
+import { Login, SetPassword } from "../modules/auth/application/auth.js";
+import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
+import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
+import { HmacSessionTokens } from "../modules/auth/infrastructure/hmac-session-tokens.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
 const orders = new MySqlOrders(db);
@@ -33,9 +37,16 @@ const imageStorage = new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
 const snapshots = new MySqlMonthlySnapshots(db);
 const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);
+const accounts = new MySqlUserAccounts(db);
+const passwordHasher = new ScryptPasswordHasher();
+const sessionTokens = new HmacSessionTokens(() => process.env.JWT_SECRET);
 const purchaseUnitOfWork = new MySqlUnitOfWork(db, createPurchaseRepositories);
 
 export const container = {
+  sessionTokens,
+  passwordHasher,
+  login: new Login(accounts, passwordHasher, sessionTokens),
+  setPassword: new SetPassword(accounts, passwordHasher),
   placeOrder: new PlaceOrder(new MySqlUnitOfWork(db, createCheckoutRepositories), randomUUID),
   orderQueries,
   changeOrderStatus: new ChangeOrderStatus(

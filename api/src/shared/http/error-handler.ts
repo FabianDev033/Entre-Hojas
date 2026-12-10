@@ -5,6 +5,7 @@ import { HttpError } from "../../utils/http-error.js";
 
 const statusByKind: Record<DomainErrorKind, number> = {
   invalid: 400,
+  unauthorized: 401,
   not_found: 404,
   conflict: 409,
 };

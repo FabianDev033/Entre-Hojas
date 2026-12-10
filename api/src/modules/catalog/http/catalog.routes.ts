@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import { asyncHandler } from "../../../utils/async-handler.js";
 import { HttpError } from "../../../utils/http-error.js";
 import { parseId } from "../../../utils/request.js";
-import { requireAuth } from "../../../middleware/require-auth.js";
+import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
 import type { UploadedImage } from "../application/plant-commands.js";
 import { parseFormData, parsePlantCreate, parsePlantEdit } from "./plant.request.js";

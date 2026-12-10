@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../../../utils/async-handler.js";
-import { requireAuth } from "../../../middleware/require-auth.js";
+import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
 
 /** /api/dashboard: estadísticas del panel, con sesión. */
