@@ -184,7 +184,7 @@ class OrdenModel extends BaseModel<Orden> {
       );
       for (const detail of details) {
         await connection.execute(
-          ` INSERT INTO orden_detalle (plantas_id, ordenes_id, cantidad, \`precio unitario\`) VALUES (?, ?, ?, ?) `,
+          ` INSERT INTO orden_detalle (plantas_id, ordenes_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?) `,
           [
             detail.plantId,
             orderResult.insertId,
@@ -210,7 +210,7 @@ class OrdenModel extends BaseModel<Orden> {
     OrdenConsulta[]
   > {
     const [rows] = await pool.execute<OrdenJoinRow[]>(
-      ` SELECT o.id, o.fecha, o.estado, o.estado_actualizado AS estadoActualizado, o.total, o.clientes_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, COALESCE(o.direccion_entrega, c.direccion) AS direccion, o.detalle_ubicacion AS detalleUbicacion, o.latitud, o.longitud, o.medio_pago AS medioPago, d.plantas_id AS plantId, d.cantidad AS cantidad, d.\`precio unitario\` AS precioUnitario, p.nombre AS planta_nombre, p.familia AS planta_familia FROM ordenes AS o INNER JOIN clientes AS c ON c.id = o.clientes_id INNER JOIN orden_detalle AS d ON d.ordenes_id = o.id INNER JOIN plantas AS p ON p.id = d.plantas_id ORDER BY o.fecha DESC, o.id DESC `,
+      ` SELECT o.id, o.fecha, o.estado, o.estado_actualizado AS estadoActualizado, o.total, o.clientes_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, COALESCE(o.direccion_entrega, c.direccion) AS direccion, o.detalle_ubicacion AS detalleUbicacion, o.latitud, o.longitud, o.medio_pago AS medioPago, d.plantas_id AS plantId, d.cantidad AS cantidad, d.precio_unitario AS precioUnitario, p.nombre AS planta_nombre, p.familia AS planta_familia FROM ordenes AS o INNER JOIN clientes AS c ON c.id = o.clientes_id INNER JOIN orden_detalle AS d ON d.ordenes_id = o.id INNER JOIN plantas AS p ON p.id = d.plantas_id ORDER BY o.fecha DESC, o.id DESC `,
     );
     const orders = new Map<number, OrdenConsulta>();
     for (const row of rows) {
@@ -251,7 +251,7 @@ class OrdenModel extends BaseModel<Orden> {
   }
   async findOrderDetailById(id: number): Promise<OrdenConsulta | null> {
     const [rows] = await pool.execute<OrdenJoinRow[]>(
-      ` SELECT o.id, o.fecha, o.estado, o.estado_actualizado AS estadoActualizado, o.total, o.clientes_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, COALESCE(o.direccion_entrega, c.direccion) AS direccion, o.detalle_ubicacion AS detalleUbicacion, o.latitud, o.longitud, o.medio_pago AS medioPago, d.plantas_id AS plantId, d.cantidad AS cantidad, d.\`precio unitario\` AS precioUnitario, p.nombre AS planta_nombre, p.familia AS planta_familia FROM ordenes AS o INNER JOIN clientes AS c ON c.id = o.clientes_id INNER JOIN orden_detalle AS d ON d.ordenes_id = o.id INNER JOIN plantas AS p ON p.id = d.plantas_id WHERE o.id = ? ORDER BY d.plantas_id `,
+      ` SELECT o.id, o.fecha, o.estado, o.estado_actualizado AS estadoActualizado, o.total, o.clientes_id, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, COALESCE(o.direccion_entrega, c.direccion) AS direccion, o.detalle_ubicacion AS detalleUbicacion, o.latitud, o.longitud, o.medio_pago AS medioPago, d.plantas_id AS plantId, d.cantidad AS cantidad, d.precio_unitario AS precioUnitario, p.nombre AS planta_nombre, p.familia AS planta_familia FROM ordenes AS o INNER JOIN clientes AS c ON c.id = o.clientes_id INNER JOIN orden_detalle AS d ON d.ordenes_id = o.id INNER JOIN plantas AS p ON p.id = d.plantas_id WHERE o.id = ? ORDER BY d.plantas_id `,
       [id],
     );
     if (rows.length === 0) {

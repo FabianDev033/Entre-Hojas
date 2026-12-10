@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { Purchase } from "../src/models/compra.model.js";
 
-// Only touches rows created by this test. Run after migrate:purchases.
+// Only touches rows created by this test. Run after pnpm db:migrate.
 test(
   "purchases persist atomically, reconcile stock, reject stale writes and preserve legacy inventory",
   {

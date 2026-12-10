@@ -2,9 +2,7 @@
 
 ## Disponibilidad de productos
 
-Antes de iniciar esta versión, ejecutá `pnpm migrate:product-availability` desde `api/`.
-La migración agrega `plantas.habilitado` sin modificar el stock y conserva los estados al volver a ejecutarla.
-Los productos existentes quedan habilitados. El formulario guarda el interruptor con los demás cambios;
+`plantas.habilitado` indica si el producto se puede comprar; los productos nuevos quedan habilitados. El formulario guarda el interruptor con los demás cambios;
 el catálogo mantiene visibles los productos deshabilitados o con stock cero y el checkout impide comprarlos.
 
 Express + TypeScript API using an MVC-style structure:
@@ -16,12 +14,21 @@ Express + TypeScript API using an MVC-style structure:
 
 ## Setup
 
-1. Import `entreHojas.sql` into MySQL (it creates the `mydb` database).
-2. Copy `.env.example` to `.env` and set the MySQL credentials.
-3. Run `pnpm migrate:product-labels` to enable multiple labels (safe to run again).
-4. Run `pnpm migrate:pet-friendly` to add the optional pet suitability field (safe to run again).
-5. Run `pnpm migrate:order-tracking` to give every order a random tracking code (safe to run again).
-6. Run `pnpm dev` from this directory.
+1. Levantá MySQL con `docker compose up -d` desde la raíz del repo (o usá un MySQL 8 propio con charset `utf8mb4`).
+2. Copiá `.env.example` a `.env` y completá `JWT_SECRET` y `SEED_ADMIN_PASSWORD`.
+3. `pnpm db:migrate` aplica las migraciones de `migrations/` (se puede correr siempre; solo aplica las pendientes).
+4. `pnpm db:seed` carga datos de ejemplo inventados y crea el usuario administrador.
+5. `pnpm dev` levanta la API.
+
+## Esquema y migraciones
+
+El esquema está definido en `src/db/schema.ts` con Drizzle ORM y es la fuente de verdad.
+Para cambiarlo: editá `schema.ts`, corré `pnpm db:generate` para crear la migración SQL
+en `migrations/`, revisala y commiteala junto con el cambio. `pnpm db:migrate` la aplica.
+No edites migraciones ya commiteadas: agregá una nueva.
+
+Las consultas existentes siguen usando SQL con mysql2; se van pasando a Drizzle
+módulo por módulo durante la migración de arquitectura.
 
 ## Seguimiento de órdenes
 
@@ -52,8 +59,7 @@ These fields can also be left unspecified. Previous descriptions outside these
 choices remain visible until an administrator selects a valid replacement.
 
 Pet suitability uses `petFriendly`: `true` (Sí), `false` (No), or `null`
-(Sin especificar). The migration adds a nullable BOOLEAN column without assigning
-suitability to existing plants. Run it before deploying the updated API and client.
+(Sin especificar), stored as a nullable BOOLEAN column.
 The editor and the plant creation/update endpoints accept only JSON booleans or
 null; strings such as `"Sí"` or `"false"` are rejected. Omitting the field when
 updating preserves its current value. Plant list, detail and editor responses

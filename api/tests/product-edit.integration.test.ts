@@ -172,9 +172,9 @@ test("product editor persists changes, protects stock and rolls back invalid ima
     assert.equal(response.status, 200);
     assert.equal((await response.json() as PlantaEdicion).petFriendly, true, "older editors preserve pet suitability");
 
-    // Re-running the migration must not reset values already entered by an admin.
+    // Re-running the migrations must not reset values already entered by an admin.
     for (let run = 0; run < 2; run++) {
-      await promisify(execFile)(process.execPath, ["--import", "tsx", "src/scripts/migrate-pet-friendly.ts"], {
+      await promisify(execFile)(process.execPath, ["--import", "tsx", "src/db/migrate.ts"], {
         cwd: fileURLToPath(new URL("../", import.meta.url)),
       });
       assert.equal((await plants.findById(first.id))?.petFriendly, true);

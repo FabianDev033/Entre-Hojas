@@ -1,0 +1,23 @@
+# Base de datos local para desarrollo y tests de integración.
+# Uso: docker compose up -d, después pnpm db:migrate y pnpm db:seed desde api/.
+services:
+  mysql:
+    image: mysql:8.0
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: entre_hojas
+      MYSQL_USER: entre_hojas
+      MYSQL_PASSWORD: entre_hojas
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql-data:
