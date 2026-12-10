@@ -3,17 +3,12 @@
 // El admin se crea con SEED_ADMIN_USER / SEED_ADMIN_PASSWORD.
 import "dotenv/config";
 import mysql from "mysql2/promise";
-import { randomBytes, randomUUID, scrypt as scryptCallback } from "node:crypto";
-import { promisify } from "node:util";
+import { randomUUID } from "node:crypto";
 import { count } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "./schema.js";
+import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
 
-const scrypt = promisify(scryptCallback) as (
-  password: string,
-  salt: string,
-  keyLength: number,
-) => Promise<Buffer>;
 
 const adminUser = process.env.SEED_ADMIN_USER ?? "admin";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD;
@@ -186,9 +181,7 @@ try {
     );
   }
 
-  const salt = randomBytes(16).toString("hex");
-  const hash = (await scrypt(adminPassword, salt, 64)).toString("hex");
-  const passwordHash = `scrypt$${salt}$${hash}`;
+  const passwordHash = await new ScryptPasswordHasher().hash(adminPassword);
   await db
     .insert(schema.users)
     .values({ user: adminUser, password: passwordHash })

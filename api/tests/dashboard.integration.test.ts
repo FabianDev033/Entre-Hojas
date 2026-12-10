@@ -12,7 +12,7 @@ test(
   async () => {
     const { default: pool } = await import("../src/config/database.js");
     const { default: app } = await import("../src/app.js");
-    const { createAuthToken } = await import("../src/utils/auth-token.js");
+    const { createAuthToken } = await import("./helpers/session.js");
     const server = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => server.once("listening", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/dashboard`;

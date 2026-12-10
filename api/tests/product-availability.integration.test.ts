@@ -10,7 +10,7 @@ test("availability persists without changing stock and checkout rejects disabled
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
   const { default: app } = await import("../src/app.js");
-  const { createAuthToken } = await import("../src/utils/auth-token.js");
+  const { createAuthToken } = await import("./helpers/session.js");
   const { token } = createAuthToken({ id: 1, user: "availability-test" });
   const headers = { cookie: `auth_token=${token}` };
   const server = app.listen(0, "127.0.0.1");
