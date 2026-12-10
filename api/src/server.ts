@@ -1,7 +1,7 @@
 import app from "./app.js";
 import monthlyStatisticsService from "./services/monthly-statistics.service.js";
 
-const PORT = process.env.PORT || '0.0.0.0';
+const PORT = Number(process.env.PORT ?? 3000);
 
 monthlyStatisticsService.start();
 

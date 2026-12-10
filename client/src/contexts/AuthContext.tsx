@@ -34,23 +34,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const restoreSession = useCallback(async () => {
-    try {
-      const response = await axios.get<{ user: CurrentUser }>(
-        `${API_BASE_URL}/api/auth/me`,
-        { withCredentials: true },
-      );
-      setCurrentUser(response.data.user);
-    } catch {
-      setCurrentUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void restoreSession();
-  }, [restoreSession]);
+    let active = true;
+    axios
+      .get<{ user: CurrentUser }>(`${API_BASE_URL}/api/auth/me`, {
+        withCredentials: true,
+      })
+      .then((response) => {
+        if (active) setCurrentUser(response.data.user);
+      })
+      .catch(() => {
+        if (active) setCurrentUser(null);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const login = useCallback(async ({ user, password }: LoginCredentials) => {
     const response = await axios.post<{ user: CurrentUser }>(

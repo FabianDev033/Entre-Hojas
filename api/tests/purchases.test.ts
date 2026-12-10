@@ -64,7 +64,8 @@ test("invalid dates, money, quantities and inventory links are rejected", () => 
     { plantaId: null },
     { plantaId: "7" },
     { tipo: "maceta" },
-    { descripcion: " " },
+    // Plant items take the plant's name, so only other items need a description.
+    { tipo: "maceta", plantaId: null, descripcion: " " },
   ])
     assert.throws(() =>
       parsePurchaseInput({

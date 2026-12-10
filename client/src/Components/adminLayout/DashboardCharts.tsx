@@ -8,6 +8,7 @@ import {
   Tooltip,
   Rectangle,
   type BarShapeProps,
+  type TooltipContentProps,
   YAxis,
   XAxis,
 } from "recharts";
@@ -95,7 +96,7 @@ export default function DashboardCharts({
       return `$${(value / 1_000).toFixed(1).replace(".0", "")}k`;
     return `$${value}`;
   };
-  function CustomTooltip({ payload, active }: any) {
+  function CustomTooltip({ payload, active }: TooltipContentProps) {
     if (active && payload && payload.length) {
       if (metric === "performance") {
         const point = payload[0].payload;
@@ -185,7 +186,7 @@ export default function DashboardCharts({
       return (
         <div className="bg-bg rounded-md px-2 py-1 border border-black/70 flex flex-col gap-3 text-black shadow-[0px_4px_5px_0px_rgba(0,0,0,0.25)]">
           <span className="font-Outfit text-md">{`${payload[0].payload.day ?? payload[0].payload.month}`}</span>
-          <span className="font-Manrope text-md">{`${metric === "orders" ? numberFormatter.format(payload[0].value) : currencyFormatter.format(payload[0].value)}`}</span>
+          <span className="font-Manrope text-md">{`${metric === "orders" ? numberFormatter.format(Number(payload[0].value)) : currencyFormatter.format(Number(payload[0].value))}`}</span>
         </div>
       );
     }

@@ -128,9 +128,25 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     }
   }, []);
+  // Initial load: state is only set after the request settles.
   useEffect(() => {
-    void refreshOrders();
-  }, [refreshOrders]);
+    let active = true;
+    getOrders()
+      .then((response) => {
+        if (active) setAllOrders(response.data);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error("Error loading orders:", error);
+        setError("No se pudieron cargar las órdenes.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateOrderStatus = useCallback(
     async (id: number, status: OrderStatus) => {
