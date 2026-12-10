@@ -13,8 +13,6 @@ const controllers = await Promise.all([
   import("../src/controllers/cliente.controller.js"),
   import("../src/controllers/dashboard.controller.js"),
   import("../src/controllers/imagen.controller.js"),
-  import("../src/controllers/orden.controller.js"),
-  import("../src/controllers/orden-detalle.controller.js"),
   import("../src/controllers/planta.controller.js"),
   import("../src/controllers/compra.controller.js"),
 ]);
@@ -27,6 +25,17 @@ for (const { default: controller } of controllers) {
     Object.assign(controller, { [name]: handler });
   }
 }
+
+// Orders already moved to ports and adapters: stub the use cases instead of controllers.
+const { container } = await import("../src/main/container.js");
+const stub = (name: string) => async () => ({ handler: name });
+Object.assign(container.placeOrder, { execute: stub("checkout") });
+Object.assign(container.changeOrderStatus, { execute: stub("updateStatus") });
+Object.assign(container.orderQueries, {
+  list: stub("findAll"),
+  getById: stub("findOrderDetailById"),
+  getByTrackingCode: stub("findByTrackingCode"),
+});
 
 const { default: app } = await import("../src/app.js");
 const { createAuthToken } = await import("../src/utils/auth-token.js");
@@ -45,11 +54,7 @@ const protectedRoutes = [
   ["GET", "/ordenes"],
   ["GET", "/ordenes/1"],
   ["PATCH", "/ordenes/1/estado"],
-  ["POST", "/ordenes"],
-  ["DELETE", "/ordenes/1"],
   ["GET", "/clientes"],
-  ["GET", "/orden-detalles"],
-  ["GET", "/orden-detalles/1/1"],
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock"],
   ["GET", "/productos/1/edicion"],
@@ -102,12 +107,40 @@ test("catalog, checkout and customer order pages remain public", async () => {
     ["GET", "/productos/familia/interior", "findByFamily"],
     ["GET", "/imagenes", "findAll"],
     ["GET", "/imagenes/1", "findById"],
-    ["POST", "/ordenes/checkout", "checkout"],
     ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "findByTrackingCode"],
   ];
   for (const [method, path, handler] of publicRoutes) {
     const response = await fetch(baseUrl + path, { method });
     assert.equal(response.status, 200, `${method} ${path}`);
     assert.deepEqual(await response.json(), { handler });
+  }
+  const checkout = await fetch(`${baseUrl}/ordenes/checkout`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      items: [{ plantId: 1, quantity: 1 }],
+      customer: { nombre: "Cliente", direccion: "Calle 1", latitude: 0, longitude: 0 },
+      paymentMethod: "efectivo",
+    }),
+  });
+  assert.equal(checkout.status, 201, "POST /ordenes/checkout");
+  assert.deepEqual(await checkout.json(), { handler: "checkout" });
+});
+
+test("generic order CRUD endpoints no longer exist", async () => {
+  const { token } = createAuthToken({ id: 1, user: "admin-test" });
+  const removed = [
+    ["POST", "/ordenes"],
+    ["PATCH", "/ordenes/1"],
+    ["DELETE", "/ordenes/1"],
+    ["GET", "/orden-detalles"],
+    ["POST", "/orden-detalles"],
+    ["DELETE", "/orden-detalles/1/1"],
+  ];
+  for (const [method, path] of removed) {
+    const anonymous = await fetch(baseUrl + path, { method });
+    assert.equal(anonymous.status, 401, `${method} ${path} without session`);
+    const admin = await fetch(baseUrl + path, { method, headers: { cookie: `auth_token=${token}` } });
+    assert.equal(admin.status, 404, `${method} ${path} with session`);
   }
 });
