@@ -8,7 +8,7 @@ test("availability persists without changing stock and checkout rejects disabled
   skip: process.env.RUN_DB_TESTS !== "1",
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
-  const { default: plants } = await import("../src/models/planta.model.js");
+  const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
   const { default: app } = await import("../src/app.js");
   const { createAuthToken } = await import("../src/utils/auth-token.js");
   const { token } = createAuthToken({ id: 1, user: "availability-test" });
@@ -62,10 +62,7 @@ test("availability persists without changing stock and checkout rejects disabled
       assert.equal((await plants.findAllInventory()).find((plant) => plant.id === created.id)?.habilitado, habilitado);
     }
     for (const habilitado of [null, "false", 0]) {
-      response = await fetch(`${base}/api/plantas/${created.id}`, {
-        method: "PATCH", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ habilitado }),
-      });
-      assert.equal(response.status, 400);
+      assert.equal((await edit(created.id, { habilitado })).status, 400);
       assert.equal((await plants.findById(created.id))?.habilitado, false);
     }
     response = await checkout([{ plantId: enabled.id, quantity: 1 }, { plantId: created.id, quantity: 1 }]);

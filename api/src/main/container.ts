@@ -12,11 +12,21 @@ import { createOrderStatusRepositories } from "../modules/orders/infrastructure/
 import { MySqlPurchases } from "../modules/purchases/infrastructure/mysql-purchases.js";
 import { PurchaseQueries } from "../modules/purchases/application/purchase-queries.js";
 import { EditPurchase, RegisterPurchase, VoidPurchase } from "../modules/purchases/application/purchase-commands.js";
+import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js";
+import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
+import { AddStock, CreatePlant, EditPlant } from "../modules/catalog/application/plant-commands.js";
+import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
+import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
+import { uploadsDirectory } from "../config/uploads.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
 const orders = new MySqlOrders(db);
 const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
+const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
+const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
+// Para el deploy: cambiar por un adaptador de Cloudflare Images.
+const imageStorage = new LocalImageStorage(uploadsDirectory);
 const purchaseUnitOfWork = new MySqlUnitOfWork(db, createPurchaseRepositories);
 
 export const container = {
@@ -30,4 +40,8 @@ export const container = {
   registerPurchase: new RegisterPurchase(purchaseUnitOfWork, purchaseQueries),
   editPurchase: new EditPurchase(purchaseUnitOfWork, purchaseQueries),
   voidPurchase: new VoidPurchase(purchaseUnitOfWork, purchaseQueries),
+  catalogQueries,
+  createPlant: new CreatePlant(catalogUnitOfWork, imageStorage, catalogQueries),
+  editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
+  addStock: new AddStock(catalogUnitOfWork, catalogQueries),
 };

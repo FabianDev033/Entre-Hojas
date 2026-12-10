@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parsePlantCreate, parsePlantEdit } from "../src/utils/plant-edit.js";
+import { parsePlantCreate, parsePlantEdit } from "../../src/modules/catalog/http/plant.request.js";
 
 const validInput = {
   nombre: "Potus", familia: "Potus", precio: 7000, discount: 0, etiqueta: "", etiquetas: [],
@@ -8,13 +8,12 @@ const validInput = {
   cuidado: null, descripcion: null, imagenesEliminadas: [],
 };
 
-test("availability accepts only booleans, defaults new products to enabled and preserves older edits", () => {
+test("availability accepts only booleans and is omitted when older editors do not send it", () => {
   for (const habilitado of [true, false]) {
-    assert.equal(parsePlantEdit({ ...validInput, habilitado }).data.habilitado, habilitado);
-    assert.equal(parsePlantCreate({ ...validInput, stock: 8, habilitado }).habilitado, habilitado);
+    assert.equal(parsePlantEdit({ ...validInput, habilitado }).details.habilitado, habilitado);
+    assert.equal(parsePlantCreate({ ...validInput, stock: 8, habilitado }).details.habilitado, habilitado);
   }
-  assert.equal(parsePlantCreate({ ...validInput, stock: 8 }).habilitado, true);
-  assert.ok(!Object.hasOwn(parsePlantEdit(validInput).data, "habilitado"));
+  assert.ok(!Object.hasOwn(parsePlantEdit(validInput).details, "habilitado"));
   for (const habilitado of [null, "false", "true", 0, 1, [], {}]) {
     assert.throws(() => parsePlantEdit({ ...validInput, habilitado }), /habilitado/);
     assert.throws(() => parsePlantCreate({ ...validInput, stock: 8, habilitado }), /habilitado/);
@@ -23,9 +22,7 @@ test("availability accepts only booleans, defaults new products to enabled and p
 
 test("creation requires a valid initial stock and cannot set sales or remove existing images", () => {
   for (const stock of [0, 7, 2_147_483_647]) {
-    const data = parsePlantCreate({ ...validInput, stock });
-    assert.equal(data.stock, stock);
-    assert.equal(data.petFriendly, null);
+    assert.equal(parsePlantCreate({ ...validInput, stock }).stock, stock);
   }
   for (const stock of [undefined, null, "7", -1, 1.5, NaN, Infinity, 2_147_483_648]) {
     assert.throws(() => parsePlantCreate({ ...validInput, stock }), /stock inicial/);
@@ -38,7 +35,7 @@ test("creation requires a valid initial stock and cannot set sales or remove exi
 
 test("editing accepts all nine labels, preserves text and normalizes empty fields", () => {
   for (const etiqueta of ["", "promo", "oferta", "ultimo", "top", "nuevo", "volvio", "elegido", "limitada", "regalo"]) {
-    const { data } = parsePlantEdit({ ...validInput, etiqueta, etiquetas: etiqueta ? [etiqueta] : [], discount: 10, nombre: "  Potus  ", familia: " " });
+    const { details: data } = parsePlantEdit({ ...validInput, etiqueta, etiquetas: etiqueta ? [etiqueta] : [], discount: 10, nombre: "  Potus  ", familia: " " });
     assert.equal(data.etiqueta, etiqueta || null);
     assert.equal(data.nombre, "Potus");
     assert.equal(data.familia, null);
@@ -53,16 +50,16 @@ test("stock, sales and unknown fields cannot be submitted through the editor", (
 
 test("pet suitability accepts booleans and null, rejects coercion and supports older editors", () => {
   for (const petFriendly of [true, false, null]) {
-    assert.equal(parsePlantEdit({ ...validInput, petFriendly }).data.petFriendly, petFriendly);
+    assert.equal(parsePlantEdit({ ...validInput, petFriendly }).details.petFriendly, petFriendly);
   }
   for (const petFriendly of ["Sí", "No", "true", "false", "", 0, 1, [], {}]) {
     assert.throws(() => parsePlantEdit({ ...validInput, petFriendly }), /petFriendly/);
   }
-  assert.ok(!Object.hasOwn(parsePlantEdit(validInput).data, "petFriendly"));
+  assert.ok(!Object.hasOwn(parsePlantEdit(validInput).details, "petFriendly"));
 });
 
 test("plant attributes accept only the defined choices and normalize case and accents", () => {
-  const { data } = parsePlantEdit({ ...validInput, tamano: "pequeño", iluminacion: "media", resistencia: "mucha", cuidado: "facil" });
+  const { details: data } = parsePlantEdit({ ...validInput, tamano: "pequeño", iluminacion: "media", resistencia: "mucha", cuidado: "facil" });
   assert.equal(data.tamano, "Pequeño");
   assert.equal(data.iluminacion, "Media");
   assert.equal(data.resistencia, "Mucha");
@@ -89,7 +86,7 @@ test("invalid prices, discounts, labels and image IDs are rejected", () => {
 });
 
 test("multiple labels require a single assigned label for display", () => {
-  const { data } = parsePlantEdit({ ...validInput, etiquetas: ["nuevo", "regalo", "nuevo"], etiqueta: "regalo" });
+  const { details: data } = parsePlantEdit({ ...validInput, etiquetas: ["nuevo", "regalo", "nuevo"], etiqueta: "regalo" });
   assert.deepEqual(data.etiquetas, ["nuevo", "regalo"]);
   assert.equal(data.etiqueta, "regalo");
   assert.throws(() => parsePlantEdit({ ...validInput, etiquetas: ["nuevo"], etiqueta: "top" }));

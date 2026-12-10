@@ -7,15 +7,14 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import type { AddressInfo } from "node:net";
-import type { PlantaEdicion } from "../src/models/planta.model.js";
+import type { PlantEditView as PlantaEdicion } from "../src/modules/catalog/application/catalog-queries.js";
 
 // Opt in with RUN_DB_TESTS=1. Only creates and deletes its own temporary plants.
 test("product editor persists changes, protects stock and rolls back invalid image changes", {
   skip: process.env.RUN_DB_TESTS !== "1",
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
-  const { default: plants } = await import("../src/models/planta.model.js");
-  const { default: images } = await import("../src/models/imagen.model.js");
+  const { plants, images } = await (await import("./helpers/catalog.js")).loadCatalog();
   const { default: app } = await import("../src/app.js");
   const { createAuthToken } = await import("../src/utils/auth-token.js");
   const { uploadsDirectory } = await import("../src/config/uploads.js");
@@ -183,31 +182,11 @@ test("product editor persists changes, protects stock and rolls back invalid ima
     for (const petFriendly of ["false", 1, "Sí"]) {
       response = await upload(first.id, { ...input, petFriendly });
       assert.equal(response.status, 400);
-      response = await fetch(`${baseUrl}/api/plantas/${first.id}`, {
-        method: "PATCH", headers: { ...headers, "content-type": "application/json" },
-        body: JSON.stringify({ petFriendly }),
-      });
-      assert.equal(response.status, 400);
       assert.equal((await plants.findById(first.id))?.petFriendly, true);
     }
-    response = await fetch(`${baseUrl}/api/plantas/${first.id}`, {
-      method: "PATCH", headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ petFriendly: false }),
-    });
-    assert.equal(response.status, 200);
-    assert.equal((await response.json() as PlantaEdicion).petFriendly, false);
-
-    response = await fetch(`${baseUrl}/api/plantas`, {
-      method: "POST", headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ nombre: `Mascotas ${randomUUID()}`, precio: 100, stock: 1, petFriendly: true }),
-    });
-    assert.equal(response.status, 201, await response.clone().text());
-    const created = await response.json() as PlantaEdicion;
-    createdIds.push(created.id);
-    assert.equal(created.petFriendly, true);
   } finally {
     for (const id of createdIds) {
-      const remaining = await plants.findDetailById(id);
+      const remaining = await plants.findById(id);
       createdUrls.push(...(remaining?.imagenes.map((image) => image.url) ?? []));
       await pool.execute("DELETE FROM imagenes WHERE plantas_id = ?", [id]);
       await plants.delete(id);

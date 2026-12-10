@@ -12,8 +12,6 @@ process.env.JWT_SECRET = "local-auth-regression-test";
 const controllers = await Promise.all([
   import("../src/controllers/cliente.controller.js"),
   import("../src/controllers/dashboard.controller.js"),
-  import("../src/controllers/imagen.controller.js"),
-  import("../src/controllers/planta.controller.js"),
 ]);
 
 for (const { default: controller } of controllers) {
@@ -25,7 +23,7 @@ for (const { default: controller } of controllers) {
   }
 }
 
-// Orders and purchases already moved to ports and adapters: stub the use cases instead of controllers.
+// Orders, purchases and catalog already moved to ports and adapters: stub the use cases instead of controllers.
 const { container } = await import("../src/main/container.js");
 const stub = (name: string) => async () => ({ handler: name });
 Object.assign(container.placeOrder, { execute: stub("checkout") });
@@ -39,6 +37,15 @@ Object.assign(container.purchaseQueries, { list: stub("findAll"), getById: stub(
 Object.assign(container.registerPurchase, { execute: stub("create") });
 Object.assign(container.editPurchase, { execute: stub("update") });
 Object.assign(container.voidPurchase, { execute: stub("cancel") });
+Object.assign(container.catalogQueries, {
+  cardsByFamily: stub("findByFamily"),
+  getById: stub("findById"),
+  getForEdit: stub("findEditById"),
+  inventory: stub("findAllInventory"),
+});
+Object.assign(container.createPlant, { execute: stub("createProduct") });
+Object.assign(container.editPlant, { execute: stub("saveEdit") });
+Object.assign(container.addStock, { execute: stub("updateStock") });
 
 const { default: app } = await import("../src/app.js");
 const { createAuthToken } = await import("../src/utils/auth-token.js");
@@ -55,6 +62,18 @@ const purchase = {
   items: [{ tipo: "maceta", descripcion: "Maceta", cantidad: 1, precioUnitario: 100, plantaId: null }],
 };
 
+// El editor manda multipart con los datos en JSON.
+const productForm = () => {
+  const form = new FormData();
+  form.append("datos", JSON.stringify({
+    nombre: "Potus", precio: 100, discount: 0, etiqueta: "", etiquetas: [], familia: null, origen: null,
+    tipo: null, iluminacion: null, resistencia: null, tamano: null, cuidado: null, descripcion: null,
+    imagenesEliminadas: [], ...(stockField ? { stock: 1 } : {}),
+  }));
+  return form;
+};
+let stockField = false;
+
 const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/compras"],
   ["POST", "/compras", purchase],
@@ -67,14 +86,10 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["PATCH", "/ordenes/1/estado"],
   ["GET", "/clientes"],
   ["GET", "/productos/inventario"],
-  ["PATCH", "/productos/1/stock"],
+  ["PATCH", "/productos/1/stock", { cantidad: 1 }],
   ["GET", "/productos/1/edicion"],
-  ["PATCH", "/productos/1/edicion"],
-  ["POST", "/plantas"],
-  ["POST", "/productos"],
-  ["PATCH", "/plantas/1"],
-  ["DELETE", "/productos/1"],
-  ["POST", "/imagenes"],
+  ["PATCH", "/productos/1/edicion", "form"],
+  ["POST", "/productos", "form"],
 ];
 
 test("administrative endpoints reject missing or invalid sessions", async () => {
@@ -89,10 +104,14 @@ test("administrative endpoints reject missing or invalid sessions", async () => 
 test("a valid administrator session can reach the protected handlers", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
   for (const [method, path, body] of protectedRoutes) {
+    stockField = method === "POST";
+    const form = body === "form";
     const response = await fetch(baseUrl + path, {
       method,
-      headers: { cookie: `auth_token=${token}`, "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: form
+        ? { cookie: `auth_token=${token}` }
+        : { cookie: `auth_token=${token}`, "content-type": "application/json" },
+      body: form ? productForm() : body === undefined ? undefined : JSON.stringify(body),
     });
     assert.ok([200, 201].includes(response.status), `${method} ${path}: ${response.status}`);
     assert.ok((await response.json()).handler);
@@ -111,14 +130,8 @@ test("expired sessions cannot load administrative data", async (context) => {
 
 test("catalog, checkout and customer order pages remain public", async () => {
   const publicRoutes = [
-    ["GET", "/plantas", "findAll"],
     ["GET", "/plantas/1", "findById"],
     ["GET", "/plantas/familia/interior", "findByFamily"],
-    ["GET", "/productos", "findAll"],
-    ["GET", "/productos/1", "findById"],
-    ["GET", "/productos/familia/interior", "findByFamily"],
-    ["GET", "/imagenes", "findAll"],
-    ["GET", "/imagenes/1", "findById"],
     ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "findByTrackingCode"],
   ];
   for (const [method, path, handler] of publicRoutes) {
@@ -139,7 +152,7 @@ test("catalog, checkout and customer order pages remain public", async () => {
   assert.deepEqual(await checkout.json(), { handler: "checkout" });
 });
 
-test("generic order CRUD endpoints no longer exist", async () => {
+test("generic order and catalog CRUD endpoints no longer exist", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
   const removed = [
     ["POST", "/ordenes"],
@@ -148,6 +161,15 @@ test("generic order CRUD endpoints no longer exist", async () => {
     ["GET", "/orden-detalles"],
     ["POST", "/orden-detalles"],
     ["DELETE", "/orden-detalles/1/1"],
+    ["GET", "/plantas"],
+    ["POST", "/plantas"],
+    ["PATCH", "/plantas/1"],
+    ["DELETE", "/plantas/1"],
+    ["GET", "/productos"],
+    ["GET", "/productos/1"],
+    ["DELETE", "/productos/1"],
+    ["GET", "/imagenes"],
+    ["POST", "/imagenes"],
   ];
   for (const [method, path] of removed) {
     const anonymous = await fetch(baseUrl + path, { method });
