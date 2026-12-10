@@ -8,11 +8,12 @@ import { requireAuth } from "../middleware/require-auth.js";
 import { createCrudRouter } from "./crud.routes.js";
 import { uploadImages } from "../middleware/upload-images.js";
 import { ordersRouter } from "../modules/orders/http/orders.routes.js";
-import compraController from "../controllers/compra.controller.js";
+import { purchasesRouter } from "../modules/purchases/http/purchases.routes.js";
 
 const router = Router();
 // Módulos migrados a puertos y adaptadores: cada uno maneja su auth.
 router.use("/ordenes", ordersRouter);
+router.use("/compras", purchasesRouter);
 
 router.post("/auth/login", authController.login);
 router.post("/auth/logout", authController.logout);
@@ -30,11 +31,6 @@ router.get("/imagenes", imagenController.findAll);
 router.get("/imagenes/:id", imagenController.findById);
 
 router.use(requireAuth);
-router.get("/compras", compraController.findAll);
-router.post("/compras", compraController.create);
-router.get("/compras/:id", compraController.findById);
-router.patch("/compras/:id", compraController.update);
-router.post("/compras/:id/anular", compraController.cancel);
 router.post("/productos", uploadImages, plantaController.createProduct);
 router.get("/dashboard", dashboardController.getDashboard);
 router.get("/productos/:id/edicion", plantaController.findEditById);

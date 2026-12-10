@@ -14,7 +14,6 @@ const controllers = await Promise.all([
   import("../src/controllers/dashboard.controller.js"),
   import("../src/controllers/imagen.controller.js"),
   import("../src/controllers/planta.controller.js"),
-  import("../src/controllers/compra.controller.js"),
 ]);
 
 for (const { default: controller } of controllers) {
@@ -26,7 +25,7 @@ for (const { default: controller } of controllers) {
   }
 }
 
-// Orders already moved to ports and adapters: stub the use cases instead of controllers.
+// Orders and purchases already moved to ports and adapters: stub the use cases instead of controllers.
 const { container } = await import("../src/main/container.js");
 const stub = (name: string) => async () => ({ handler: name });
 Object.assign(container.placeOrder, { execute: stub("checkout") });
@@ -36,6 +35,10 @@ Object.assign(container.orderQueries, {
   getById: stub("findOrderDetailById"),
   getByTrackingCode: stub("findByTrackingCode"),
 });
+Object.assign(container.purchaseQueries, { list: stub("findAll"), getById: stub("findById") });
+Object.assign(container.registerPurchase, { execute: stub("create") });
+Object.assign(container.editPurchase, { execute: stub("update") });
+Object.assign(container.voidPurchase, { execute: stub("cancel") });
 
 const { default: app } = await import("../src/app.js");
 const { createAuthToken } = await import("../src/utils/auth-token.js");
@@ -44,12 +47,20 @@ await new Promise<void>((resolve) => server.once("listening", resolve));
 const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
 after(() => new Promise<void>((resolve) => server.close(() => resolve())));
 
-const protectedRoutes = [
+// Las compras validan el body antes de llegar al caso de uso: mandamos uno válido.
+const purchase = {
+  fecha: "2026-10-22",
+  proveedor: "Vivero",
+  version: 1,
+  items: [{ tipo: "maceta", descripcion: "Maceta", cantidad: 1, precioUnitario: 100, plantaId: null }],
+};
+
+const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/compras"],
-  ["POST", "/compras"],
+  ["POST", "/compras", purchase],
   ["GET", "/compras/1"],
-  ["PATCH", "/compras/1"],
-  ["POST", "/compras/1/anular"],
+  ["PATCH", "/compras/1", purchase],
+  ["POST", "/compras/1/anular", { version: 1 }],
   ["GET", "/dashboard"],
   ["GET", "/ordenes"],
   ["GET", "/ordenes/1"],
@@ -77,12 +88,13 @@ test("administrative endpoints reject missing or invalid sessions", async () => 
 
 test("a valid administrator session can reach the protected handlers", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
-  for (const [method, path] of protectedRoutes) {
+  for (const [method, path, body] of protectedRoutes) {
     const response = await fetch(baseUrl + path, {
       method,
-      headers: { cookie: `auth_token=${token}` },
+      headers: { cookie: `auth_token=${token}`, "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-    assert.equal(response.status, 200, `${method} ${path}`);
+    assert.ok([200, 201].includes(response.status), `${method} ${path}: ${response.status}`);
     assert.ok((await response.json()).handler);
   }
 });

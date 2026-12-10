@@ -20,6 +20,7 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 import { orderStatuses, paymentMethods } from "../modules/orders/domain/order.js";
+import { purchaseItemTypes } from "../modules/purchases/domain/purchase.js";
 
 export { orderStatuses, paymentMethods };
 
@@ -121,13 +122,6 @@ export const ordenDetalle = mysqlTable(
   ],
 );
 
-export const purchaseItemTypes = [
-  "planta",
-  "maceta",
-  "insumo",
-  "herramienta",
-  "otro",
-] as const;
 
 export const compras = mysqlTable(
   "compras",

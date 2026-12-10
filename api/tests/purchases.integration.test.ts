@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
-import type { Purchase } from "../src/models/compra.model.js";
+import type { PurchaseView as Purchase } from "../src/modules/purchases/application/purchase-queries.js";
 
 // Only touches rows created by this test. Run after pnpm db:migrate.
 test(
