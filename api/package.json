@@ -9,7 +9,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test": "tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "start": "node dist/server.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",

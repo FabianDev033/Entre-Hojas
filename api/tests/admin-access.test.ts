@@ -11,7 +11,6 @@ process.env.JWT_SECRET = "local-auth-regression-test";
 
 const controllers = await Promise.all([
   import("../src/controllers/cliente.controller.js"),
-  import("../src/controllers/dashboard.controller.js"),
 ]);
 
 for (const { default: controller } of controllers) {
@@ -23,7 +22,7 @@ for (const { default: controller } of controllers) {
   }
 }
 
-// Orders, purchases and catalog already moved to ports and adapters: stub the use cases instead of controllers.
+// Orders, purchases, catalog and dashboard already moved to ports and adapters: stub the use cases instead of controllers.
 const { container } = await import("../src/main/container.js");
 const stub = (name: string) => async () => ({ handler: name });
 Object.assign(container.placeOrder, { execute: stub("checkout") });
@@ -46,6 +45,7 @@ Object.assign(container.catalogQueries, {
 Object.assign(container.createPlant, { execute: stub("createProduct") });
 Object.assign(container.editPlant, { execute: stub("saveEdit") });
 Object.assign(container.addStock, { execute: stub("updateStock") });
+Object.assign(container.getDashboard, { execute: stub("getDashboard") });
 
 const { default: app } = await import("../src/app.js");
 const { createAuthToken } = await import("../src/utils/auth-token.js");
