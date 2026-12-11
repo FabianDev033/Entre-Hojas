@@ -8,7 +8,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
-import { Column, Item, MobileOrders } from "../../Components/orders";
+import { Column, Item, LiveStatus, MobileOrders } from "../../Components/orders";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   moveOrder,
@@ -48,9 +48,12 @@ export default function Orders() {
   const [ordersDnd, setOrdersDnd] = useState(orders);
   const [syncedOrders, setSyncedOrders] = useState(orders);
   const beforeDrag = useRef(orders);
+  // Mientras se arrastra o se guarda una tarjeta, los cambios que llegan en vivo
+  // esperan: aplicarlos movería la tarjeta que se tiene agarrada.
+  const [isHoldingBoard, setIsHoldingBoard] = useState(false);
   const isDesktop = useIsDesktop();
 
-  if (orders !== syncedOrders) {
+  if (orders !== syncedOrders && !isHoldingBoard) {
     setSyncedOrders(orders);
     setOrdersDnd(syncOrders(ordersDnd, orders));
   }
@@ -125,7 +128,7 @@ export default function Orders() {
     setOrdersDnd(moveOrder(ordersDnd, order, nextStatus, index));
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  const finishDrag = async (event: DragEndEvent) => {
     const previousOrders = beforeDrag.current;
     if (event.canceled || !event.operation.target) {
       setOrdersDnd(previousOrders);
@@ -162,14 +165,23 @@ export default function Orders() {
     }
   };
 
+  const handleDragEnd = async (event: DragEndEvent) => {
+    try {
+      await finishDrag(event);
+    } finally {
+      setIsHoldingBoard(false);
+    }
+  };
+
   return (
-    <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden">
+    <main className="relative h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden">
       <DragDropProvider
         onBeforeDragStart={(event) => {
           if (isSavingRef.current) event.preventDefault();
         }}
         onDragStart={(event) => {
           beforeDrag.current = ordersDnd;
+          setIsHoldingBoard(true);
           setIsSearchDrag(
             String(event.operation.source?.id).startsWith("search-"),
           );
@@ -191,6 +203,9 @@ export default function Orders() {
             </Item>
           )}
         </DragOverlay>
+        <div className="absolute right-6 top-4 z-10">
+          <LiveStatus />
+        </div>
         <div className="relative z-10 justify-self-center flex items-center py-2 px-4 bg-bg-light rounded-sm shadow-md mr-60 mb-5 border border-alt-dark">
           <input
             className="text-sm font-Manrope focus:outline-none"
