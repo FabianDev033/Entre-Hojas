@@ -7,7 +7,9 @@ import {
   type FormEvent,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { Add, Trash } from "../../assets/icons";
+import { Add, Arrow2, Trash } from "../../assets/icons";
+import { useIsDesktop } from "../../hooks/useMediaQuery";
+import FormSection from "./FormSection";
 import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
@@ -15,7 +17,7 @@ import { productLabels } from "../../utils/productLabels";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
 const inputClass =
-  "w-full min-w-0 border border-alt-dark/40 rounded-sm bg-bg-light px-3 py-2 text-sm focus:outline-none focus:none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
+  "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none focus:none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 const textFields = [
   { name: "familia", label: "Familia", maxLength: 100 },
   { name: "origen", label: "Origen", maxLength: 100 },
@@ -121,6 +123,16 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const isCreating = plant === null;
+  const isDesktop = useIsDesktop();
+  const collapsible = !isDesktop;
+  const visibleImages = (plant?.imagenes ?? []).filter(
+    (image) => !removedIds.includes(image.id),
+  );
+  const thumbnail =
+    visibleImages.find((image) => image.tipo === "icon") ?? visibleImages[0];
+  const imageCount = visibleImages.length + pendingImages.length;
+  const plural = (count: number, one: string, many: string) =>
+    `${count} ${count === 1 ? one : many}`;
   const selectedLabel = productLabels.find(
     (option) => option.value === form.etiqueta,
   );
@@ -266,83 +278,160 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
     }
   };
 
+  const descriptionField = (
+    <label className="flex flex-col gap-2">
+      <span className="sr-only">Descripción</span>
+      <textarea
+        name="descripcion"
+        value={form.descripcion}
+        onChange={change}
+        rows={6}
+        maxLength={20000}
+        className={`${inputClass} resize-y`}
+      />
+    </label>
+  );
+  const availabilitySwitch = (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={form.habilitado}
+      aria-labelledby="availability-label"
+      aria-describedby="availability-help"
+      onClick={() => {
+        setForm((current) => ({ ...current, habilitado: !current.habilitado }));
+        setSaved(false);
+      }}
+      className={`flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors lg:h-7 lg:w-12 ${form.habilitado ? "bg-primary-dark" : "bg-plum"}`}>
+      <span className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none lg:h-5 lg:w-5 ${form.habilitado ? "translate-x-6 lg:translate-x-5" : "translate-x-0"}`} />
+    </button>
+  );
+  const availabilityHelp = (
+    <p id="availability-help" className="text-xs text-black/70">
+      Al deshabilitarlo, seguirá visible con la cinta Sin stock, pero no se podrá abrir ni comprar. Las unidades se conservan. El cambio se aplica al guardar.
+    </p>
+  );
+  const showTopCard = !isDesktop && plant !== null;
+
   return (
     <form className="product-form @container" onSubmit={(event) => void save(event)}>
-      <header className="mb-6">
-        <h1 className="font-Outfit text-3xl font-medium">
-          {isCreating ? "Agregar producto" : "Editar producto"}
-        </h1>
-        <p className="mt-1 text-sm text-black/60">
-          {plant
-            ? `ID ${plant.id} · ${plant.nombre}`
-            : "Completá los datos de la nueva planta."}
-        </p>
+      <header className="mb-6 flex items-start gap-4">
+        {!isDesktop && (
+          <button
+            type="button"
+            aria-label="Volver a productos"
+            onClick={() => navigate("/admin/productos")}
+            className="-ml-2 flex h-12 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-mauve/40">
+            <Arrow2 aria-hidden="true" className="h-5 w-5 rotate-180" />
+          </button>
+        )}
+        <div>
+          <h1 className="font-Outfit text-3xl font-medium">
+            {isCreating ? "Agregar producto" : "Editar producto"}
+          </h1>
+          <p className="mt-1 text-sm text-black/60">
+            {plant
+              ? `ID ${plant.id} · ${plant.nombre}`
+              : "Completá los datos de la nueva planta."}
+          </p>
+        </div>
       </header>
+
+      {showTopCard && (
+        <div className="mb-4 flex items-center gap-4 rounded-2xl bg-bg-light p-4 shadow-sm">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-bg-order">
+            {thumbnail ? (
+              <img src={productImageUrl(thumbnail.url)} alt="" className="h-full w-full object-contain" />
+            ) : (
+              <span className="text-xs text-black/50">Sin foto</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-Outfit text-xl">
+              {[form.familia, form.nombre].filter(Boolean).join(" ")}
+            </p>
+            <p className="text-sm text-black/70">
+              ${Number(form.precio || 0).toLocaleString("es-AR")} · {plant.stock} en stock
+            </p>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <span id="availability-label" className="sr-only">Producto habilitado</span>
+            {availabilitySwitch}
+            <span aria-live="polite" className={`text-xs ${form.habilitado ? "text-primary-dark" : "text-cancel"}`}>
+              {form.habilitado ? "Habilitado" : "Deshabilitado"}
+            </span>
+          </div>
+        </div>
+      )}
+
       <fieldset
         disabled={saving}
-        className="grid min-w-0 gap-8 @3xl:grid-cols-2 disabled:opacity-70">
-        <section className="min-w-0 flex flex-col gap-4">
-          <h2 className="font-Outfit text-xl font-medium">
-            Datos de la planta
-          </h2>
-          <label className="flex flex-col gap-1 text-sm">
-            Nombre
-            <input
-              name="nombre"
-              value={form.nombre}
-              onChange={change}
-              required
-              maxLength={100}
-              className={inputClass}
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-4">
+        className="grid min-w-0 gap-4 disabled:opacity-70 lg:gap-8 @3xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-8">
+          <FormSection title="Datos de la planta" collapsible={collapsible} defaultOpen>
             <label className="flex flex-col gap-1 text-sm">
-              Precio ($)
+              Nombre
               <input
-                name="precio"
-                type="number"
-                min="0"
-                max="99999999.99"
-                step="0.01"
-                required
-                value={form.precio}
+                name="nombre"
+                value={form.nombre}
                 onChange={change}
+                required
+                maxLength={100}
                 className={inputClass}
               />
             </label>
-            <label className="flex flex-col gap-1 text-sm">
-              Descuento (%)
-              <input
-                name="discount"
-                type="number"
-                min={form.etiquetas.includes("oferta") ? 1 : 0}
-                max="100"
-                step="1"
-                required
-                value={form.discount}
-                onChange={change}
-                className={inputClass}
-              />
-            </label>
-          </div>
-          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1 text-sm">
+                Precio ($)
+                <input
+                  name="precio"
+                  type="number"
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  required
+                  value={form.precio}
+                  onChange={change}
+                  className={inputClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                Descuento (%)
+                <input
+                  name="discount"
+                  type="number"
+                  min={form.etiquetas.includes("oferta") ? 1 : 0}
+                  max="100"
+                  step="1"
+                  required
+                  value={form.discount}
+                  onChange={change}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+          </FormSection>
+
+          <FormSection
+            title="Etiquetas"
+            summary={plural(form.etiquetas.length, "elegida", "elegidas")}
+            collapsible={collapsible}>
             <fieldset>
-              <legend className="text-sm">Etiquetas</legend>
-              <p className="mt-1 mb-2 text-xs text-black/70">
+              <legend className="sr-only">Etiquetas</legend>
+              <p className="mb-2 text-xs text-black/70">
                 Podés marcar varias y elegir cuál mostrar en la tarjeta.
               </p>
-              <div className="grid grid-cols-1 @md:grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
                 {productLabels.map((option) => (
                   <label
                     key={option.value}
                     title={option.help}
-                    className={`flex items-center gap-2 rounded-sm border px-2 py-2 text-sm cursor-pointer ${form.etiquetas.includes(option.value) ? "border-alt-dark bg-bg-light text-alt-dark" : "border-black/15"}`}>
+                    className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border px-2 py-2 text-sm ${form.etiquetas.includes(option.value) ? "border-alt-dark bg-bg-light text-alt-dark" : "border-black/15"}`}>
                     <input
                       type="checkbox"
                       checked={form.etiquetas.includes(option.value)}
                       onChange={() => toggleLabel(option.value)}
-                      className="h-3.5 w-3.5 shrink-0 accent-alt-dark"
+                      className="h-4 w-4 shrink-0 accent-alt-dark"
                     />
                     {option.label}
                   </label>
@@ -356,7 +445,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 value={form.etiqueta}
                 onChange={change}
                 disabled={form.etiquetas.length === 0}
-                className={`${inputClass} disabled:opacity-60 cursor-pointer`}
+                className={`${inputClass} cursor-pointer disabled:opacity-60`}
                 aria-describedby="label-help">
                 {form.etiquetas.length === 0 && (
                   <option value="">Sin etiquetas</option>
@@ -375,142 +464,151 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 "Marcá las etiquetas que correspondan al producto."}
             </p>
             <LabelBadge label={form.etiqueta} />
-          </div>
-          <dl className="grid grid-cols-2 gap-4 rounded-sm bg-bg-light p-3 text-sm">
-            <div>
-              <dt className="text-black/60">
-                {isCreating ? "Stock inicial" : "Stock disponible"}
-              </dt>
-              <dd className="mt-1">
-                {isCreating ? (
+          </FormSection>
+
+          <FormSection
+            title="Stock y estado"
+            summary={`${isCreating ? form.stock : plant.stock} · ${plant?.ventas ?? 0} vendidas`}
+            collapsible={collapsible}>
+            <dl className="grid grid-cols-2 gap-4 rounded-sm bg-bg-light p-3 text-sm">
+              <div>
+                <dt className="text-black/60">
+                  {isCreating ? "Stock inicial" : "Stock disponible"}
+                </dt>
+                <dd className="mt-1">
+                  {isCreating ? (
+                    <input
+                      aria-label="Stock inicial"
+                      name="stock"
+                      type="number"
+                      min="0"
+                      max="2147483647"
+                      step="1"
+                      required
+                      value={form.stock}
+                      onChange={change}
+                      className={inputClass}
+                    />
+                  ) : (
+                    plant.stock
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-black/60">Cantidad vendida</dt>
+                <dd className="mt-1">{plant?.ventas ?? 0}</dd>
+              </div>
+            </dl>
+            {showTopCard ? (
+              availabilityHelp
+            ) : (
+              <div className="rounded-sm bg-bg-light p-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p id="availability-label" className="text-sm font-medium">Producto habilitado</p>
+                    <p className={`mt-1 text-xs ${form.habilitado ? "text-primary-dark" : "text-cancel"}`} aria-live="polite">
+                      {form.habilitado ? "Habilitado" : "Deshabilitado · Se mostrará sin stock"}
+                    </p>
+                  </div>
+                  {availabilitySwitch}
+                </div>
+                <div className="mt-3">{availabilityHelp}</div>
+              </div>
+            )}
+            {form.habilitado && Number(isCreating ? form.stock : plant.stock) === 0 && (
+              <p className="text-xs text-cancel">Sin unidades disponibles: se mostrará sin stock aunque esté habilitado.</p>
+            )}
+          </FormSection>
+
+          <FormSection
+            title="Clasificación"
+            summary={[form.familia, form.tipo].filter(Boolean).join(" · ") || undefined}
+            collapsible={collapsible}>
+            <div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+              {textFields.map((field) => (
+                <label
+                  key={field.name}
+                  className="flex min-w-0 flex-col gap-1 text-sm">
+                  {field.label}
                   <input
-                    aria-label="Stock inicial"
-                    name="stock"
-                    type="number"
-                    min="0"
-                    max="2147483647"
-                    step="1"
-                    required
-                    value={form.stock}
+                    name={field.name}
+                    value={form[field.name]}
                     onChange={change}
+                    maxLength={field.maxLength}
                     className={inputClass}
                   />
-                ) : (
-                  plant.stock
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-black/60">Cantidad vendida</dt>
-              <dd className="mt-1">{plant?.ventas ?? 0}</dd>
-            </div>
-          </dl>
-          <div className="rounded-sm bg-bg-light p-3">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p id="availability-label" className="text-sm font-medium">Producto habilitado</p>
-                <p className={`mt-1 text-xs ${form.habilitado ? "text-primary-dark" : "text-cancel"}`} aria-live="polite">
-                  {form.habilitado ? "Habilitado" : "Deshabilitado · Se mostrará sin stock"}
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={form.habilitado}
-                aria-labelledby="availability-label"
-                aria-describedby="availability-help"
-                onClick={() => {
-                  setForm((current) => ({ ...current, habilitado: !current.habilitado }));
-                  setSaved(false);
-                }}
-                className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 cursor-pointer transition-colors ${form.habilitado ? "bg-primary-dark" : "bg-black/30"}`}>
-                <span className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none ${form.habilitado ? "translate-x-5" : "translate-x-0"}`} />
-              </button>
-            </div>
-            <p id="availability-help" className="mt-3 text-xs text-black/70">
-              Al deshabilitarlo, seguirá visible con la cinta Sin stock, pero no se podrá abrir ni comprar. Las unidades se conservan. El cambio se aplica al guardar.
-            </p>
-            {form.habilitado && Number(form.stock) === 0 && (
-              <p className="mt-2 text-xs text-cancel">Sin unidades disponibles: se mostrará sin stock aunque esté habilitado.</p>
-            )}
-          </div>
-          <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
-            {textFields.map((field) => (
-              <label
-                key={field.name}
-                className="flex min-w-0 flex-col gap-1 text-sm">
-                {field.label}
-                <input
-                  name={field.name}
-                  value={form[field.name]}
-                  onChange={change}
-                  maxLength={field.maxLength}
-                  className={inputClass}
-                />
-              </label>
-            ))}
-            {selectFields.map((field) => (
-              <label
-                key={field.name}
-                className="flex min-w-0 flex-col gap-1 text-sm">
-                {field.label}
-                <select
-                  name={field.name}
-                  value={form[field.name]}
-                  onChange={change}
-                  className={`${inputClass} cursor-pointer`}>
-                  <option value="">Sin especificar</option>
-                  {form[field.name] &&
-                    !field.options.some(
-                      (option) => option === form[field.name],
-                    ) && (
-                      <option value={form[field.name]} disabled>
-                        Actual: {form[field.name]} (elegí una opción)
+                </label>
+              ))}
+              {selectFields.map((field) => (
+                <label
+                  key={field.name}
+                  className="flex min-w-0 flex-col gap-1 text-sm">
+                  {field.label}
+                  <select
+                    name={field.name}
+                    value={form[field.name]}
+                    onChange={change}
+                    className={`${inputClass} cursor-pointer`}>
+                    <option value="">Sin especificar</option>
+                    {form[field.name] &&
+                      !field.options.some(
+                        (option) => option === form[field.name],
+                      ) && (
+                        <option value={form[field.name]} disabled>
+                          Actual: {form[field.name]} (elegí una opción)
+                        </option>
+                      )}
+                    {field.options.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
                       </option>
-                    )}
-                  {field.options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        </section>
-        <section className="min-w-0 flex flex-col gap-4">
-          <h2 className="font-Outfit text-xl font-medium">Imágenes</h2>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </FormSection>
+
+          {!isDesktop && (
+            <FormSection title="Descripción" collapsible={collapsible}>
+              {descriptionField}
+            </FormSection>
+          )}
+        </div>
+
+        <FormSection
+          title="Imágenes"
+          summary={plural(imageCount, "foto", "fotos")}
+          collapsible={collapsible}>
           <p className="text-xs text-black/70">
             JPG, PNG o WebP, hasta 5 MB por imagen. Los cambios se aplican al
             guardar.
           </p>
           <div className="grid grid-cols-2 gap-4">
-            {(plant?.imagenes ?? [])
-              .filter((image) => !removedIds.includes(image.id))
-              .map((image) => (
-                <figure
-                  key={image.id}
-                  className="relative min-w-0 rounded-sm bg-bg-light shadow-sm">
-                  <img
-                    src={productImageUrl(image.url)}
-                    alt={`${plant?.nombre ?? form.nombre} — imagen ${image.id}`}
-                    className="w-full aspect-square rounded-t-sm object-contain"
-                  />
-                  <figcaption className="px-2 py-1 text-xs text-black/60">
-                    {image.tipo === "icon" ? "Catálogo" : "Detalle"}
-                  </figcaption>
-                  <button
-                    type="button"
-                    aria-label={`Quitar imagen ${image.id}`}
-                    onClick={() => {
-                      setRemovedIds((current) => [...current, image.id]);
-                      setSaved(false);
-                    }}
-                    className="absolute right-2 top-2 rounded-sm bg-bg-light p-2 text-cancel shadow-sm cursor-pointer">
-                    <Trash className="h-4 w-4" />
-                  </button>
-                </figure>
-              ))}
+            {visibleImages.map((image) => (
+              <figure
+                key={image.id}
+                className="relative min-w-0 rounded-sm bg-bg-light shadow-sm">
+                <img
+                  src={productImageUrl(image.url)}
+                  alt={`${plant?.nombre ?? form.nombre} — imagen ${image.id}`}
+                  className="aspect-square w-full rounded-t-sm object-contain"
+                />
+                <figcaption className="px-2 py-1 text-xs text-black/60">
+                  {image.tipo === "icon" ? "Catálogo" : "Detalle"}
+                </figcaption>
+                <button
+                  type="button"
+                  aria-label={`Quitar imagen ${image.id}`}
+                  onClick={() => {
+                    setRemovedIds((current) => [...current, image.id]);
+                    setSaved(false);
+                  }}
+                  className="absolute right-2 top-2 cursor-pointer rounded-sm bg-bg-light p-2 text-cancel shadow-sm">
+                  <Trash className="h-4 w-4" />
+                </button>
+              </figure>
+            ))}
             {pendingImages.map(({ preview, file }) => (
               <figure
                 key={preview}
@@ -518,7 +616,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 <img
                   src={preview}
                   alt={`Vista previa de ${file.name}`}
-                  className="w-full aspect-square rounded-t-sm object-contain"
+                  className="aspect-square w-full rounded-t-sm object-contain"
                 />
                 <figcaption className="px-2 py-1 text-xs text-primary-dark">
                   Nueva imagen
@@ -527,12 +625,12 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                   type="button"
                   aria-label={`Quitar ${file.name}`}
                   onClick={() => removePending(preview)}
-                  className="absolute right-2 top-2 rounded-sm bg-bg-light p-2 text-cancel shadow-sm cursor-pointer">
+                  className="absolute right-2 top-2 cursor-pointer rounded-sm bg-bg-light p-2 text-cancel shadow-sm">
                   <Trash className="h-4 w-4" />
                 </button>
               </figure>
             ))}
-            <label className="flex aspect-square flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-alt-dark/50 bg-bg-light text-alt-dark cursor-pointer">
+            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-alt-dark/50 bg-bg-light text-alt-dark">
               <Add className="h-8 w-8" />
               <span className="text-sm">Agregar imágenes</span>
               <input
@@ -552,23 +650,19 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 setRemovedIds([]);
                 setSaved(false);
               }}
-              className="self-start text-sm text-alt-dark underline cursor-pointer">
+              className="cursor-pointer self-start text-sm text-alt-dark underline">
               Deshacer imágenes quitadas ({removedIds.length})
             </button>
           )}
-        </section>
-        <label className="flex flex-col gap-2 @3xl:col-span-2">
-          <span className="font-Outfit text-xl font-medium">Descripción</span>
-          <textarea
-            name="descripcion"
-            value={form.descripcion}
-            onChange={change}
-            rows={6}
-            maxLength={20000}
-            className={`${inputClass} resize-y`}
-          />
-        </label>
+        </FormSection>
+
+        {isDesktop && (
+          <FormSection title="Descripción" collapsible={false} className="@3xl:col-span-2">
+            {descriptionField}
+          </FormSection>
+        )}
       </fieldset>
+
       <div className="mt-5 min-h-5 text-sm" aria-live="polite">
         {error && (
           <p role="alert" className="text-cancel">
@@ -581,24 +675,45 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
           </p>
         )}
       </div>
-      <div className="mt-3 mb-5 flex items-center gap-4 font-Outfit">
-        <button
-          type="submit"
-          disabled={saving}
-          className="rounded-sm bg-alt-dark px-5 py-2 text-white font-Outfit text-lg font-light shadow-sm disabled:opacity-50 cursor-pointer">
-          {saving ? "Guardando..." : isCreating ? "Crear producto" : "Guardar cambios"}
-        </button>
-        {saving ? (
-          <span className="text-sm text-black/50">Cancelar</span>
-        ) : (
+
+      {isDesktop ? (
+        <div className="mb-5 mt-3 flex items-center gap-4 font-Outfit">
           <button
-            type="button"
-            onClick={() => navigate("/admin/productos")}
-            className="text-sm text-alt-dark cursor-pointer">
-            Cancelar
+            type="submit"
+            disabled={saving}
+            className="cursor-pointer rounded-sm bg-alt-dark px-5 py-2 font-Outfit text-lg font-light text-white shadow-sm disabled:opacity-50">
+            {saving ? "Guardando..." : isCreating ? "Crear producto" : "Guardar cambios"}
           </button>
-        )}
-      </div>
+          {saving ? (
+            <span className="text-sm text-black/50">Cancelar</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/admin/productos")}
+              className="cursor-pointer text-sm text-alt-dark">
+              Cancelar
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4">
+          <div className="mx-auto flex max-w-2xl gap-4 rounded-full bg-nav p-2 shadow-md">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => navigate("/admin/productos")}
+              className="h-12 flex-1 cursor-pointer rounded-full border border-plum font-Outfit text-lg text-plum disabled:opacity-50">
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="h-12 flex-2 cursor-pointer rounded-full bg-plum font-Outfit text-lg text-bg-light shadow-sm disabled:opacity-60">
+              {saving ? "Guardando..." : isCreating ? "Crear producto" : "Guardar cambios"}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

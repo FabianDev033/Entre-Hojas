@@ -12,6 +12,8 @@ import {
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
 import { DiscountBadge } from "../../Components/common";
+import { MobileProducts } from "../../Components/products";
+import { useIsDesktop } from "../../hooks/useMediaQuery";
 
 type ProductView = "list" | "stock";
 
@@ -25,6 +27,7 @@ export default function Products() {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const { products, isLoading, error, addStock } = useProducts();
+  const isDesktop = useIsDesktop();
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("es");
@@ -35,6 +38,8 @@ export default function Products() {
         .includes(normalizedSearch),
     );
   }, [products, search]);
+
+  if (!isDesktop) return <MobileProducts />;
 
   const adjustAddition = (id: number, amount: number) => {
     setStockAdditions((current) => ({
