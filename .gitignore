@@ -14,8 +14,8 @@ yarn-error.log*
 
 # Env files (importante)
 .env
-api/.env
-client/.env
+.env.*
+!.env.example
 
 # Build / dist
 dist/

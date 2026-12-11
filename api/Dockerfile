@@ -20,6 +20,9 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY migrations ./migrations
+# Con IMAGE_STORAGE=local la API escribe en /app/uploads: tiene que ser del
+# usuario node. Ojo: ese disco se pierde en cada deploy (en producción, R2).
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 3000
 # Aplica las migraciones pendientes y después levanta la API. Con una sola
