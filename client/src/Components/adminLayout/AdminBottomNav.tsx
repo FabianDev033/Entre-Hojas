@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { AddProduct, Bag, Home, Orders, Products } from "../../assets/icons";
 
 const items = [
@@ -11,6 +11,12 @@ const items = [
 
 /** Navegación del panel en celular y tablet: solo íconos, con Inicio destacado al centro. */
 export default function AdminBottomNav() {
+  const { pathname } = useLocation();
+  // Los formularios de producto tienen su propia barra de Cancelar / Guardar.
+  const isProductForm =
+    pathname.endsWith("/editar") || pathname.startsWith("/admin/agregarProducto");
+  if (isProductForm) return null;
+
   return (
     <nav
       aria-label="Navegación del panel"

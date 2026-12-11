@@ -80,15 +80,17 @@ body {
   display: none;
 }
 
-/* Keep product forms 20% larger at normal browser zoom. */
-.product-form {
-  --spacing: 0.3rem;
-  --text-xs: 0.9rem;
-  --text-sm: 1.05rem;
-  --text-lg: 1.35rem;
-  --text-xl: 1.5rem;
-  --text-3xl: 2.25rem;
-  font-size: 1.2rem;
+/* Keep product forms 20% larger at normal browser zoom (solo desktop: en celular se usa la escala normal). */
+@media (min-width: 1024px) {
+  .product-form {
+    --spacing: 0.3rem;
+    --text-xs: 0.9rem;
+    --text-sm: 1.05rem;
+    --text-lg: 1.35rem;
+    --text-xl: 1.5rem;
+    --text-3xl: 2.25rem;
+    font-size: 1.2rem;
+  }
 }
 
 @theme {
