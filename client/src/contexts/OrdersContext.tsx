@@ -8,7 +8,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import NewOrderToast from "../Components/orders/NewOrderToast";
 import { API_BASE_URL } from "../utils/apiBaseUrl";
+import { useOrderEvents, type LiveStatus } from "../hooks/useOrderEvents";
+import { countUnseenOrder, playOrderChime } from "../utils/newOrderAlert";
 export type OrderStatus =
   | "pending"
   | "ready"
@@ -48,6 +53,8 @@ type OrdersContextType = {
   error: string | null;
   refreshOrders: () => Promise<void>;
   updateOrderStatus: (id: number, status: OrderStatus) => Promise<void>;
+  /** Estado de la conexión en vivo con la API (SSE). */
+  liveStatus: LiveStatus;
 };
 const emptyOrders = (): OrdersByStatus => ({
   pending: [],
@@ -72,6 +79,15 @@ const statusByApiValue: Record<string, OrderStatus> = {
 const getOrderStatus = (status: string | null): OrderStatus => {
   return statusByApiValue[status?.toLowerCase() ?? ""] ?? "pending";
 };
+const getOrder = (id: number) =>
+  axios.get<Order>(`${API_BASE_URL}/api/ordenes/${id}`, { withCredentials: true });
+
+/** Reemplaza la orden si ya está en la lista; si es nueva, la pone primera. */
+const upsert = (orders: Order[], order: Order) =>
+  orders.some((current) => current.id === order.id)
+    ? orders.map((current) => (current.id === order.id ? order : current))
+    : [order, ...orders];
+
 const getOrders = () =>
   axios.get<Order[]>(`${API_BASE_URL}/api/ordenes`, {
     withCredentials: true,
@@ -115,6 +131,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
   const refreshOrders = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -171,10 +188,36 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // En vivo: cada evento trae solo el id, así que se pide la orden completa.
+  // Al (re)conectar se recarga la lista sin spinner, para no perder lo que pasó
+  // mientras la conexión estaba caída.
+  const liveStatus = useOrderEvents({
+    onOpen: () => {
+      getOrders()
+        .then((response) => setAllOrders(response.data))
+        .catch((error) => console.error("Error reloading orders:", error));
+    },
+    onEvent: (type, { orderId }) => {
+      getOrder(orderId)
+        .then(({ data: order }) => {
+          setAllOrders((current) => upsert(current, order));
+          if (type !== "order.placed") return;
+          toast(<NewOrderToast order={order} />, {
+            icon: false,
+            autoClose: 8000,
+            onClick: () => navigate("/admin/ordenes"),
+          });
+          playOrderChime();
+          countUnseenOrder();
+        })
+        .catch((error) => console.error(`Error loading order ${orderId}:`, error));
+    },
+  });
+
   const orders = useMemo(() => groupOrdersByStatus(allOrders), [allOrders]);
   const value = useMemo<OrdersContextType>(
-    () => ({ allOrders, orders, isLoading, error, refreshOrders, updateOrderStatus }),
-    [allOrders, orders, isLoading, error, refreshOrders, updateOrderStatus],
+    () => ({ allOrders, orders, isLoading, error, refreshOrders, updateOrderStatus, liveStatus }),
+    [allOrders, orders, isLoading, error, refreshOrders, updateOrderStatus, liveStatus],
   );
   return (
     <OrdersContext.Provider value={value}> {children} </OrdersContext.Provider>

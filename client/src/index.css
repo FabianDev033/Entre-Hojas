@@ -33,6 +33,24 @@
   --nav1: #e3d8ca;
 }
 
+/* Avisos (react-toastify) con los colores y tipografías de la marca. Van en
+   .Toastify y no en :root porque react-toastify inyecta sus estilos después. */
+.Toastify {
+  --toastify-color-light: var(--bg1);
+  --toastify-text-color-light: var(--black);
+  --toastify-font-family: "Manrope", sans-serif;
+  --toastify-toast-bd-radius: 12px;
+  --toastify-color-info: var(--plum1);
+  --toastify-color-success: var(--pri2);
+  --toastify-color-error: var(--cancel);
+  --toastify-color-progress-light: var(--plum3);
+}
+
+.Toastify__toast {
+  border: 1px solid rgb(107 68 112 / 0.25);
+  box-shadow: 0 8px 24px rgb(46 46 46 / 0.12);
+}
+
 @theme {
   --color-primary: var(--pri1);
   --color-primary-dark: var(--pri2);

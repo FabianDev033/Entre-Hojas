@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Arrow2, Search } from "../../assets/icons";
+import LiveStatus from "./LiveStatus";
 import { Logo } from "../../assets/images";
 import {
   useOrders,
@@ -237,6 +238,7 @@ export default function MobileOrders() {
             className="h-12 w-full rounded-xl border border-plum/60 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black placeholder:text-black/50 focus:outline-none focus:ring-2 focus:ring-plum/30"
           />
         </label>
+        <LiveStatus compact />
       </header>
 
       {!query && (

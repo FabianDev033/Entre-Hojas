@@ -8,7 +8,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
-import { Column, Item, MobileOrders } from "../../Components/orders";
+import { Column, Item, LiveStatus, MobileOrders } from "../../Components/orders";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   moveOrder,
@@ -48,9 +48,12 @@ export default function Orders() {
   const [ordersDnd, setOrdersDnd] = useState(orders);
   const [syncedOrders, setSyncedOrders] = useState(orders);
   const beforeDrag = useRef(orders);
+  // Mientras se arrastra o se guarda una tarjeta, los cambios que llegan en vivo
+  // esperan: aplicarlos movería la tarjeta que se tiene agarrada.
+  const [isHoldingBoard, setIsHoldingBoard] = useState(false);
   const isDesktop = useIsDesktop();
 
-  if (orders !== syncedOrders) {
+  if (orders !== syncedOrders && !isHoldingBoard) {
     setSyncedOrders(orders);
     setOrdersDnd(syncOrders(ordersDnd, orders));
   }
@@ -125,7 +128,7 @@ export default function Orders() {
     setOrdersDnd(moveOrder(ordersDnd, order, nextStatus, index));
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  const finishDrag = async (event: DragEndEvent) => {
     const previousOrders = beforeDrag.current;
     if (event.canceled || !event.operation.target) {
       setOrdersDnd(previousOrders);
@@ -162,6 +165,14 @@ export default function Orders() {
     }
   };
 
+  const handleDragEnd = async (event: DragEndEvent) => {
+    try {
+      await finishDrag(event);
+    } finally {
+      setIsHoldingBoard(false);
+    }
+  };
+
   return (
     <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden">
       <DragDropProvider
@@ -170,6 +181,7 @@ export default function Orders() {
         }}
         onDragStart={(event) => {
           beforeDrag.current = ordersDnd;
+          setIsHoldingBoard(true);
           setIsSearchDrag(
             String(event.operation.source?.id).startsWith("search-"),
           );
@@ -191,38 +203,41 @@ export default function Orders() {
             </Item>
           )}
         </DragOverlay>
-        <div className="relative z-10 justify-self-center flex items-center py-2 px-4 bg-bg-light rounded-sm shadow-md mr-60 mb-5 border border-alt-dark">
-          <input
-            className="text-sm font-Manrope focus:outline-none"
-            placeholder="Buscar ordenes"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+        <div className="relative z-10 mr-60 mb-5 flex items-center gap-4">
+          <div className="relative flex h-10 items-center py-2 px-4 bg-bg-light rounded-sm shadow-md border border-alt-dark">
+            <input
+              className="text-sm font-Manrope focus:outline-none"
+              placeholder="Buscar ordenes"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
 
-          <div className="w-11/12 h-full bg-transparent flex justify-center items-center rounded-r-md">
-            <Search className="w-6 h-6 text-black" />
-          </div>
-
-          {search.trim() && (
-            <div className="absolute top-full left-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-sm border border-alt-dark bg-bg-light p-2 shadow-md">
-              {searchResults.length > 0 ? (
-                searchResults.map((order, index) => (
-                  <Item
-                    key={`search-${order.id}`}
-                    id={`search-${order.id}`}
-                    index={index}
-                    order={order}
-                    column="search">
-                    Orden #{order.id}
-                  </Item>
-                ))
-              ) : (
-                <p className="p-2 text-sm font-Manrope">
-                  No encontramos órdenes.
-                </p>
-              )}
+            <div className="w-11/12 h-full bg-transparent flex justify-center items-center rounded-r-md">
+              <Search className="w-6 h-6 text-black" />
             </div>
-          )}
+
+            {search.trim() && (
+              <div className="absolute top-full left-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-sm border border-alt-dark bg-bg-light p-2 shadow-md">
+                {searchResults.length > 0 ? (
+                  searchResults.map((order, index) => (
+                    <Item
+                      key={`search-${order.id}`}
+                      id={`search-${order.id}`}
+                      index={index}
+                      order={order}
+                      column="search">
+                      Orden #{order.id}
+                    </Item>
+                  ))
+                ) : (
+                  <p className="p-2 text-sm font-Manrope">
+                    No encontramos órdenes.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <LiveStatus />
         </div>
 
         <section className="grid grid-cols-4 grid-rows-2 gap-3 w-full max-h-svh h-svh font-Outfit text-lg text-black">
