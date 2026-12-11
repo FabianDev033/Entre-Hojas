@@ -5,6 +5,7 @@ import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
 import { orderErrors } from "../domain/order.js";
 import { checkout } from "./checkout.handler.js";
+import { createOrderEventsHandler } from "./order-events.handler.js";
 
 const trackingCodePattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -25,6 +26,9 @@ ordersRouter.get(
 );
 
 ordersRouter.use(requireAuth);
+
+// Antes de "/:id" para que "eventos" no se lea como un id.
+ordersRouter.get("/eventos", createOrderEventsHandler(container.orderEvents));
 
 ordersRouter.get(
   "/",

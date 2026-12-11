@@ -86,6 +86,15 @@ test("administrative endpoints reject missing or invalid sessions", async () => 
   }
 });
 
+test("the order history and the live order stream require a session", async () => {
+  for (const path of ["/ordenes/1/historial", "/ordenes/eventos"]) {
+    for (const cookie of ["", "auth_token=invalid.session.token"]) {
+      const response = await fetch(baseUrl + path, { headers: { cookie } });
+      assert.equal(response.status, 401, path);
+    }
+  }
+});
+
 test("a valid administrator session can reach the protected handlers", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
   for (const [method, path, body] of protectedRoutes) {

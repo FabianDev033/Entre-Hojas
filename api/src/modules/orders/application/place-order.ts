@@ -1,6 +1,6 @@
 import { mergeLines, priceOrder, type OrderLine, type PaymentMethod } from "../domain/order.js";
 import { orderPlaced } from "../domain/order-events.js";
-import type { CheckoutUnitOfWork, Customer } from "./ports.js";
+import type { CheckoutUnitOfWork, Customer, OrderNotifier } from "./ports.js";
 
 export interface PlaceOrderInput {
   items: OrderLine[];
@@ -20,16 +20,17 @@ export interface PlaceOrderResult {
 /**
  * Caso de uso del checkout. Todo ocurre en una transacción: si una planta no
  * se puede vender, no se crea el cliente ni la orden ni se toca el stock. La
- * orden nace con su primer evento en el historial.
+ * orden nace con su primer evento en el historial, y se avisa recién después del commit.
  */
 export class PlaceOrder {
   constructor(
     private readonly unitOfWork: CheckoutUnitOfWork,
     private readonly newTrackingCode: () => string,
+    private readonly notifier: OrderNotifier,
   ) {}
 
-  execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
-    return this.unitOfWork.run(async ({ plants, customers, orders, events }) => {
+  async execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
+    const { result, event } = await this.unitOfWork.run(async ({ plants, customers, orders, events }) => {
       const ids = mergeLines(input.items).map((line) => line.plantId);
       const forSale = await plants.lockForSale(ids);
       const priced = priceOrder(input.items, new Map(forSale.map((plant) => [plant.id, plant])));
@@ -52,8 +53,11 @@ export class PlaceOrder {
         lines: priced.lines,
       });
       await plants.decreaseStock(priced.lines);
-      await events.record(orderPlaced(orderId));
-      return { orderId, trackingCode };
+      const event = orderPlaced(orderId);
+      await events.record(event);
+      return { result: { orderId, trackingCode }, event };
     });
+    this.notifier.publish(event);
+    return result;
   }
 }
