@@ -72,7 +72,9 @@ const setup = (estado: OrderStatus = "pendiente") => {
   const orders = new InMemoryOrders();
   orders.orders.set(1, order(1, estado));
   const store = new InMemoryStatusStore(orders);
-  return { orders, store, change: new ChangeOrderStatus(store, new OrderQueries(orders)) };
+  const published: OrderEvent[] = [];
+  const notifier = { publish: (event: OrderEvent) => void published.push(event) };
+  return { orders, store, published, change: new ChangeOrderStatus(store, new OrderQueries(orders), notifier) };
 };
 
 const kind = (expected: string) => (error: unknown) => error instanceof DomainError && error.code === expected;
@@ -96,14 +98,17 @@ test("a valid change returns the updated order without touching stock", async ()
   assert.deepEqual(store.restoredFor, []);
 });
 
-test("each change is recorded in the history with the admin who made it", async () => {
-  const { change, store } = setup();
+test("each change is recorded in the history with the admin who made it, and announced", async () => {
+  const { change, store, published } = setup();
   await change.execute(1, "listo", { userId: 7 });
   await change.execute(1, "cancelado");
+  const toListo = { type: "order.status_changed", orderId: 1, from: "pendiente", to: "listo" } as const;
+  const toCancelado = { type: "order.status_changed", orderId: 1, from: "listo", to: "cancelado" } as const;
   assert.deepEqual(store.events, [
-    { event: { type: "order.status_changed", orderId: 1, from: "pendiente", to: "listo" }, actor: { userId: 7 } },
-    { event: { type: "order.status_changed", orderId: 1, from: "listo", to: "cancelado" }, actor: undefined },
+    { event: toListo, actor: { userId: 7 } },
+    { event: toCancelado, actor: undefined },
   ]);
+  assert.deepEqual(published, [toListo, toCancelado]);
 });
 
 test("cancelling restores the order's stock", async () => {
@@ -113,14 +118,15 @@ test("cancelling restores the order's stock", async () => {
 });
 
 test("asking for the current status changes nothing and does not restore stock twice", async () => {
-  const { change, store } = setup("cancelado");
+  const { change, store, published } = setup("cancelado");
   assert.equal((await change.execute(1, "cancelado")).estado, "cancelado");
   assert.deepEqual(store.restoredFor, []);
   assert.deepEqual(store.events, [], "no event when nothing changed");
+  assert.deepEqual(published, []);
 });
 
 test("invalid statuses, transitions and orders are rejected without changes", async () => {
-  const { change, orders, store } = setup("enviado");
+  const { change, orders, store, published } = setup("enviado");
   for (const status of ["entregado", "", 3, undefined]) {
     await assert.rejects(change.execute(1, status), kind("INVALID_STATUS"));
   }
@@ -129,6 +135,7 @@ test("invalid statuses, transitions and orders are rejected without changes", as
   assert.equal(orders.orders.get(1)?.estado, "enviado");
   assert.deepEqual(store.restoredFor, []);
   assert.deepEqual(store.events, [], "rejected changes leave no event");
+  assert.deepEqual(published, [], "and announce nothing");
 });
 
 test("the history of a missing order is not found", async () => {

@@ -54,6 +54,15 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
   }
 }
 
+/** Guarda lo publicado y, en el momento de publicar, si la transacción ya había confirmado. */
+class RecordingNotifier {
+  published: Array<{ event: OrderEvent; committed: boolean }> = [];
+  constructor(private readonly store?: { orders: unknown[] }) {}
+  publish(event: OrderEvent) {
+    this.published.push({ event, committed: (this.store?.orders.length ?? 0) > 0 });
+  }
+}
+
 const plants: PlantForSale[] = [
   { id: 1, price: Money.fromDecimal(7000), discountPercent: 5, stock: 3, enabled: true },
   { id: 2, price: Money.fromDecimal(10000), discountPercent: 0, stock: 1, enabled: false },
@@ -67,7 +76,8 @@ const input = (items: PlaceOrderInput["items"]): PlaceOrderInput => ({
 
 test("a valid checkout creates customer and order, decreases stock and returns the tracking code", async () => {
   const store = new InMemoryCheckout(plants);
-  const placeOrder = new PlaceOrder(store, () => "code-1");
+  const notifier = new RecordingNotifier(store);
+  const placeOrder = new PlaceOrder(store, () => "code-1", notifier);
 
   const result = await placeOrder.execute(input([{ plantId: 1, quantity: 1 }, { plantId: 1, quantity: 1 }]));
 
@@ -78,11 +88,15 @@ test("a valid checkout creates customer and order, decreases stock and returns t
   assert.equal(store.orders[0].total.toNumber(), 13300);
   assert.equal(store.orders[0].trackingCode, "code-1");
   assert.deepEqual(store.events, [{ type: "order.placed", orderId: 1, status: "pendiente" }]);
+  assert.deepEqual(notifier.published, [
+    { event: { type: "order.placed", orderId: 1, status: "pendiente" }, committed: true },
+  ], "published once, after the commit");
 });
 
 test("a rejected checkout leaves no customer, order or stock change", async () => {
   const store = new InMemoryCheckout(plants);
-  const placeOrder = new PlaceOrder(store, () => "code-1");
+  const notifier = new RecordingNotifier(store);
+  const placeOrder = new PlaceOrder(store, () => "code-1", notifier);
 
   await assert.rejects(placeOrder.execute(input([{ plantId: 1, quantity: 1 }, { plantId: 2, quantity: 1 }])));
 
@@ -90,4 +104,5 @@ test("a rejected checkout leaves no customer, order or stock change", async () =
   assert.deepEqual(store.customers, []);
   assert.deepEqual(store.orders, []);
   assert.deepEqual(store.events, []);
+  assert.deepEqual(notifier.published, [], "nothing is announced for a rejected checkout");
 });
