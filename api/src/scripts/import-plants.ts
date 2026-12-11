@@ -49,14 +49,23 @@ async function loadImages(row: PlantImportRow, baseDir: string): Promise<Uploade
   return images;
 }
 
+let created = 0;
+
 async function main() {
   if (!file) {
     console.error("Uso: pnpm import-plants -- <archivo.csv> [--dry-run]");
     process.exitCode = 1;
     return;
   }
-  const baseDir = dirname(resolve(file));
-  const { rows, errors } = readPlantCsv(await readFile(file, "utf8"));
+  const csvPath = resolve(file);
+  const content = await readFile(csvPath, "utf8").catch(() => null);
+  if (content === null) {
+    console.error(`No se encontró el archivo ${csvPath}. No se cargó nada.`);
+    process.exitCode = 1;
+    return;
+  }
+  const baseDir = dirname(csvPath);
+  const { rows, errors } = readPlantCsv(content);
 
   // Las fotos se revisan antes de escribir nada, así un error no deja la carga a medias.
   const prepared: { row: PlantImportRow; images: UploadedImage[] }[] = [];
@@ -77,7 +86,6 @@ async function main() {
 
   const existing = new Set((await container.catalogQueries.inventory()).map((plant) => key(plant.categoria, plant.nombre)));
   const seen = new Set<string>();
-  let created = 0;
   let skipped = 0;
   for (const { row, images } of prepared) {
     const id = key(row.details.familia, row.details.nombre);
@@ -108,7 +116,11 @@ try {
   await main();
 } catch (error) {
   console.error("La importación se cortó:", error instanceof Error ? error.message : error);
-  console.error("Las plantas anteriores a ese punto quedaron cargadas; corregí y volvé a correrlo (se saltean).");
+  console.error(
+    created > 0 && !dryRun
+      ? `Ya se habían creado ${created} planta(s); corregí y volvé a correrlo (esas se saltean).`
+      : "No se cargó ninguna planta.",
+  );
   process.exitCode = 1;
 } finally {
   await pool.end();
