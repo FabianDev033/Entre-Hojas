@@ -2,6 +2,12 @@ import { useState, type ReactNode } from "react";
 import { useSortable } from "@dnd-kit/react/sortable";
 
 import { Arrow2, Location, Phone } from "../../assets/icons";
+import {
+  mapsUrl as getMapsUrl,
+  orderDate,
+  paymentLabel,
+  whatsappUrl as getWhatsappUrl,
+} from "./orderDisplay";
 
 type ItemProps = {
   id: string | number;
@@ -52,24 +58,9 @@ export default function Item({ id, index, column, order }: ItemProps) {
   });
   const [open, setOpen] = useState(false);
 
-  const displayPaymentMethod = order?.medioPago
-    ? {
-        transferencia: "Transferencia",
-        mercado_pago: "Mercado Pago",
-        efectivo: "Efectivo",
-      }[order.medioPago]
-    : "Pago no informado";
-  const phone = order?.cliente.telefono?.replace(/\D/g, "") ?? "";
-  const whatsappUrl = phone
-    ? `https://wa.me/${phone.startsWith("54") ? phone : `54${phone.replace(/^0+/, "")}`}`
-    : null;
-  const mapQuery =
-    order?.latitud != null && order.longitud != null
-      ? `${order.latitud},${order.longitud}`
-      : order?.direccion;
-  const mapsUrl = mapQuery
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`
-    : null;
+  const displayPaymentMethod = paymentLabel(order);
+  const whatsappUrl = getWhatsappUrl(order);
+  const mapsUrl = getMapsUrl(order);
   const addressParts = order?.direccion
     ?.split(",")
     .map((part) => part.trim())
@@ -77,9 +68,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
   const address = addressParts?.length
     ? [addressParts[0]?.replace(/^D\d+\s*/, "")].filter(Boolean).join(", ")
     : "Sin dirección";
-  const displayDate = order?.fecha
-    ? order.fecha.slice(0, 10).split("-").reverse().join("/")
-    : "Sin fecha";
+  const displayDate = orderDate(order);
 
   return (
     <div

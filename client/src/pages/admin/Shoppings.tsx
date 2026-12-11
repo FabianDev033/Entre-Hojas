@@ -9,6 +9,7 @@ import {
   Trash,
 } from "../../assets/icons";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
+import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   itemSubtotal,
   purchaseDate,
@@ -67,6 +68,8 @@ export default function Shoppings() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [target, setTarget] = useState<Purchase | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const isDesktop = useIsDesktop();
+  const [showFilters, setShowFilters] = useState(false);
   const range: { desde?: string; hasta?: string } =
     period === "all"
       ? {}
@@ -166,6 +169,332 @@ export default function Shoppings() {
       setCancelling(false);
     }
   };
+
+
+  const cancelDialog = (
+        <dialog
+          ref={dialog}
+          aria-labelledby="cancel-purchase-title"
+          onCancel={(event) => {
+            if (cancelling) event.preventDefault();
+          }}
+          className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl backdrop:bg-black/40">
+          <h2 id="cancel-purchase-title" className="font-Outfit text-2xl">
+            Anular compra #{target?.id}
+          </h2>
+          <p className="mt-3 text-sm">
+            La compra se conservará en el historial y dejará de contar en el total
+            comprado.
+            {target?.stockAplicado
+              ? " Se descontarán del stock las plantas ingresadas. Si no hay unidades suficientes, la operación se cancelará."
+              : " Esta compra es anterior al stock automático; el inventario no se modificará."}
+          </p>
+          {cancelError && (
+            <p role="alert" className="mt-3 text-sm text-cancel">
+              {cancelError}
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap gap-4">
+            <button
+              type="button"
+              disabled={cancelling}
+              onClick={() => void cancelPurchase()}
+              className="rounded-sm bg-cancel px-4 py-2 text-white cursor-pointer disabled:opacity-50">
+              {cancelling ? "Anulando..." : "Anular compra"}
+            </button>
+            <button
+              type="button"
+              disabled={cancelling}
+              onClick={() => dialog.current?.close()}
+              className="text-alt-dark cursor-pointer disabled:opacity-50">
+              Volver
+            </button>
+          </div>
+        </dialog>
+  );
+
+  if (!isDesktop) {
+    const months = new Map<string, Purchase[]>();
+    visible.forEach((purchase) => {
+      const key = purchase.fecha.slice(0, 7);
+      months.set(key, [...(months.get(key) ?? []), purchase]);
+    });
+    const monthLabel = (key: string) => {
+      const [year, month] = key.split("-").map(Number);
+      return new Date(year, month - 1, 1)
+        .toLocaleDateString("es-AR", { month: "long", year: "numeric" })
+        .replace(" de ", " ")
+        .toLocaleUpperCase("es");
+    };
+    const dayParts = (fecha: string) => {
+      const [year, month, day] = fecha.split("-").map(Number);
+      return {
+        day: String(day),
+        month: new Date(year, month - 1, day)
+          .toLocaleDateString("es-AR", { month: "short" })
+          .replace(".", ""),
+      };
+    };
+    const selected = visible.find((purchase) => purchase.id === expanded) ?? null;
+
+    return (
+      <main className="min-h-svh bg-bg-dark px-4 pt-4 font-Manrope text-black sm:px-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          <section
+            aria-label="Resumen del período"
+            className="flex flex-col gap-2 rounded-3xl bg-linear-to-br from-plum to-plum-dark p-6 text-bg-light shadow-md">
+            <div className="flex items-baseline justify-between gap-4 font-Outfit">
+              <h1 className="text-lg">Total comprado</h1>
+              <span className="text-base">
+                {ready ? `${active.length} ${active.length === 1 ? "compra" : "compras"}` : "—"}
+              </span>
+            </div>
+            <p className="break-words text-4xl tabular-nums">
+              {ready ? purchaseMoney(total) : "—"}
+            </p>
+            <p className="text-base text-bg-light/80">
+              {periodLabel} · Excluye anuladas
+            </p>
+            <Link
+              to="/admin/Compras/nueva"
+              className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-teal font-Outfit text-lg text-black shadow-sm transition hover:bg-teal/90">
+              <MiniAdd aria-hidden="true" className="h-5 w-5" />
+              Nueva compra
+            </Link>
+          </section>
+
+          <div className="flex gap-4">
+            <label className="relative flex min-w-0 flex-1 items-center">
+              <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-5 w-5" />
+              <input
+                aria-label="Buscar compras"
+                type="search"
+                placeholder="Buscar compras"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="h-12 w-full rounded-xl border border-black/30 bg-transparent pl-12 pr-4 text-base focus:outline-none focus:ring-2 focus:ring-plum/30"
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="Elegir período"
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters((value) => !value)}
+              className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-black/30 transition ${showFilters ? "bg-mauve" : "hover:bg-mauve/40"}`}>
+              <Calendar aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </div>
+
+          {showFilters && (
+            <div className="flex flex-col gap-4 rounded-2xl bg-bg-light p-4 shadow-sm">
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["month", "Este mes"],
+                    ["previous", "Mes pasado"],
+                    ["all", "Todo"],
+                    ["custom", "Elegir fechas"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={period === value}
+                    onClick={() => setPeriod(value)}
+                    className={`h-12 cursor-pointer rounded-full border border-black/40 text-base ${period === value ? "bg-mauve" : ""}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {period === "custom" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <label className="flex flex-col gap-1 text-sm">
+                    Desde
+                    <input type="date" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} className={`${inputClass} h-12`} />
+                  </label>
+                  <label className="flex flex-col gap-1 text-sm">
+                    Hasta
+                    <input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className={`${inputClass} h-12`} />
+                  </label>
+                  {!validRange && (
+                    <p role="alert" className="col-span-2 text-sm text-cancel">
+                      "Desde" tiene que ser anterior o igual a "hasta".
+                    </p>
+                  )}
+                </div>
+              )}
+              <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={includeCancelled}
+                  onChange={(event) => setIncludeCancelled(event.target.checked)}
+                  className="h-4 w-4 accent-alt-dark"
+                />
+                Mostrar anuladas
+              </label>
+            </div>
+          )}
+
+          {message && <p role="status" className="text-sm text-primary-dark">{message}</p>}
+
+          {loading && validRange ? (
+            <p role="status">Cargando compras...</p>
+          ) : error ? (
+            <div role="alert">
+              <p className="text-cancel">{error}</p>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)} className="mt-2 cursor-pointer text-alt-dark underline">
+                Reintentar
+              </button>
+            </div>
+          ) : (
+            validRange &&
+            (visible.length === 0 ? (
+              <p className="py-8 text-center text-black/60">
+                {search.trim() ? "No hay compras que coincidan." : "No hay compras en este período."}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-6">
+                {[...months.entries()].map(([key, monthPurchases]) => (
+                  <section key={key} className="flex flex-col gap-2">
+                    <h2 className="flex justify-between text-base text-black/70">
+                      <span>{monthLabel(key)}</span>
+                      <span className="tabular-nums">
+                        {purchaseMoney(
+                          monthPurchases
+                            .filter((purchase) => !purchase.anulada)
+                            .reduce((sum, purchase) => sum + purchase.total, 0),
+                        )}
+                      </span>
+                    </h2>
+                    <ul className="flex flex-col">
+                      {monthPurchases.map((purchase) => {
+                        const { day, month } = dayParts(purchase.fecha);
+                        return (
+                          <li key={purchase.id}>
+                            <button
+                              type="button"
+                              onClick={() => setExpanded(purchase.id)}
+                              className="grid w-full cursor-pointer grid-cols-[3rem_1fr_auto] items-center gap-4 rounded-xl py-2 text-left hover:bg-bg-light/60 focus-visible:outline-2 focus-visible:outline-plum">
+                              <span className="flex flex-col items-center leading-none">
+                                <span className="font-Outfit text-3xl">{day}</span>
+                                <span className="text-sm text-black/70">{month}</span>
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block truncate font-Outfit text-xl">
+                                  {purchase.proveedor || "Sin proveedor"}
+                                </span>
+                                <span className="block truncate text-base text-black/70">
+                                  {purchase.observaciones || `Compra #${purchase.id}`}
+                                </span>
+                              </span>
+                              <span className={`text-right text-xl tabular-nums ${purchase.anulada ? "text-black/50 line-through" : ""}`}>
+                                {purchaseMoney(purchase.total)}
+                                {purchase.anulada && (
+                                  <span className="block text-xs text-cancel no-underline">Anulada</span>
+                                )}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
+
+        {selected && (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setExpanded(null)}
+              className="fixed inset-0 z-40 bg-black/30"
+            />
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="purchase-sheet-title"
+              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85svh] max-w-2xl flex-col gap-4 overflow-y-auto rounded-t-3xl bg-bg-light px-4 pb-6 pt-4 shadow-xl sm:px-6">
+              <div aria-hidden="true" className="mx-auto h-1 w-20 shrink-0 rounded-full bg-plum" />
+              <header className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 id="purchase-sheet-title" className="font-Outfit text-3xl">
+                    {selected.proveedor || "Sin proveedor"}
+                  </h2>
+                  <p className="text-base text-black/70">
+                    {purchaseDate(selected.fecha)}
+                    {selected.observaciones ? ` · ${selected.observaciones}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Cerrar"
+                  onClick={() => setExpanded(null)}
+                  className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-2xl hover:bg-mauve/40">
+                  ×
+                </button>
+              </header>
+
+              <div className="flex flex-col gap-4 rounded-2xl border border-black/20 p-4">
+                {selected.items.map((item, index) => (
+                  <div key={index} className="flex flex-col gap-1 border-b border-black/15 pb-4 last:border-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-lg">
+                        {[item.plantaFamilia, item.descripcion].filter(Boolean).join(" ")}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-secondary-dark/40 px-3 py-1 text-sm text-secondary">
+                        {purchaseTypes.find((type) => type.value === item.tipo)?.label ?? item.tipo}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap justify-between gap-2 text-sm text-black/70 tabular-nums">
+                      <span>Cantidad {item.cantidad} × {purchaseMoney(item.precioUnitario)}</span>
+                      <span>Subtotal {purchaseMoney(itemSubtotal(item))}</span>
+                    </div>
+                  </div>
+                ))}
+                {selected.items.length === 0 && (
+                  <p className="text-sm text-black/60">Esta compra no tiene ítems detallados.</p>
+                )}
+                <div className="flex justify-between border-t border-black/20 pt-4 text-xl tabular-nums">
+                  <span>Total</span>
+                  <span>{purchaseMoney(selected.total)}</span>
+                </div>
+              </div>
+
+              <p className="text-sm text-black/70">
+                {selected.stockAplicado
+                  ? selected.anulada
+                    ? "Movimiento de stock revertido al anular la compra."
+                    : "Las plantas de esta compra ingresaron al stock automáticamente."
+                  : "Compra anterior al stock automático. Su edición o anulación no modifica el inventario."}
+              </p>
+
+              {!selected.anulada && (
+                <div className="grid grid-cols-2 gap-4">
+                  <Link
+                    to={`/admin/Compras/${selected.id}/editar`}
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-plum text-base text-plum">
+                    <Pen aria-hidden="true" className="h-4 w-4" />
+                    Editar compra
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => askCancel(selected)}
+                    className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-cancel text-base text-white">
+                    <Trash aria-hidden="true" className="h-4 w-4" />
+                    Anular compra
+                  </button>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+        {cancelDialog}
+      </main>
+    );
+  }
 
   return (
     <main className="h-svh overflow-y-auto overscroll-y-contain bg-bg-dark px-6 py-5 font-Manrope text-black">
@@ -464,45 +793,7 @@ export default function Shoppings() {
           )}
         </section>
       </div>
-      <dialog
-        ref={dialog}
-        aria-labelledby="cancel-purchase-title"
-        onCancel={(event) => {
-          if (cancelling) event.preventDefault();
-        }}
-        className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl backdrop:bg-black/40">
-        <h2 id="cancel-purchase-title" className="font-Outfit text-2xl">
-          Anular compra #{target?.id}
-        </h2>
-        <p className="mt-3 text-sm">
-          La compra se conservará en el historial y dejará de contar en el total
-          comprado.
-          {target?.stockAplicado
-            ? " Se descontarán del stock las plantas ingresadas. Si no hay unidades suficientes, la operación se cancelará."
-            : " Esta compra es anterior al stock automático; el inventario no se modificará."}
-        </p>
-        {cancelError && (
-          <p role="alert" className="mt-3 text-sm text-cancel">
-            {cancelError}
-          </p>
-        )}
-        <div className="mt-6 flex flex-wrap gap-4">
-          <button
-            type="button"
-            disabled={cancelling}
-            onClick={() => void cancelPurchase()}
-            className="rounded-sm bg-cancel px-4 py-2 text-white cursor-pointer disabled:opacity-50">
-            {cancelling ? "Anulando..." : "Anular compra"}
-          </button>
-          <button
-            type="button"
-            disabled={cancelling}
-            onClick={() => dialog.current?.close()}
-            className="text-alt-dark cursor-pointer disabled:opacity-50">
-            Volver
-          </button>
-        </div>
-      </dialog>
+      {cancelDialog}
     </main>
   );
 }

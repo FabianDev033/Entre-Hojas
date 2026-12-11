@@ -8,7 +8,8 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
-import { Column, Item } from "../../Components/orders";
+import { Column, Item, MobileOrders } from "../../Components/orders";
+import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   moveOrder,
   statusIds,
@@ -47,6 +48,7 @@ export default function Orders() {
   const [ordersDnd, setOrdersDnd] = useState(orders);
   const [syncedOrders, setSyncedOrders] = useState(orders);
   const beforeDrag = useRef(orders);
+  const isDesktop = useIsDesktop();
 
   if (orders !== syncedOrders) {
     setSyncedOrders(orders);
@@ -63,6 +65,8 @@ export default function Orders() {
         order.cliente.nombre.toLocaleLowerCase().includes(query),
     );
   }, [allOrders, search]);
+
+  if (!isDesktop) return <MobileOrders />;
 
   if (isLoading) {
     return (
