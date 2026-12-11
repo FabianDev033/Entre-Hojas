@@ -46,3 +46,8 @@ api/uploads/
 .agents/skills/responsive-interface/SKILL.md
 .agents/skills/systematic-debugging/SKILL.md
 AGENTS.md
+
+# Importación de plantas: los CSV y fotos reales quedan locales
+api/import/*
+!api/import/README.md
+!api/import/plantas-ejemplo.csv

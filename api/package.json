@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "create-user": "tsx src/scripts/create-user.ts",
+    "import-plants": "tsx src/scripts/import-plants.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
