@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { Menu } from "../Components/common";
+import { AdminBottomNav } from "../Components/adminLayout";
 import { DashboardStatsProvider } from "../contexts/DashboardStatsContext";
 import { OrdersProvider } from "../contexts/OrdersContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -18,18 +19,20 @@ export default function AdminLayout() {
   if (!currentUser) return <Navigate to="/admin/login" replace />;
 
   return (
-    <div className="flex h-svh overflow-hidden bg-bg-dark">
-      <aside className="shrink-0">
+    <div className="min-h-svh bg-bg-dark lg:flex lg:h-svh lg:overflow-hidden">
+      <aside className="hidden shrink-0 lg:block">
         <Menu />
       </aside>
 
-      <main className="min-w-0 flex-1">
+      <main className="min-w-0 flex-1 pb-28 lg:pb-0">
         <DashboardStatsProvider>
           <OrdersProvider>
             <Outlet />
           </OrdersProvider>
         </DashboardStatsProvider>
       </main>
+
+      <AdminBottomNav />
     </div>
   );
 }

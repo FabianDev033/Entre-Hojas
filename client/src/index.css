@@ -21,6 +21,16 @@
   --alt3: #6d5e76;
 
   --cancel: #6f4744;
+
+  /* Panel de administración */
+  --plum1: #6b4470;
+  --plum2: #4e3353;
+  --plum3: #7f5a80;
+  --mauve1: #d4bec8;
+  --mauve2: #b996b9;
+  --teal1: #7a9a92;
+  --rose1: #d9b2b2;
+  --nav1: #e3d8ca;
 }
 
 @theme {
@@ -36,6 +46,15 @@
   --color-alt-faded: var(--alt3);
 
   --color-cancel: var(--cancel);
+
+  --color-plum: var(--plum1);
+  --color-plum-dark: var(--plum2);
+  --color-plum-soft: var(--plum3);
+  --color-mauve: var(--mauve1);
+  --color-mauve-strong: var(--mauve2);
+  --color-teal: var(--teal1);
+  --color-rose: var(--rose1);
+  --color-nav: var(--nav1);
 
   --color-bg: var(--bg2);
   --color-bg-light: var(--bg1);

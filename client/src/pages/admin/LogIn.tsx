@@ -5,80 +5,117 @@ import { Logo } from "../../assets/images";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
+const inputClass =
+  "h-12 w-full rounded-xl border border-plum/40 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black shadow-sm placeholder:text-black/50 focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum/20";
+
 export default function LogIn() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const credentials = {
-      user: formData.get("user") as string,
-      password: formData.get("password") as string,
+      user: String(formData.get("user") ?? "").trim(),
+      password: String(formData.get("password") ?? ""),
     };
+
+    if (!credentials.user || !credentials.password) {
+      setErrorMessage("Completá el usuario y la contraseña.");
+      return;
+    }
 
     try {
       setErrorMessage(null);
+      setIsSubmitting(true);
       await login(credentials);
       navigate("/admin", { replace: true });
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
-        setErrorMessage("Invalid user or password.");
+        setErrorMessage("Usuario o contraseña incorrectos.");
       } else if (axios.isAxiosError(error) && error.response?.status === 400) {
-        setErrorMessage("Enter a user and password.");
+        setErrorMessage("Completá el usuario y la contraseña.");
       } else {
-        setErrorMessage("Could not sign in. Please try again.");
+        setErrorMessage("No pudimos iniciar sesión. Probá de nuevo.");
       }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <main className="flex flex-col items-center h-screen bg-bg-dark">
-      <header className="w-full h-15 grid grid-cols-3 items-center fixed top-0 font-Outfit font-medium text-black text-3xl text-shadow-xs">
-        <div className="flex justify-self-start items-center gap-5 ml-4">
-          <img src={Logo} alt="logo" className="h-10" />
-          <span>Entre Hojas</span>
-        </div>
-        <span className="justify-self-center text-4xl">Administracion</span>
+    <main className="flex min-h-svh flex-col items-center justify-center gap-8 bg-bg-dark px-4 py-12">
+      <header className="flex flex-col items-center gap-2 text-center">
+        <img src={Logo} alt="" className="h-20 w-20" />
+        <h1 className="font-Outfit text-3xl font-semibold text-black">
+          Entre Hojas
+        </h1>
+        <p className="font-Manrope text-base text-black/60">
+          Panel de administración
+        </p>
       </header>
-      <section className="w-120 aspect-5/4 bg-bg-light my-auto flex justify-center shadow-md border border-black/70 rounded-md">
+
+      <section className="w-full max-w-sm rounded-3xl bg-bg-light p-6 shadow-md sm:p-8">
         <form
           onSubmit={handleSubmit}
-          className="w-8/12 flex flex-col items-center gap-10 mt-3">
-          <span className="font-Outfit font-medium text-black text-3xl">
-            Log In
-          </span>
-          <div className="flex flex-col gap-3 w-full font-Manrope font-light text-black">
-            <label className="relative flex items-center">
-              <User className="absolute left-3 h-7 w-7 text-alt-dark" />
-              <input
-                name="user"
-                type="text"
-                id="user"
-                placeholder="Usuario"
-                className="border border-alt-dark/50 rounded-sm focus:outline-none h-13 px-13 w-full shadow-sm placeholder:text-black/60"
-              />
-            </label>
-            <label className="relative flex items-center">
-              <Lock className="absolute left-3 h-7 w-7 text-alt-dark" />
-              <input
-                name="password"
-                type="password"
-                id="password"
-                placeholder="Contraseña"
-                className="border border-alt-dark/50 rounded-sm focus:outline-none h-13 px-13 w-full shadow-sm placeholder:text-black/60"
-              />
-            </label>
-          </div>
+          noValidate
+          className="flex flex-col gap-4">
+          <h2 className="font-Outfit text-2xl font-medium text-black">
+            Iniciar sesión
+          </h2>
+
+          <label className="relative flex items-center">
+            <span className="sr-only">Usuario</span>
+            <User
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 h-5 w-5 text-plum"
+            />
+            <input
+              name="user"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="Usuario"
+              className={inputClass}
+            />
+          </label>
+
+          <label className="relative flex items-center">
+            <span className="sr-only">Contraseña</span>
+            <Lock
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 h-5 w-5 text-plum"
+            />
+            <input
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Contraseña"
+              className={`${inputClass} pr-20`}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-pressed={showPassword}
+              className="absolute right-2 h-8 cursor-pointer rounded-lg px-2 font-Manrope text-sm text-plum hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+              {showPassword ? "Ocultar" : "Mostrar"}
+            </button>
+          </label>
+
           {errorMessage && (
-            <p className="text-red-700" role="alert">
+            <p className="font-Manrope text-sm text-cancel" role="alert">
               {errorMessage}
             </p>
           )}
+
           <button
             type="submit"
-            className="w-10/12 bg-alt-dark text-bg-dark font-Outfit font-extralight text-2xl py-2 rounded-md cursor-pointer shadow-md">
-            Ingresar
+            disabled={isSubmitting}
+            className="mt-2 h-12 w-full cursor-pointer rounded-xl bg-plum font-Outfit text-lg text-bg-light shadow-md transition hover:bg-plum-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum disabled:cursor-wait disabled:opacity-70">
+            {isSubmitting ? "Ingresando..." : "Ingresar"}
           </button>
         </form>
       </section>
