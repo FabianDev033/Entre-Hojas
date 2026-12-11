@@ -2,11 +2,13 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { productImageUrl } from "../../utils/productImage";
 import { DiscountBadge, LabelBadge } from "../common";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
-import { NoStock } from "../../assets/icons";
+import { Cart, NoStock } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { useCart } from "../../contexts/CartContext";
+import { toast } from "react-toastify";
 export interface Plant {
   id: number;
   stock: number;
@@ -24,11 +26,17 @@ export interface Plant {
 export default function ProductList({
   family,
   showTitle = true,
+  titleOverride,
+  showQuickAdd = true,
+  compactMobileCards = false,
 }: {
   family?: string;
   showTitle?: boolean;
+  titleOverride?: string;
+  showQuickAdd?: boolean;
+  compactMobileCards?: boolean;
 }) {
-  const navigate = useNavigate();
+  const { addItem } = useCart();
   const [searchParams] = useSearchParams();
   const query = (searchParams.get("q") ?? "").trim();
 
@@ -85,25 +93,23 @@ export default function ProductList({
   const filteredPlants = filterPlants(list, query);
   const title = query
     ? `Resultados para “${query}”`
-    : selectedFamily === "AllPlants"
-      ? ""
-      : selectedFamily === "Offers"
-        ? "Ofertas"
-        : selectedFamily;
+    : (titleOverride ??
+      (selectedFamily === "AllPlants"
+        ? ""
+        : selectedFamily === "Offers"
+          ? "Ofertas"
+          : selectedFamily));
 
-  const handleNavigate = (id: number) => {
-    if (id) navigate(`/detalle/${id}`);
-  };
   const calcPrice = (price: number, discount: number) => {
     return price - price * (discount / 100);
   };
 
   return (
-    <main className="bg-bg-light flex w-full flex-col items-center pt-0 min-h-[calc(100svh-64px)]">
+    <section className="flex min-h-[calc(100svh-64px)] w-full flex-col items-center bg-bg-light pt-0">
       {showTitle && title && (
-        <span className="font-Outfit text-4xl self-start w-full max-w-6xl px-4 text-black text-shadow-sm">
+        <h2 className="mx-auto w-full max-w-6xl self-start px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-8 lg:pt-4 lg:text-2xl">
           {title}
-        </span>
+        </h2>
       )}
 
       {isLoading && (
@@ -125,17 +131,11 @@ export default function ProductList({
       )}
 
       {!isLoading && !error && (
-        <article className="grid w-full max-w-6xl grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 justify-center items-stretch place-items-center mx-auto gap-3 sm:gap-4 bg-bg-light mt-6 px-4 pb-24 sm:pb-16">
+        <div className="mx-auto mt-5 grid w-full max-w-6xl grid-cols-2 items-stretch justify-center gap-3 bg-bg-light px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
           {filteredPlants.map((plant) => (
-            <button
-              type="button"
+            <article
               key={plant.id}
-              disabled={!isProductAvailable(plant)}
-              aria-label={`${plant.family ?? ""} ${plant.name}${isProductAvailable(plant) ? "" : ": sin stock"}`.trim()}
-              onClick={() => {
-                if (isProductAvailable(plant)) handleNavigate(plant.id);
-              }}
-              className="w-full min-w-0 sm:h-72 aspect-4/6 relative overflow-hidden text-left bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_25%,#D8CAB8_100%)] flex flex-col shadow-md rounded-md cursor-pointer enabled:hover:shadow-lg disabled:cursor-default transition duration-300 ease-in-out">
+              className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_28%,#D8CAB8_100%)] shadow-sm transition duration-300 ease-in-out hover:shadow-md">
               {!isProductAvailable(plant) && (
                 <>
                   <NoStock
@@ -147,43 +147,75 @@ export default function ProductList({
                   </span>
                 </>
               )}
-              {plant.image && (
-                <img
-                  src={productImageUrl(plant.image)}
-                  alt={plant.name}
-                  className={`z-0 max-h-9/12 object-contain ${isProductAvailable(plant) ? "" : "opacity-60 grayscale-50"}`}
-                />
-              )}
-              {/*{plant.family && (
-                <span
-                  className="absolute bottom-16 left-0 w-full truncate px-2 text-black font-Outfit text-lg font-light"
-                  title={plant.family}>
-                  {plant.family}
-                </span>
-              )}*/}
-              <div className="absolute bottom-0 left-0 flex flex-col py-3 gap-2 font-light w-full">
-                {isProductAvailable(plant) &&
-                  plant.labels &&
-                  plant.labels.length > 0 && <LabelBadge label={plant.label} />}
-                <div className="text-black font-Outfit text-base sm:text-lg leading-tight flex wrap-break-word gap-.5 px-3">
-                  <span className="">
-                    {plant.family} {plant.name}
-                  </span>
+              <Link
+                to={isProductAvailable(plant) ? `/detalle/${plant.id}` : "#"}
+                aria-disabled={!isProductAvailable(plant)}
+                tabIndex={isProductAvailable(plant) ? undefined : -1}
+                onClick={(event) => {
+                  if (!isProductAvailable(plant)) event.preventDefault();
+                }}
+                className="flex h-full flex-col rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest">
+                <div
+                  className={`flex w-full items-center justify-center ${compactMobileCards ? "aspect-[1.2] p-2" : "aspect-[1.05] p-4"} sm:aspect-[1.1] lg:aspect-[1.2] lg:p-4 xl:aspect-[1.1] xl:p-6`}>
+                  {plant.image ? (
+                    <img
+                      src={productImageUrl(plant.image)}
+                      alt={plant.name}
+                      className={`h-full w-full object-contain ${isProductAvailable(plant) ? "" : "opacity-60 grayscale-50"}`}
+                    />
+                  ) : (
+                    <span className="font-Manrope text-sm text-black/60">
+                      Sin imagen
+                    </span>
+                  )}
                 </div>
-                <div className="grid grid-cols-[1fr_auto] items-center w-full gap-2 px-3">
-                  <span className="text-black font-Manrope text-2xl justify-self-start">
-                    $
-                    {calcPrice(plant.price, plant.discount).toLocaleString(
-                      "es-AR",
+                <div
+                  className={`flex flex-1 flex-col xl:justify-end ${compactMobileCards ? "gap-1 pb-2 sm:pb-3 lg:gap-2 lg:pb-4 xl:gap-3 xl:pb-5" : "gap-2 pb-4 lg:pb-4 xl:gap-3 xl:pb-5"}`}>
+                  {isProductAvailable(plant) &&
+                    plant.labels &&
+                    plant.labels.length > 0 && (
+                      <LabelBadge label={plant.label} desktopScale />
                     )}
-                  </span>
-                  <DiscountBadge discount={plant.discount} size={"mini"} />
+                  <div
+                    className={`flex flex-col ${compactMobileCards ? "gap-1 px-2 sm:px-3 lg:gap-2 lg:px-4 xl:gap-3 xl:px-5" : "gap-2 px-3 sm:px-4 lg:px-4 xl:gap-3 xl:px-5"}`}>
+                    <span
+                      className={`font-Outfit leading-tight text-primary-darkest sm:text-lg ${compactMobileCards ? "text-sm" : "text-base"}`}>
+                      {[plant.family, plant.name].filter(Boolean).join(" ")}
+                    </span>
+                    <div
+                      className={`flex flex-wrap items-center gap-2 ${showQuickAdd ? "lg:pr-12" : ""}`}>
+                      <span
+                        className={`font-Manrope text-primary-darkest sm:text-2xl lg:text-xl ${compactMobileCards ? "text-lg" : "text-xl"}`}>
+                        $
+                        {calcPrice(plant.price, plant.discount).toLocaleString(
+                          "es-AR",
+                        )}
+                      </span>
+                      <DiscountBadge
+                        discount={plant.discount}
+                        size="mini"
+                        desktopScale
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </Link>
+              {showQuickAdd && isProductAvailable(plant) && (
+                <button
+                  type="button"
+                  aria-label={`Agregar ${plant.family ?? ""} ${plant.name} al carrito`.trim()}
+                  onClick={() => {
+                    addItem(plant.id, 1);
+                    toast.success(`${plant.name} se agregó al carrito`);
+                  }}
+                  className="absolute cursor-pointer bottom-3 right-3 hidden h-9 w-9 items-center justify-center rounded-full bg-primary-dark text-white shadow-md transition hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest lg:bottom-3 lg:right-3 lg:flex lg:h-10 lg:w-10 xl:bottom-4 xl:right-4 xl:h-10 xl:w-10">
+                  <Cart aria-hidden="true" className="hidden size-4 lg:block" />
+                </button>
+              )}
+            </article>
           ))}
-        </article>
+        </div>
       )}
-    </main>
+    </section>
   );
 }
