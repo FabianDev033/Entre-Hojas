@@ -26,6 +26,17 @@ export interface OrderView {
   items: OrderItemView[];
 }
 
+/** Una entrada del historial de la orden, de la más vieja a la más nueva. */
+export interface OrderHistoryEntry {
+  tipo: "creada" | "estado_cambiado";
+  /** null en la creación, y en cambios viejos cargados antes de que existiera el historial. */
+  estadoAnterior: OrderStatus | null;
+  estadoNuevo: OrderStatus;
+  /** Usuario del administrador que hizo el cambio; null si fue el checkout. */
+  usuario: string | null;
+  fecha: Date;
+}
+
 /** Lo que ve quien tiene el código de seguimiento: sin ids internos ni coordenadas. */
 export type TrackingView = Pick<
   OrderView,
@@ -40,6 +51,8 @@ export interface OrderReadModel {
   list(): Promise<OrderView[]>;
   findById(id: number): Promise<OrderView | null>;
   findByTrackingCode(code: string): Promise<OrderView | null>;
+  /** Historial de la orden; null si la orden no existe. */
+  findHistory(id: number): Promise<OrderHistoryEntry[] | null>;
 }
 
 export class OrderQueries {
@@ -53,6 +66,12 @@ export class OrderQueries {
     const order = await this.readModel.findById(id);
     if (!order) throw orderErrors.orderNotFound();
     return order;
+  }
+
+  async getHistory(id: number): Promise<OrderHistoryEntry[]> {
+    const history = await this.readModel.findHistory(id);
+    if (!history) throw orderErrors.orderNotFound();
+    return history;
   }
 
   async getByTrackingCode(code: string): Promise<TrackingView> {

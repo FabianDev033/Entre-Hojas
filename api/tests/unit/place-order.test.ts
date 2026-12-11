@@ -4,6 +4,7 @@ import { Money } from "../../src/shared/domain/money.js";
 import type { PlantForSale } from "../../src/modules/orders/domain/order.js";
 import { PlaceOrder, type PlaceOrderInput } from "../../src/modules/orders/application/place-order.js";
 import type { CheckoutRepositories, CheckoutUnitOfWork, NewOrder } from "../../src/modules/orders/application/ports.js";
+import type { OrderEvent } from "../../src/modules/orders/domain/order-events.js";
 
 /**
  * Unidad de trabajo en memoria: aplica los cambios sobre una copia y solo los
@@ -14,6 +15,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
   customers: string[] = [];
   orders: NewOrder[] = [];
   lockedIds: number[][] = [];
+  events: OrderEvent[] = [];
 
   constructor(private readonly plants: PlantForSale[]) {
     for (const plant of plants) this.stock.set(plant.id, plant.stock);
@@ -23,6 +25,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     const stock = new Map(this.stock);
     const customers = [...this.customers];
     const orders = [...this.orders];
+    const events = [...this.events];
     const result = await work({
       plants: {
         lockForSale: async (ids) => {
@@ -41,10 +44,12 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
       orders: {
         create: async (order) => orders.push(order),
       },
+      events: { record: async (event) => void events.push(event) },
     });
     this.stock = stock;
     this.customers = customers;
     this.orders = orders;
+    this.events = events;
     return result;
   }
 }
@@ -72,6 +77,7 @@ test("a valid checkout creates customer and order, decreases stock and returns t
   assert.deepEqual(store.customers, ["Cliente"]);
   assert.equal(store.orders[0].total.toNumber(), 13300);
   assert.equal(store.orders[0].trackingCode, "code-1");
+  assert.deepEqual(store.events, [{ type: "order.placed", orderId: 1, status: "pendiente" }]);
 });
 
 test("a rejected checkout leaves no customer, order or stock change", async () => {
@@ -83,4 +89,5 @@ test("a rejected checkout leaves no customer, order or stock change", async () =
   assert.equal(store.stock.get(1), 3);
   assert.deepEqual(store.customers, []);
   assert.deepEqual(store.orders, []);
+  assert.deepEqual(store.events, []);
 });

@@ -40,10 +40,24 @@ ordersRouter.get(
   }),
 );
 
+ordersRouter.get(
+  "/:id/historial",
+  asyncHandler(async (request, response) => {
+    response.json(await container.orderQueries.getHistory(parseId(request.params.id)));
+  }),
+);
+
 ordersRouter.patch(
   "/:id/estado",
   asyncHandler(async (request, response) => {
     const { estado } = (request.body ?? {}) as Record<string, unknown>;
-    response.json(await container.changeOrderStatus.execute(parseId(request.params.id), estado));
+    const admin = response.locals.adminUser;
+    response.json(
+      await container.changeOrderStatus.execute(
+        parseId(request.params.id),
+        estado,
+        admin ? { userId: admin.id } : undefined,
+      ),
+    );
   }),
 );
