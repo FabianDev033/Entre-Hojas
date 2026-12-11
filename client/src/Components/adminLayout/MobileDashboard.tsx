@@ -4,6 +4,7 @@ import { LogOut, Plant } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
+import { isStandalone } from "../../utils/displayMode";
 import DashboardCharts from "./DashboardCharts";
 
 const money = new Intl.NumberFormat("es-AR", {
@@ -47,6 +48,8 @@ function MetricCard({
 /** Dashboard del panel en celular y tablet, según el diseño mobile. */
 export default function MobileDashboard() {
   const navigate = useNavigate();
+  // En la app instalada (PWA) el panel no sale a la tienda.
+  const installed = isStandalone();
   const { currentUser, logout } = useAuth();
   const {
     salesStats,
@@ -84,7 +87,7 @@ export default function MobileDashboard() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 font-Outfit text-black sm:px-6">
       <header className="flex items-start justify-between gap-4">
-        <Link to="/" aria-label="Ir a la tienda" className="shrink-0">
+        <Link to={installed ? "/admin" : "/"} aria-label={installed ? "Inicio del panel" : "Ir a la tienda"} className="shrink-0">
           <img src={Logo} alt="" className="h-16 w-16" />
         </Link>
         <div className="text-right">
@@ -221,12 +224,14 @@ export default function MobileDashboard() {
       </div>
 
       <div className="flex flex-wrap justify-center gap-2">
-        <Link
-          to="/"
-          className="flex h-12 items-center gap-2 rounded-full border border-plum/30 px-6 font-Manrope text-base text-plum transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
-          <Plant aria-hidden="true" className="h-5 w-5" />
-          Ver tienda
-        </Link>
+        {!installed && (
+          <Link
+            to="/"
+            className="flex h-12 items-center gap-2 rounded-full border border-plum/30 px-6 font-Manrope text-base text-plum transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+            <Plant aria-hidden="true" className="h-5 w-5" />
+            Ver tienda
+          </Link>
+        )}
         <button
           type="button"
           onClick={handleLogout}

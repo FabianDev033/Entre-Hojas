@@ -11,6 +11,7 @@ import {
 } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { isStandalone } from "../../utils/displayMode";
 export default function Menu() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -26,8 +27,10 @@ export default function Menu() {
       });
   };
 
+  // En la app instalada (PWA) el panel no sale a la tienda.
+  const installed = isStandalone();
   const navigateStore = () => {
-    navigate("/");
+    navigate(installed ? "/admin" : "/");
   };
 
   const menu = [
@@ -96,15 +99,17 @@ export default function Menu() {
           </div>
         ))}
       </section>
-      <button
-        type="button"
-        className="w-full mt-auto font-Outfit font-normal text-lg text-black flex gap-3 pl-4 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
-        onClick={navigateStore}>
-        <Plant aria-hidden="true" className="w-6 aspect-square" />
-        Ver tienda
-      </button>
+      {!installed && (
+        <button
+          type="button"
+          className="w-full mt-auto font-Outfit font-normal text-lg text-black flex gap-3 pl-4 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+          onClick={navigateStore}>
+          <Plant aria-hidden="true" className="w-6 aspect-square" />
+          Ver tienda
+        </button>
+      )}
       <div
-        className="w-full font-Outfit font-normal text-lg text-black flex gap-3 pl-4 mb-2 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+        className={`w-full ${installed ? "mt-auto " : ""}font-Outfit font-normal text-lg text-black flex gap-3 pl-4 mb-2 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200`}
         onClick={() => logout()}>
         <LogOut className="w-6 aspect-square " />
         Log out

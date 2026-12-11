@@ -6,10 +6,10 @@ import {
   fetchPublicKey,
   isPushPromptDismissed,
   isPushSupported,
-  isStandalone,
   PushPermissionDenied,
   syncSubscription,
 } from "../utils/pushNotifications";
+import { isStandalone } from "../utils/displayMode";
 
 /**
  * - unavailable: el navegador no tiene push, o el servidor no tiene claves.
