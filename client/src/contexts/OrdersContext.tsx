@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import NewOrderToast from "../Components/orders/NewOrderToast";
 import { API_BASE_URL } from "../utils/apiBaseUrl";
 import { useOrderEvents, type LiveStatus } from "../hooks/useOrderEvents";
 import { countUnseenOrder, playOrderChime } from "../utils/newOrderAlert";
@@ -80,12 +82,6 @@ const getOrderStatus = (status: string | null): OrderStatus => {
 const getOrder = (id: number) =>
   axios.get<Order>(`${API_BASE_URL}/api/ordenes/${id}`, { withCredentials: true });
 
-const moneyFormat = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-
 /** Reemplaza la orden si ya está en la lista; si es nueva, la pone primera. */
 const upsert = (orders: Order[], order: Order) =>
   orders.some((current) => current.id === order.id)
@@ -135,6 +131,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const [allOrders, setAllOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
   const refreshOrders = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -205,7 +202,11 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
         .then(({ data: order }) => {
           setAllOrders((current) => upsert(current, order));
           if (type !== "order.placed") return;
-          toast.info(`Nueva orden #${order.id} de ${order.cliente.nombre} · ${moneyFormat.format(order.total)}`);
+          toast(<NewOrderToast order={order} />, {
+            icon: false,
+            autoClose: 8000,
+            onClick: () => navigate("/admin/ordenes"),
+          });
           playOrderChime();
           countUnseenOrder();
         })

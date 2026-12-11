@@ -238,9 +238,8 @@ export default function MobileOrders() {
             className="h-12 w-full rounded-xl border border-plum/60 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black placeholder:text-black/50 focus:outline-none focus:ring-2 focus:ring-plum/30"
           />
         </label>
+        <LiveStatus compact />
       </header>
-
-      <LiveStatus />
 
       {!query && (
         <div role="tablist" aria-label="Estado" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
