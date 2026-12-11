@@ -106,13 +106,13 @@ function SearchForm({
         autoComplete="off"
         aria-controls={showSuggestions ? suggestionsId : undefined}
         aria-label="Buscar plantas"
-        className="min-w-0 flex-1 ml-3 text-sm focus:outline-none placeholder:text-xs placeholder:xl:text-sm  "
+        className="min-w-0 flex-1 ml-3 text-sm focus:outline-none placeholder:text-xs xl:placeholder:text-sm"
         placeholder="Buscar Entre Hojas"
       />
       <button
         type="submit"
         aria-label="Buscar"
-        className="w-8 h-full shrink-0 bg-transparet flex justify-center items-center rounded-r-md cursor-pointer xl:rounded-r-full">
+        className="w-8 h-full shrink-0 bg-transparent flex justify-center items-center rounded-r-md cursor-pointer xl:rounded-r-full">
         <Search className="w-5 h-5" />
       </button>
       {showSuggestions && (
