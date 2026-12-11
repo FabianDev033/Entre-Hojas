@@ -60,7 +60,7 @@ export const imagenes = mysqlTable(
   "imagenes",
   {
     id: int("id").autoincrement().primaryKey(),
-    // Nombre de un asset del cliente, ruta en /uploads (desarrollo) o url de Cloudflare Images.
+    // Nombre de un asset del cliente, ruta en /uploads (desarrollo) o url pública de R2 / Cloudflare Images.
     url: varchar("url", { length: 255 }).notNull(),
     plantasId: int("plantas_id")
       .notNull()

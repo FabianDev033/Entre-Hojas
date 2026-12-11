@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Add, Trash } from "../../assets/icons";
 import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
+import { compressImage } from "../../utils/compressImage";
 import { productLabels } from "../../utils/productLabels";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
@@ -227,9 +228,10 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
         imagenesEliminadas: removedIds,
       }),
     );
-    pendingImages.forEach(({ file }) => body.append("imagenes", file));
     setSaving(true);
     try {
+      const files = await Promise.all(pendingImages.map(({ file }) => compressImage(file)));
+      files.forEach((file) => body.append("imagenes", file));
       const { data } = isCreating
         ? await axios.post<Plant>(`${API_BASE_URL}/api/productos`, body, {
             withCredentials: true,
