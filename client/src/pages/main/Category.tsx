@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Plant } from "../../Components/mainLayout/ProductList";
 import { LeafCategory } from "../../assets/icons";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
 const families = [
   "Anturio",

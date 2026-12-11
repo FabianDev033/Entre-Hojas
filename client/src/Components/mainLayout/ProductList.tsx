@@ -6,6 +6,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { NoStock } from "../../assets/icons";
+import { API_BASE_URL } from "../../utils/apiBaseUrl";
 export interface Plant {
   id: number;
   stock: number;
@@ -19,7 +20,6 @@ export interface Plant {
   labels?: string[];
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 
 export default function ProductList({
   family,

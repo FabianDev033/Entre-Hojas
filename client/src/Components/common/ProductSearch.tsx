@@ -9,8 +9,7 @@ import {
 import { Search } from "../../assets/icons";
 import { filterPlants } from "../../utils/productSearch";
 import type { Plant } from "../mainLayout/ProductList";
-
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
 export default function ProductSearch({
   expanded = false,
