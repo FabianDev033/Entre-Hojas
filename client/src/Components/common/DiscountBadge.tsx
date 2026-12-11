@@ -1,9 +1,11 @@
 export default function DiscountBadge({
   discount,
   size,
+  desktopScale = false,
 }: {
   discount: number;
   size: string;
+  desktopScale?: boolean;
 }) {
   if (discount <= 0) return null;
 
@@ -26,7 +28,8 @@ export default function DiscountBadge({
       ) : (
         size === "mini" && (
           <div className="flex gap-1 items-center justify-self-end">
-            <span className="w-fit px-2 h-5 bg-primary-dark text-xs/4.5 text-white font-Outfit font-light">
+            <span
+              className={`w-fit px-2 h-5 bg-primary-dark text-xs/4.5 text-white font-Outfit font-light ${desktopScale ? "lg:px-3 lg:h-6 lg:text-sm" : ""}`}>
               {discount}% OFF
             </span>
           </div>

@@ -225,7 +225,7 @@ export default function Cart() {
             type="button"
             onClick={toggleAll}
             disabled={availableProducts.length === 0}
-            className="flex h-10 w-full items-center gap-2 bg-primary/40 px-4 text-left font-Outfit font-light text-sm text-black"
+            className="flex h-10 w-full items-center gap-2 bg-primary/40 px-4 text-left lg:mx-auto lg:mt-4 lg:max-w-3xl lg:rounded-lg font-Outfit font-light text-sm text-black"
             aria-pressed={allSelected}>
             <SelectionBox selected={allSelected} />
             Todos los productos
@@ -310,7 +310,7 @@ export default function Cart() {
                       />
                     </button>
 
-                    <div className="grid grid-cols-[minmax(112px,0.8fr)_minmax(0,1.35fr)] gap-2">
+                    <div className="grid grid-cols-[minmax(112px,0.8fr)_minmax(0,1.35fr)] gap-2 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4">
                       {image ? (
                         <img
                           src={image}

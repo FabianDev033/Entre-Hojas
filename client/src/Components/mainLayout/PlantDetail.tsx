@@ -185,15 +185,15 @@ export default function PlantDetail({ id }: { id?: number }) {
   };
 
   return (
-    <main className="pb-24 bg-bg-light">
+    <main className="pb-24 bg-bg-light lg:pt-8 lg:pb-16">
       {isLoading && (
         <p className="mt-6 font-Manrope text-black">Cargando planta...</p>
       )}
       {error && <p className="mt-6 font-Manrope text-black">{error}</p>}
 
-      <div className="fixed inset-x-0 top-0 z-0 h-12 bg-primary shadow-md" />
+      <div className="fixed inset-x-0 top-0 z-0 h-12 bg-primary shadow-md lg:hidden" />
       <header
-        className="fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between px-3 sm:px-6"
+        className="fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between px-3 sm:px-6 lg:hidden"
         onBlur={(event) => {
           const nextFocus = event.relatedTarget;
           if (
@@ -280,7 +280,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                       key={imagen.id}
                       src={productImageUrl(imagen.url)}
                       alt={plant.nombre}
-                      className="w-full shrink-0 snap-center object-cover"
+                      className="w-full shrink-0 snap-center object-cover sm:object-contain"
                     />
                   ))}
                 </div>

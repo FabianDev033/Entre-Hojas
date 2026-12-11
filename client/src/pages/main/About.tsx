@@ -23,7 +23,7 @@ export default function About() {
   const carouselPlants = [...plants, ...plants];
 
   return (
-    <main className="flex min-h-[calc(100svh-3.75rem)] w-full flex-col items-center gap-7 bg-bg-dark px-4 pb-28 pt-6 text-black sm:gap-9 sm:pt-8">
+    <main className="flex min-h-[calc(100svh-3.75rem)] w-full flex-col items-center gap-7 bg-bg-dark px-4 pb-28 pt-6 text-black sm:gap-9 sm:pt-8 lg:pb-16">
       <section className="flex w-full max-w-3xl flex-col items-center gap-4 text-center">
         <button
           type="button"

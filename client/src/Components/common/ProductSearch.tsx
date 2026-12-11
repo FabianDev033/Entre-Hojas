@@ -77,7 +77,7 @@ function SearchForm({
   return (
     <form
       role="search"
-      className={`relative flex items-center font-Manrope w-full h-9 bg-bg-light rounded-md shadow-md ${expanded ? "flex-1 min-w-0 max-w-none" : "justify-self-center max-w-7/12"}`}
+      className={`relative flex items-center font-Manrope w-full h-9 bg-bg-light rounded-md shadow-md xl:rounded-full xl:h-12 xl:px-4 ${expanded ? "flex-1 min-w-0 max-w-none" : "justify-self-center max-w-7/12"}`}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget))
           setIsOpen(false);
@@ -106,13 +106,13 @@ function SearchForm({
         autoComplete="off"
         aria-controls={showSuggestions ? suggestionsId : undefined}
         aria-label="Buscar plantas"
-        className="min-w-0 flex-1 ml-3 text-sm focus:outline-none placeholder:text-xs"
+        className="min-w-0 flex-1 ml-3 text-sm focus:outline-none placeholder:text-xs placeholder:xl:text-sm  "
         placeholder="Buscar Entre Hojas"
       />
       <button
         type="submit"
         aria-label="Buscar"
-        className="w-8 h-full shrink-0 bg-bg flex justify-center items-center rounded-r-md cursor-pointer">
+        className="w-8 h-full shrink-0 bg-transparet flex justify-center items-center rounded-r-md cursor-pointer xl:rounded-r-full">
         <Search className="w-5 h-5" />
       </button>
       {showSuggestions && (

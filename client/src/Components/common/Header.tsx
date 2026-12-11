@@ -1,7 +1,8 @@
 import { Search, Arrow, Share } from "../../assets/icons";
 import { Logo } from "../../assets/images";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import ProductSearch from "./ProductSearch";
+import { useCart } from "../../contexts/CartContext";
 
 type HeaderConfig = {
   showBackButton: boolean;
@@ -10,6 +11,8 @@ type HeaderConfig = {
   showSearchIcon: boolean;
   showShare: boolean;
   title?: "Carrito" | "Finaliza tu orden" | "Entre Hojas";
+  /** Oculta el header en mobile/tablet (la página tiene su propio header) y lo muestra solo en desktop. */
+  desktopOnly?: boolean;
 };
 
 const defaultHeader: HeaderConfig = {
@@ -21,7 +24,9 @@ const defaultHeader: HeaderConfig = {
 };
 
 function getHeaderConfig(pathname: string): HeaderConfig | null {
-  if (pathname.startsWith("/detalle/")) return null;
+  if (pathname.startsWith("/detalle/")) {
+    return { ...defaultHeader, desktopOnly: true };
+  }
 
   if (pathname === "/checkout") {
     return {
@@ -61,7 +66,7 @@ function getHeaderConfig(pathname: string): HeaderConfig | null {
   }
 
   if (pathname === "/about") {
-    return null;
+    return { ...defaultHeader, showSearch: false, desktopOnly: true };
   }
   return defaultHeader;
 }
@@ -69,6 +74,7 @@ function getHeaderConfig(pathname: string): HeaderConfig | null {
 export default function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { totalItems } = useCart();
   const header = getHeaderConfig(pathname);
 
   if (!header) return null;
@@ -76,52 +82,100 @@ export default function Header() {
   const isCheckout = header.title === "Finaliza tu orden";
   const isOrder = header.title === "Entre Hojas";
   const isCategoryLanding = pathname === "/categories";
-  const handleHomeNavigate = () => {
-    navigate(pathname === "/" ? "/admin" : "/");
-  };
+  const isHome = pathname === "/";
+  const showDesktopNavigation = !isCheckout && !isOrder;
+  const handleHomeNavigate = () => navigate("/");
 
   return (
     <div
       className={`
-        ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 sm:px-6 w-full min-h-12 pt-2 relative z-20"}
+        ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "relative z-20 grid w-full min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 pt-2 sm:px-6 lg:min-h-20 lg:grid-cols-[auto_minmax(0,1fr)_minmax(13rem,21rem)] lg:gap-6 lg:px-8 lg:py-3 xl:min-h-24 xl:gap-8 xl:px-10 xl:py-4"}
+        ${header.desktopOnly ? "hidden lg:grid" : ""}
         ${header.showShadow && !isCategoryLanding && !isCheckout ? "shadow-md border-b border-black/30" : ""}
-        ${isCheckout || pathname === "/" || isCategoryLanding ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
+        ${isCheckout || isHome || isCategoryLanding ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
       `}>
-      {header.showBackButton ? (
-        <button
-          type="button"
-          aria-label="Volver"
-          className={`
+      <div
+        className={`flex items-center ${showDesktopNavigation ? "lg:hidden" : ""}`}>
+        {header.showBackButton ? (
+          <button
+            type="button"
+            aria-label="Volver"
+            className={`
             flex items-center gap-4 rounded-full
             ${isCheckout ? "h-10 w-10 shrink-0 justify-center bg-bg-light shadow-md" : "h-10"}
             ${isOrder ? "w-full px-3 py-2 justify-center bg-[#fff]" : ""}
           `}
-          onClick={() => navigate(-1)}>
-          <Arrow className="size-5 text-primary-darkest" />
+            onClick={() => navigate(-1)}>
+            <Arrow className="size-5 text-primary-darkest" />
 
-          {header.title === "Carrito" && (
-            <div className="font-Outfit font-normal text-black text-lg">
-              Carrito
-            </div>
-          )}
-        </button>
-      ) : (
-        <img
-          src={Logo}
-          alt="Logo"
-          className="w-12 h-12 cursor-pointer"
-          onClick={() => handleHomeNavigate()}
-        />
+            {header.title === "Carrito" && (
+              <div className="font-Outfit font-normal text-black text-lg">
+                Carrito
+              </div>
+            )}
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label="Ir al inicio"
+            onClick={handleHomeNavigate}
+            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest">
+            <img src={Logo} alt="Entre Hojas" className="h-12 w-12" />
+          </button>
+        )}
+      </div>
+
+      {showDesktopNavigation && (
+        <Link
+          to="/"
+          className="hidden items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-darkest lg:flex">
+          <img
+            src={Logo}
+            alt=""
+            className="h-12 w-12 object-contain xl:h-20 xl:w-20"
+          />
+          <span className="whitespace-nowrap font-Outfit text-2xl font-semibold text-black text-shadow-sm xl:text-4xl">
+            Entre Hojas
+          </span>
+        </Link>
+      )}
+
+      {showDesktopNavigation && (
+        <nav
+          aria-label="Navegación principal"
+          className="hidden items-center justify-center gap-1 font-Outfit text-base text-black lg:flex xl:ml-4 xl:gap-4 xl:text-lg xl:justify-start">
+          {[
+            { label: "Inicio", to: "/", end: true },
+            { label: "Categorías", to: "/categories" },
+            { label: "Carrito", to: "/cart" },
+            { label: "Nosotros", to: "/about" },
+          ].map(({ label, to, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `relative whitespace-nowrap rounded-full px-4 py-2 transition hover:bg-bg-light/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest xl:px-7 xl:py-2 ${isActive ? "bg-bg-light" : ""}`
+              }>
+              {label}
+              {to === "/cart" && totalItems > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary-dark px-1 font-Manrope text-xs text-white">
+                  {totalItems}
+                </span>
+              )}
+            </NavLink>
+          ))}
+        </nav>
       )}
 
       {!isCheckout && header.showSearch && (
-        <div className="absolute left-1/2 top-1/2 w-[50%] max-w-2xl -translate-x-1/2 -translate-y-1/2">
+        <div className="absolute left-1/2 top-1/2 w-[50%] max-w-2xl -translate-x-1/2 -translate-y-1/2 lg:static lg:col-start-3 lg:w-full lg:max-w-none lg:translate-x-0 lg:translate-y-0">
           <ProductSearch expanded />
         </div>
       )}
 
       {!isCheckout && header.showSearchIcon && (
-        <div className="col-start-3 w-18 h-8 justify-self-center flex justify-between items-center ">
+        <div className="col-start-3 w-18 h-8 justify-self-center flex justify-between items-center">
           <Search className="w-5 h-5 cursor-pointer" />
 
           {header.showShare && <Share className="w-5 h-5 cursor-pointer" />}

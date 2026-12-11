@@ -53,6 +53,14 @@ body {
   background-color: #2e2e2e;
 }
 
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 /* Keep product forms 20% larger at normal browser zoom. */
 .product-form {
   --spacing: 0.3rem;
