@@ -11,8 +11,8 @@ import {
   saveLocation,
   type SavedLocation,
 } from "../../utils/location";
+import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
 
 function formatMoney(value: number) {

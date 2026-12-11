@@ -12,8 +12,8 @@ import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
 import { productLabels } from "../../utils/productLabels";
+import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 const inputClass =
   "w-full min-w-0 border border-alt-dark/40 rounded-sm bg-bg-light px-3 py-2 text-sm focus:outline-none focus:none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 const textFields = [

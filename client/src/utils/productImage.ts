@@ -1,6 +1,5 @@
 import * as Images from "../assets/images";
-
-const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+import { API_BASE_URL } from "./apiBaseUrl";
 
 export function productImageUrl(image: string | null | undefined): string | undefined {
   if (!image) return undefined;
