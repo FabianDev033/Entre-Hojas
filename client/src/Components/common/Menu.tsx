@@ -7,6 +7,7 @@ import {
   AddProduct,
   Bag,
   LogOut,
+  Plant,
 } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -95,8 +96,15 @@ export default function Menu() {
           </div>
         ))}
       </section>
+      <button
+        type="button"
+        className="w-full mt-auto font-Outfit font-normal text-lg text-black flex gap-3 pl-4 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+        onClick={navigateStore}>
+        <Plant aria-hidden="true" className="w-6 aspect-square" />
+        Ver tienda
+      </button>
       <div
-        className="w-full mt-auto font-Outfit font-normal text-lg text-black flex gap-3 pl-4 mb-2 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+        className="w-full font-Outfit font-normal text-lg text-black flex gap-3 pl-4 mb-2 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
         onClick={() => logout()}>
         <LogOut className="w-6 aspect-square " />
         Log out
