@@ -7,6 +7,7 @@ import {
   orderDate,
   paymentLabel,
   whatsappUrl as getWhatsappUrl,
+  orderAddress,
 } from "./orderDisplay";
 
 type ItemProps = {
@@ -61,13 +62,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
   const displayPaymentMethod = paymentLabel(order);
   const whatsappUrl = getWhatsappUrl(order);
   const mapsUrl = getMapsUrl(order);
-  const addressParts = order?.direccion
-    ?.split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const address = addressParts?.length
-    ? [addressParts[0]?.replace(/^D\d+\s*/, "")].filter(Boolean).join(", ")
-    : "Sin dirección";
+  const address = orderAddress(order);
   const displayDate = orderDate(order);
 
   return (

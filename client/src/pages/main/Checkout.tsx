@@ -189,7 +189,7 @@ export default function Checkout() {
   ];
 
   return (
-    <main className="min-h-svh bg-primary pb-0 font-Manrope text-primary-darkest">
+    <main className="min-h-svh bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
       <section className="relative h-64 overflow-hidden bg-primary sm:h-72">
         <div className="absolute inset-0 bg-primary h-64" aria-hidden="true">
           <BgLocation className="h-full w-full" />
@@ -207,7 +207,7 @@ export default function Checkout() {
             </svg>
           </div>
         </div>
-        <div className="absolute inset-x-4 bottom-6 z-10 mx-auto flex min-h-20 max-w-2xl items-center justify-between gap-3 rounded-[28px] border border-white/70 bg-bg-light px-4 py-3 shadow-[0_8px_20px_rgba(42,66,38,0.18)] sm:px-6">
+        <div className="absolute inset-x-4 bottom-6 z-10 mx-auto flex min-h-20 max-w-2xl items-center justify-between gap-3 rounded-[28px] lg:inset-x-8 lg:max-w-5xl lg:px-8 border border-white/70 bg-bg-light px-4 py-3 shadow-[0_8px_20px_rgba(42,66,38,0.18)] sm:px-6">
           <div className="min-w-0">
             <p className="text-sm text-primary-dark font-medium sm:text-sm">
               Entrega en
@@ -233,11 +233,11 @@ export default function Checkout() {
         </div>
       </section>
 
-      <div className="relative -mt-1 rounded-t-4xl bg-bg-light px-4 pb-6 pt-4 sm:px-6">
+      <div className="relative -mt-1 rounded-t-4xl bg-bg-light px-4 pb-6 pt-4 sm:px-6 lg:mx-8 lg:mt-0 lg:max-w-5xl xl:mx-auto lg:rounded-4xl lg:px-8 lg:py-8 lg:shadow-[0_8px_20px_rgba(42,66,38,0.18)]">
         <form
           id="checkout-form"
           onSubmit={handleSubmit}
-          className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          className="mx-auto flex w-full max-w-2xl flex-col gap-6 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12">
           <section
             aria-labelledby="contact-heading"
             className="flex flex-col gap-3">
@@ -325,7 +325,7 @@ export default function Checkout() {
 
           <section
             aria-labelledby="summary-heading"
-            className="flex flex-col gap-2 pb-32">
+            className="flex flex-col gap-2 pb-32 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:rounded-3xl lg:bg-bg-dark lg:p-6 lg:pb-6">
             <h2
               id="summary-heading"
               className="font-Outfit text-xl font-medium text-primary-darkest">
@@ -374,11 +374,30 @@ export default function Checkout() {
                 Gratis
               </span>
             </div>
+            <div className="mt-4 hidden flex-col gap-4 border-t border-primary-darkest/15 pt-4 lg:flex">
+              <div className="flex items-end justify-between gap-4 font-Outfit">
+                <span className="text-lg">Total</span>
+                <span className="font-Manrope text-3xl font-bold">
+                  {formatMoney(total)}
+                </span>
+              </div>
+              {submitError && (
+                <p className="text-sm text-cancel" role="alert">
+                  {submitError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={isSubmitting || isLoadingPlants || !!loadError}
+                className="h-12 w-full cursor-pointer rounded-full bg-primary-dark font-Outfit text-lg font-medium text-bg-light shadow-sm transition-colors hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
+                {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
+              </button>
+            </div>
           </section>
         </form>
       </div>
 
-      <section className="fixed bottom-5 left-1/2 z-20 flex w-11/12 max-w-2xl -translate-x-1/2 rounded-full border bg-primary-dark py-3 pl-6 pr-3 text-white">
+      <section className="fixed bottom-5 left-1/2 z-20 flex w-11/12 max-w-2xl lg:hidden -translate-x-1/2 rounded-full border bg-primary-dark py-3 pl-6 pr-3 text-white">
         <div className="grid w-full grid-cols-2 items-center">
           <div className="flex flex-col font-Outfit text-lg font-base">
             <span>Total</span>
@@ -398,7 +417,7 @@ export default function Checkout() {
               form="checkout-form"
               type="submit"
               disabled={isSubmitting || isLoadingPlants || !!loadError}
-              className="min-h-11/12 w-full rounded-full bg-bg-light font-Outfit text-lg font-medium text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
+              className="min-h-11/12 w-full rounded-full bg-bg-light px-2 font-Outfit text-base font-medium sm:text-lg text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
               {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
             </button>
           </div>

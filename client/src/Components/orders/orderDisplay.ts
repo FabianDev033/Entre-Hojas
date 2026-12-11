@@ -43,3 +43,30 @@ export function orderDate(order: Order | undefined): string {
     ? order.fecha.slice(0, 10).split("-").reverse().join("/")
     : "Sin fecha";
 }
+
+/**
+ * Dirección corta para mostrar: calle y número + ciudad de entrega.
+ * La dirección guardada viene del geocoder más la ciudad elegida
+ * (p. ej. "Guayaquil 66, D5732 Villa Mercedes, San Luis, Villa Mercedes"),
+ * así que se queda con la calle y con "Villa Mercedes" o "San Luis".
+ */
+export function orderAddress(order: Order | undefined): string {
+  const parts =
+    order?.direccion
+      ?.split(",")
+      .map((part) => part.trim())
+      .filter(Boolean) ?? [];
+  if (parts.length === 0) return "Sin dirección";
+
+  const street = parts[0].replace(/^[A-Z]\d{4}\s*/, "");
+  const rest = parts.slice(1).join(" ").toLowerCase();
+  const city = rest.includes("villa mercedes")
+    ? "Villa Mercedes"
+    : rest.includes("san luis")
+      ? "San Luis"
+      : null;
+
+  return city && street.toLowerCase() !== city.toLowerCase()
+    ? `${street}, ${city}`
+    : street;
+}

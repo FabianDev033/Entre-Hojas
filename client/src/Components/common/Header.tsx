@@ -84,7 +84,9 @@ export default function Header() {
   const isCategoryLanding = pathname === "/categories";
   const isHome = pathname === "/";
   const showDesktopNavigation = !isCheckout && !isOrder;
-  const handleHomeNavigate = () => navigate("/");
+  // En el inicio, el logo es el acceso escondido al panel de admin.
+  const logoTarget = isHome ? "/admin" : "/";
+  const handleHomeNavigate = () => navigate(logoTarget);
 
   return (
     <div
@@ -127,7 +129,7 @@ export default function Header() {
 
       {showDesktopNavigation && (
         <Link
-          to="/"
+          to={logoTarget}
           className="hidden items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary-darkest lg:flex">
           <img
             src={Logo}
