@@ -27,7 +27,7 @@ export default function ProductList({
   family,
   showTitle = true,
   titleOverride,
-  showQuickAdd = false,
+  showQuickAdd = true,
   compactMobileCards = false,
 }: {
   family?: string;
@@ -107,7 +107,7 @@ export default function ProductList({
   return (
     <section className="flex min-h-[calc(100svh-64px)] w-full flex-col items-center bg-bg-light pt-0">
       {showTitle && title && (
-        <h2 className="mx-auto w-full max-w-[90rem] self-start px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-10 lg:pt-4 lg:text-2xl xl:pt-5 xl:text-3xl">
+        <h2 className="mx-auto w-full max-w-6xl self-start px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-8 lg:pt-4 lg:text-2xl">
           {title}
         </h2>
       )}
@@ -131,7 +131,7 @@ export default function ProductList({
       )}
 
       {!isLoading && !error && (
-        <div className="mx-auto mt-5 grid w-full max-w-[90rem] grid-cols-2 items-stretch justify-center gap-3 bg-bg-light px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:px-10 lg:pb-16 xl:gap-6">
+        <div className="mx-auto mt-5 grid w-full max-w-6xl grid-cols-2 items-stretch justify-center gap-3 bg-bg-light px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
           {filteredPlants.map((plant) => (
             <article
               key={plant.id}
@@ -179,13 +179,13 @@ export default function ProductList({
                   <div
                     className={`flex flex-col ${compactMobileCards ? "gap-1 px-2 sm:px-3 lg:gap-2 lg:px-4 xl:gap-3 xl:px-5" : "gap-2 px-3 sm:px-4 lg:px-4 xl:gap-3 xl:px-5"}`}>
                     <span
-                      className={`font-Outfit leading-tight text-primary-darkest sm:text-lg lg:text-lg xl:text-xl ${compactMobileCards ? "text-sm" : "text-base"}`}>
+                      className={`font-Outfit leading-tight text-primary-darkest sm:text-lg ${compactMobileCards ? "text-sm" : "text-base"}`}>
                       {[plant.family, plant.name].filter(Boolean).join(" ")}
                     </span>
                     <div
                       className={`flex flex-wrap items-center gap-2 ${showQuickAdd ? "lg:pr-12" : ""}`}>
                       <span
-                        className={`font-Manrope text-primary-darkest sm:text-2xl lg:text-xl xl:text-2xl ${compactMobileCards ? "text-lg" : "text-xl"}`}>
+                        className={`font-Manrope text-primary-darkest sm:text-2xl lg:text-xl ${compactMobileCards ? "text-lg" : "text-xl"}`}>
                         $
                         {calcPrice(plant.price, plant.discount).toLocaleString(
                           "es-AR",

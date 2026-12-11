@@ -267,7 +267,7 @@ export default function PlantDetail({ id }: { id?: number }) {
         </section>
       )}
       {!isLoading && plant && isProductAvailable(plant) && (
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
           <section className="relative lg:sticky lg:top-16">
             {(detailImages?.length ?? 0) > 0 ? (
               <>
@@ -305,13 +305,13 @@ export default function PlantDetail({ id }: { id?: number }) {
           <div className="flex flex-col gap-5">
             <section className="w-full flex flex-col gap-2">
               <span
-                className="font-Outfit font-normal text-xs text-alt-dark cursor-pointer"
+                className="font-Outfit font-normal text-xs text-alt-dark cursor-pointer lg:text-sm"
                 onClick={() => handleNavigate(plant.familia)}>
                 Ver mas plantas {plant.familia}
               </span>
-              <span className="font-Outfit font-normal text-xl text-black text-shadow-xs">
+              <h1 className="font-Outfit font-normal text-xl text-black text-shadow-xs lg:text-3xl">
                 {plant.familia} {plant.nombre}
-              </span>
+              </h1>
               <div className="flex flex-wrap gap-4 items-center pt-2">
                 <span className="font-Manrope font-light text-4xl text-black text-shadow-xs">
                   ${" "}
@@ -357,7 +357,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                 Stock Disponible
               </span>
               <div
-                className="grid grid-cols-3 place-items-center font-Manrope font-light text-black text-sm bg-bg-darker/40 h-10 px-2 shadow-md rounded-sm cursor-pointer"
+                className="grid grid-cols-3 place-items-center font-Manrope font-light text-black text-sm bg-bg-darker/40 h-10 lg:h-12 px-2 shadow-md rounded-sm cursor-pointer"
                 onClick={() => {
                   setShowQuantityModal(true);
                 }}>
@@ -374,13 +374,13 @@ export default function PlantDetail({ id }: { id?: number }) {
               <button
                 type="button"
                 onClick={handleOrderNow}
-                className="h-10 flex justify-center items-center bg-primary-dark/80 text-bg-light font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
+                className="h-10 lg:h-12 flex justify-center items-center bg-primary-dark/80 text-bg-light font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
                 <span className="font-light">Pedir ahora</span>
               </button>
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="h-10 flex justify-center items-center bg-primary-dark/35 text-primary-dark font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
+                className="h-10 lg:h-12 flex justify-center items-center bg-primary-dark/35 text-primary-dark font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
                 <AddCart className="mr-2 -ml-4" />
                 <span className="font-normal">
                   {hasAddedToCart

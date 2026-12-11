@@ -30,7 +30,7 @@ const ROWS = 2; // 2 x 410px = 820px (el hero mide 520px)
 export default function LeafGradientBackground() {
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 -top-16 bottom-0 h-130 overflow-hidden lg:-top-20 xl:-top-24"
+      className="pointer-events-none absolute inset-x-0 -top-16 bottom-0 h-130 overflow-hidden lg:-top-20"
       aria-hidden="true">
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,#A8C09A_0%,#A8C09A_40%,#F5F1E8_100%)]" />
 

@@ -89,7 +89,7 @@ export default function Header() {
   return (
     <div
       className={`
-        ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "relative z-20 grid w-full min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 pt-2 sm:px-6 lg:min-h-20 lg:grid-cols-[auto_minmax(0,1fr)_minmax(13rem,21rem)] lg:gap-6 lg:px-8 lg:py-3 xl:min-h-24 xl:gap-8 xl:px-10 xl:py-4"}
+        ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "relative z-20 grid w-full min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 pt-2 sm:px-6 lg:min-h-20 lg:grid-cols-[auto_minmax(0,1fr)_minmax(13rem,20rem)] lg:gap-6 lg:px-8 lg:py-4 xl:gap-8 xl:px-10"}
         ${header.desktopOnly ? "hidden lg:grid" : ""}
         ${header.showShadow && !isCategoryLanding && !isCheckout ? "shadow-md border-b border-black/30" : ""}
         ${isCheckout || isHome || isCategoryLanding ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
@@ -132,9 +132,9 @@ export default function Header() {
           <img
             src={Logo}
             alt=""
-            className="h-12 w-12 object-contain xl:h-20 xl:w-20"
+            className="h-12 w-12 object-contain xl:h-14 xl:w-14"
           />
-          <span className="whitespace-nowrap font-Outfit text-2xl font-semibold text-black text-shadow-sm xl:text-4xl">
+          <span className="whitespace-nowrap font-Outfit text-2xl font-semibold text-black text-shadow-sm xl:text-3xl">
             Entre Hojas
           </span>
         </Link>
@@ -143,7 +143,7 @@ export default function Header() {
       {showDesktopNavigation && (
         <nav
           aria-label="Navegación principal"
-          className="hidden items-center justify-center gap-1 font-Outfit text-base text-black lg:flex xl:ml-4 xl:gap-4 xl:text-lg xl:justify-start">
+          className="hidden items-center justify-center gap-1 font-Outfit text-base text-black lg:flex xl:ml-4 xl:justify-start xl:gap-4">
           {[
             { label: "Inicio", to: "/", end: true },
             { label: "Categorías", to: "/categories" },
@@ -155,7 +155,7 @@ export default function Header() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `relative whitespace-nowrap rounded-full px-4 py-2 transition hover:bg-bg-light/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest xl:px-7 xl:py-2 ${isActive ? "bg-bg-light" : ""}`
+                `relative whitespace-nowrap rounded-full px-4 py-2 transition hover:bg-bg-light/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest xl:px-6 ${isActive ? "bg-bg-light" : ""}`
               }>
               {label}
               {to === "/cart" && totalItems > 0 && (

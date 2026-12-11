@@ -218,14 +218,17 @@ export default function Cart() {
   };
 
   return (
-    <main className="min-h-svh bg-bg-light pb-40 font-Outfit text-black">
+    <main className="min-h-svh bg-bg-light pb-40 font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
       <section>
+        <h1 className="mb-4 hidden font-Outfit text-3xl text-primary-darkest lg:block">
+          Carrito
+        </h1>
         {!isLoading && !error && cartProducts.length > 0 && (
           <button
             type="button"
             onClick={toggleAll}
             disabled={availableProducts.length === 0}
-            className="flex h-10 w-full items-center gap-2 bg-primary/40 px-4 text-left lg:mx-auto lg:mt-4 lg:max-w-3xl lg:rounded-lg font-Outfit font-light text-sm text-black"
+            className="flex h-10 w-full items-center gap-2 bg-primary/40 px-4 text-left lg:rounded-lg font-Outfit font-light text-sm text-black"
             aria-pressed={allSelected}>
             <SelectionBox selected={allSelected} />
             Todos los productos
@@ -261,7 +264,7 @@ export default function Cart() {
           return (
             <section
               key={family}
-              className="mx-auto w-full max-w-3xl border-b border-black/20 bg-transparent mt-0 px-0">
+              className="mx-auto w-full max-w-3xl border-b border-black/20 bg-transparent mt-0 px-0 lg:max-w-none">
               <button
                 type="button"
                 onClick={() => toggleFamily(products)}
@@ -395,8 +398,11 @@ export default function Cart() {
         })}
       </section>
 
-      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)]">
-        <div className="w-full absolute left-0 top-0 flex justify-center items-center h-5">
+      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)] md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[calc(100%-3rem)] md:max-w-3xl md:-translate-x-1/2 md:border lg:sticky lg:top-8 lg:left-auto lg:bottom-auto lg:w-auto lg:max-w-none lg:translate-x-0 lg:rounded-2xl lg:p-6 lg:shadow-sm">
+        <h2 className="mb-4 hidden font-Outfit text-xl text-primary-darkest lg:block">
+          Resumen
+        </h2>
+        <div className="w-full absolute left-0 top-0 flex justify-center items-center h-5 lg:hidden">
           <div className="rounded-full px-5 h-1 z-20 bg-bg-darker"></div>
         </div>
         <div className="mx-auto max-w-3xl">
