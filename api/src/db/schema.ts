@@ -193,3 +193,19 @@ export const monthlyStatistics = mysqlTable("monthly_statistics", {
   cancelledOrders: int("cancelled_orders", { unsigned: true }).notNull().default(0),
   createdAt: timestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
+
+/** Dispositivos de administradores que reciben avisos push (una fila por navegador suscripto). */
+export const pushSuscripciones = mysqlTable(
+  "push_suscripciones",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    // La url que da el navegador identifica la suscripción. Puede ser larga, por eso 500.
+    endpoint: varchar("endpoint", { length: 500 }).notNull(),
+    p256dh: varchar("p256dh", { length: 255 }).notNull(),
+    auth: varchar("auth", { length: 255 }).notNull(),
+    // Sin foreign key, igual que en orden_eventos: es solo para saber de quién es el dispositivo.
+    usuarioId: int("usuario_id"),
+    creada: datetime("creada").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [uniqueIndex("uq_push_suscripciones_endpoint").on(table.endpoint)],
+);

@@ -95,6 +95,25 @@ test("the order history and the live order stream require a session", async () =
   }
 });
 
+test("push subscription endpoints require a session", async () => {
+  const routes: [string, string][] = [
+    ["GET", "/push/clave-publica"],
+    ["POST", "/push/suscripciones"],
+    ["DELETE", "/push/suscripciones"],
+    ["POST", "/push/prueba"],
+  ];
+  for (const [method, path] of routes) {
+    for (const cookie of ["", "auth_token=invalid.session.token"]) {
+      const response = await fetch(baseUrl + path, {
+        method,
+        headers: { cookie, "content-type": "application/json" },
+        body: method === "GET" ? undefined : "{}",
+      });
+      assert.equal(response.status, 401, `${method} ${path}`);
+    }
+  }
+});
+
 test("a valid administrator session can reach the protected handlers", async () => {
   const { token } = createAuthToken({ id: 1, user: "admin-test" });
   for (const [method, path, body] of protectedRoutes) {

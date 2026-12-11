@@ -3,6 +3,7 @@ import { Menu } from "../Components/common";
 import { AdminBottomNav } from "../Components/adminLayout";
 import { DashboardStatsProvider } from "../contexts/DashboardStatsContext";
 import { OrdersProvider } from "../contexts/OrdersContext";
+import { PushProvider } from "../contexts/PushContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useAdminPwa } from "../hooks/useAdminPwa";
 
@@ -29,7 +30,9 @@ export default function AdminLayout() {
       <main className="min-w-0 flex-1 pb-28 lg:pb-0">
         <DashboardStatsProvider>
           <OrdersProvider>
-            <Outlet />
+            <PushProvider>
+              <Outlet />
+            </PushProvider>
           </OrdersProvider>
         </DashboardStatsProvider>
       </main>

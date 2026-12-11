@@ -23,6 +23,7 @@ export function useAdminPwa() {
     ensureTag("link", "manifest", { rel: "manifest", href: "/admin.webmanifest", crossorigin: "use-credentials" });
     ensureTag("link", "apple-icon", { rel: "apple-touch-icon", href: "/pwa/apple-touch-icon.png" });
     ensureTag("meta", "theme", { name: "theme-color", content: "#eee6db" });
+    ensureTag("meta", "capable", { name: "mobile-web-app-capable", content: "yes" });
     ensureTag("meta", "apple-capable", { name: "apple-mobile-web-app-capable", content: "yes" });
     ensureTag("meta", "apple-title", { name: "apple-mobile-web-app-title", content: "Entre Hojas" });
     ensureTag("meta", "apple-status", { name: "apple-mobile-web-app-status-bar-style", content: "default" });

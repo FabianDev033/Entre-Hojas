@@ -1,9 +1,10 @@
 import axios from "axios";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Arrow2, Search } from "../../assets/icons";
 import LiveStatus from "./LiveStatus";
+import PushPrompt from "./PushPrompt";
 import { Logo } from "../../assets/images";
 import {
   useOrders,
@@ -197,6 +198,9 @@ export default function MobileOrders() {
   const { allOrders, orders, isLoading, error } = useOrders();
   const [tab, setTab] = useState<Tab>("pending");
   const [search, setSearch] = useState("");
+  // En el encabezado entra uno desplegado a la vez: el buscador o los controles de aviso.
+  const [header, setHeader] = useState<"search" | "status">("search");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<number | null>(null);
 
   const statusOf = useMemo(() => {
@@ -223,23 +227,42 @@ export default function MobileOrders() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 sm:px-6">
-      <header className="flex items-center gap-4">
+      <header className="flex items-center gap-3">
         <Link to="/admin" aria-label="Ir al inicio del panel" className="shrink-0">
           <img src={Logo} alt="" className="h-16 w-16" />
         </Link>
-        <label className="relative flex flex-1 items-center">
-          <span className="sr-only">Buscar órdenes</span>
-          <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-5 w-5 text-black/60" />
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Buscar órdenes"
-            className="h-12 w-full rounded-xl border border-plum/60 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black placeholder:text-black/50 focus:outline-none focus:ring-2 focus:ring-plum/30"
-          />
-        </label>
-        <LiveStatus compact />
+        {header === "search" ? (
+          <label className="relative flex min-w-0 flex-1 items-center">
+            <span className="sr-only">Buscar órdenes</span>
+            <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-5 w-5 text-black/60" />
+            <input
+              ref={searchInput}
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar órdenes"
+              className="h-12 w-full rounded-xl border border-plum/60 bg-bg-light pl-12 pr-3 font-Manrope text-base text-black placeholder:text-black/50 focus:outline-none focus:ring-2 focus:ring-plum/30"
+            />
+          </label>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setHeader("search");
+              // El input aparece en el próximo render.
+              requestAnimationFrame(() => searchInput.current?.focus());
+            }}
+            aria-label={query ? `Buscar órdenes (filtrando por "${search.trim()}")` : "Buscar órdenes"}
+            className={`ml-auto flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-plum/60 text-black/60 ${
+              query ? "bg-mauve" : "bg-bg-light"
+            }`}>
+            <Search aria-hidden="true" className="h-5 w-5" />
+          </button>
+        )}
+        <LiveStatus compact collapsed={header === "search"} onExpand={() => setHeader("status")} />
       </header>
+
+      <PushPrompt />
 
       {!query && (
         <div role="tablist" aria-label="Estado" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
