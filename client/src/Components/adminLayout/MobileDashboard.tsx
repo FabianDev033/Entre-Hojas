@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { LogOut } from "../../assets/icons";
+import { LogOut, Plant } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
@@ -145,8 +145,8 @@ export default function MobileDashboard() {
       <section className="flex flex-col gap-2 rounded-xl bg-bg-light p-4 shadow-sm">
         <h2 className="text-lg">Desempeño</h2>
         <p className="font-Manrope text-3xl">{money.format(sales)}</p>
-        <div className="h-64">
-          <DashboardCharts metric="comparison" />
+        <div className="h-48">
+          <DashboardCharts metric="comparison" compact />
         </div>
         <div className="flex gap-4 font-Manrope text-sm">
           <span className="flex items-center gap-2">
@@ -220,13 +220,21 @@ export default function MobileDashboard() {
         </article>
       </div>
 
-      <button
-        type="button"
-        onClick={handleLogout}
-        className="mx-auto flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 font-Manrope text-base text-black/70 transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
-        <LogOut aria-hidden="true" className="h-5 w-5" />
-        Cerrar sesión
-      </button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Link
+          to="/"
+          className="flex h-12 items-center gap-2 rounded-full border border-plum/30 px-6 font-Manrope text-base text-plum transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+          <Plant aria-hidden="true" className="h-5 w-5" />
+          Ver tienda
+        </Link>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 font-Manrope text-base text-black/70 transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+          <LogOut aria-hidden="true" className="h-5 w-5" />
+          Cerrar sesión
+        </button>
+      </div>
     </div>
   );
 }

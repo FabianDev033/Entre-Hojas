@@ -15,6 +15,7 @@ import {
   orderMoney,
   paymentLabel,
   whatsappUrl,
+  orderAddress,
 } from "./orderDisplay";
 
 type Tab = "pending" | "ready" | "shipped" | "history";
@@ -117,7 +118,7 @@ function OrderCard({
             <span className="text-sm text-black/60">{paymentLabel(order)}</span>
           </p>
           <div className="flex flex-col gap-1">
-            <p className="text-base">{order.direccion ?? "Sin dirección"}</p>
+            <p className="text-base">{orderAddress(order)}</p>
             {order.detalleUbicacion && (
               <p className="text-sm text-black/70">{order.detalleUbicacion}</p>
             )}

@@ -16,8 +16,11 @@ import { useDashboardStats } from "../../contexts/DashboardStatsContext";
 
 export default function DashboardCharts({
   metric,
+  compact = false,
 }: {
   metric: "sales" | "orders" | "aov" | "revenue" | "performance" | "comparison";
+  /** Versión simple para el celu: sin puntos, curvas suaves y menos marcas. */
+  compact?: boolean;
 }) {
   const {
     salesStats,
@@ -201,26 +204,33 @@ export default function DashboardCharts({
             <Tooltip content={CustomTooltip} />
             <YAxis
               axisLine={false}
-              tickCount={8}
+              tickLine={!compact}
+              tickCount={compact ? 4 : 8}
+              width={compact ? 44 : 60}
               tickFormatter={formatCompactCurrency}
               fontFamily="Manrope"
-              fontSize={15}
+              fontSize={compact ? 12 : 15}
               tick={{ fill: "#7E7C78" }}
             />
             <CartesianGrid strokeDasharray="5 10" vertical={false} />
             <Line
               dataKey="current"
               name="Este mes"
+              type={compact ? "monotone" : "linear"}
+              dot={!compact}
               stroke="#915E99"
               fill="#915E99"
-              strokeWidth={1.5}
+              strokeWidth={compact ? 3 : 1.5}
             />
             <Line
               dataKey="previous"
               name="Mes anterior"
+              type={compact ? "monotone" : "linear"}
+              dot={!compact}
               stroke="#D7C5D0"
               fill="#D7C5D0"
-              strokeWidth={1.5}
+              strokeWidth={compact ? 2 : 1.5}
+              strokeDasharray={compact ? "6 6" : undefined}
             />
           </LineChart>
         </ResponsiveContainer>
