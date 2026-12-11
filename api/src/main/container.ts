@@ -30,6 +30,11 @@ import { Login, SetPassword } from "../modules/auth/application/auth.js";
 import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
 import { HmacSessionTokens } from "../modules/auth/infrastructure/hmac-session-tokens.js";
+import { pushConfig } from "../config/push.js";
+import { MySqlPushSubscriptions } from "../modules/notifications/infrastructure/mysql-push-subscriptions.js";
+import { WebPushSender } from "../modules/notifications/infrastructure/web-push-sender.js";
+import { NotifyNewOrder } from "../modules/notifications/application/notify-new-order.js";
+import { PushDevices } from "../modules/notifications/application/push-devices.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
 const orders = new MySqlOrders(db);
@@ -54,12 +59,29 @@ const passwordHasher = new ScryptPasswordHasher();
 const sessionTokens = new HmacSessionTokens(() => process.env.JWT_SECRET);
 const purchaseUnitOfWork = new MySqlUnitOfWork(db, createPurchaseRepositories);
 
+// Push al celular: apagado si no hay claves VAPID.
+const vapid = pushConfig();
+const pushSubscriptions = new MySqlPushSubscriptions(db);
+const pushSender = vapid ? new WebPushSender(vapid) : null;
+if (pushSender) {
+  const notifyNewOrder = new NotifyNewOrder(pushSubscriptions, pushSender, {
+    async find(orderId) {
+      const order = await orders.findById(orderId);
+      if (!order) return null;
+      const plants = order.items.reduce((total, item) => total + item.cantidad, 0);
+      return { id: order.id, total: order.total, customerName: order.cliente.nombre, plants };
+    },
+  });
+  orderEvents.subscribe((event) => void notifyNewOrder.handle(event));
+}
+
 export const container = {
   sessionTokens,
   passwordHasher,
   login: new Login(accounts, passwordHasher, sessionTokens),
   setPassword: new SetPassword(accounts, passwordHasher),
   orderEvents,
+  pushDevices: new PushDevices(pushSubscriptions, pushSender, vapid?.publicKey ?? null),
   placeOrder: new PlaceOrder(new MySqlUnitOfWork(db, createCheckoutRepositories), randomUUID, orderEvents),
   orderQueries,
   changeOrderStatus: new ChangeOrderStatus(

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Bell } from "../../assets/icons";
 import { useOrders } from "../../contexts/OrdersContext";
 import { isOrderSoundOn, setOrderSound } from "../../utils/newOrderAlert";
+import PushToggle from "./PushToggle";
 
 const labels = {
   live: "En vivo",
@@ -14,7 +15,7 @@ type Props = {
   compact?: boolean;
 };
 
-/** Indica si las órdenes llegan en vivo y deja prender o apagar el aviso sonoro de orden nueva. */
+/** Indica si las órdenes llegan en vivo y deja prender o apagar el aviso sonoro y las notificaciones push. */
 export default function LiveStatus({ compact = false }: Props) {
   const { liveStatus } = useOrders();
   const [soundOn, setSoundOn] = useState(isOrderSoundOn);
@@ -50,6 +51,7 @@ export default function LiveStatus({ compact = false }: Props) {
         }`}>
         <Bell off={!soundOn} className="h-5 w-5" />
       </button>
+      <PushToggle compact={compact} />
     </div>
   );
 }

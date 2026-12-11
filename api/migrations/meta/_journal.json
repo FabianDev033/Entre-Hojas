@@ -15,6 +15,13 @@
       "when": 1797017726642,
       "tag": "0001_orden_eventos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797031716623,
+      "tag": "0002_push_suscripciones",
+      "breakpoints": true
     }
   ]
 }

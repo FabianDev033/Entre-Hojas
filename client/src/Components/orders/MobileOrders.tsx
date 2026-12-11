@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Arrow2, Search } from "../../assets/icons";
 import LiveStatus from "./LiveStatus";
+import PushPrompt from "./PushPrompt";
 import { Logo } from "../../assets/images";
 import {
   useOrders,
@@ -240,6 +241,8 @@ export default function MobileOrders() {
         </label>
         <LiveStatus compact />
       </header>
+
+      <PushPrompt />
 
       {!query && (
         <div role="tablist" aria-label="Estado" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">

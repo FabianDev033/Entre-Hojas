@@ -54,3 +54,4 @@ export { default as Bank } from "./Bank";
 export { default as Wallet } from "./Wallet";
 export { default as BgLocation } from "./BgLocation";
 export { default as Bell } from "./Bell";
+export { default as PhoneBell } from "./PhoneBell";
