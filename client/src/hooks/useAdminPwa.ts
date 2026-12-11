@@ -18,7 +18,9 @@ function ensureTag<K extends "link" | "meta">(tag: K, key: string, attributes: R
  */
 export function useAdminPwa() {
   useEffect(() => {
-    ensureTag("link", "manifest", { rel: "manifest", href: "/admin.webmanifest" });
+    // Sin use-credentials el navegador pide el manifest sin cookies, y detrás de
+    // un login (como la protección de los previews de Vercel) recibe un 401.
+    ensureTag("link", "manifest", { rel: "manifest", href: "/admin.webmanifest", crossorigin: "use-credentials" });
     ensureTag("link", "apple-icon", { rel: "apple-touch-icon", href: "/pwa/apple-touch-icon.png" });
     ensureTag("meta", "theme", { name: "theme-color", content: "#eee6db" });
     ensureTag("meta", "apple-capable", { name: "apple-mobile-web-app-capable", content: "yes" });
