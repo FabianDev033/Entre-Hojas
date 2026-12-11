@@ -1,0 +1,16 @@
+nombre,familia,precio,stock,descuento,etiquetas,etiqueta,origen,tipo,iluminacion,resistencia,tamano,cuidado,pet_friendly,habilitado,descripcion,imagenes
+Rojo,Anturio,7000,26,0,,,,Interior,,,,,,si,,../../client/src/assets/images/anturio/AnturioRojo.webp
+Triostar,Calathea,7000,13,0,,,,Interior,,,,,,si,,../../client/src/assets/images/calathea/CalatheaTriostar.webp
+Leuconeura,Maranta,7000,37,0,volvio,,,Interior,,,,,,si,,../../client/src/assets/images/maranta/MarantaLeuconeura.webp
+Adansonii,Monstera,7000,11,5,promo,,,Interior,,,,,,si,,../../client/src/assets/images/monstera/MonsteraAdansonii.webp|../../client/src/assets/images/monstera/MonsteraAdansonii1.webp|../../client/src/assets/images/monstera/MonsteraAdansonii2.webp
+Deliciosa,Monstera,10000,44,0,top,,,Interior,,,,,,si,,../../client/src/assets/images/monstera/MonsteraDeliciosa.webp
+Comun,Potus,7000,10,0,ultimo,,,Interior,,,,,,si,,../../client/src/assets/images/potus/PotusComun.webp
+N'Joy,Potus,9000,32,10,regalo,,,Interior,,,,,,si,,../../client/src/assets/images/potus/PotusNjoy.webp
+Marble Queen,Potus,9000,12,0,elegido,,,Interior,,,,,,si,,../../client/src/assets/images/potus/PotusMarbleQueen.webp
+Lemon,Potus,8000,35,0,nuevo,,,Interior,,,,,,si,,../../client/src/assets/images/potus/PotusLemon.webp
+Variegado,Potus,7000,19,0,,,,Interior,,,,,,si,,../../client/src/assets/images/potus/PotusVariegado.webp
+Comun,Singonio,7000,18,0,ultimo,,,Interior,,,,,,si,,../../client/src/assets/images/singonio/SingonioComun.webp
+Punta de flecha,Singonio,10000,35,10,oferta,,,Interior,,,,,,si,,../../client/src/assets/images/singonio/SingonioPuntaDeFlecha.webp
+Variegado,Singonio,9000,48,0,,,,Interior,,,,,,si,,../../client/src/assets/images/singonio/SingonioVariegado.webp
+Maria,Singonio,8000,22,0,limitada,,,Interior,,,,,,si,,../../client/src/assets/images/singonio/SingonioMaria.webp
+Rosado,Singonio,7000,30,0,,,,Interior,,,,,,si,,../../client/src/assets/images/singonio/SingonioRosado.webp
