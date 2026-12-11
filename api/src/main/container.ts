@@ -17,7 +17,9 @@ import { CatalogQueries } from "../modules/catalog/application/catalog-queries.j
 import { AddStock, CreatePlant, EditPlant } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
+import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
+import { imageStorageConfig } from "../config/images.js";
 import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
 import { CaptureCompletedMonths, GetDashboard } from "../modules/statistics/application/dashboard.js";
 import { MonthlyStatisticsScheduler } from "../modules/statistics/infrastructure/monthly-scheduler.js";
@@ -32,8 +34,9 @@ const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
 const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
-// Para el deploy: cambiar por un adaptador de Cloudflare Images.
-const imageStorage = new LocalImageStorage(uploadsDirectory);
+const images = imageStorageConfig();
+const imageStorage =
+  images.kind === "cloudflare" ? new CloudflareImageStorage(images.config) : new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
 const snapshots = new MySqlMonthlySnapshots(db);
 const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);
