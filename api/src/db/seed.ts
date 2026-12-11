@@ -146,6 +146,13 @@ try {
             precioUnitario: money(line.unit),
           })),
         );
+        // Mismo historial que deja la migración para órdenes viejas: creación y estado actual.
+        await tx.insert(schema.ordenEventos).values([
+          { ordenId: result.insertId, tipo: "creada", estadoNuevo: "pendiente", fecha: daysAgo(age) },
+          ...(estado === "pendiente"
+            ? []
+            : [{ ordenId: result.insertId, tipo: "estado_cambiado" as const, estadoNuevo: estado, fecha: daysAgo(age) }]),
+        ]);
       }
 
       const [purchase] = await tx.insert(schema.compras).values({

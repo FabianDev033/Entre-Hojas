@@ -1,6 +1,7 @@
 import type { Money } from "../../../shared/domain/money.js";
 import type { UnitOfWork } from "../../../shared/application/unit-of-work.js";
 import type { PaymentMethod, PlantForSale, PricedLine } from "../domain/order.js";
+import type { OrderActor, OrderEvent } from "../domain/order-events.js";
 
 export interface Customer {
   nombre: string;
@@ -20,6 +21,11 @@ export interface NewOrder {
   lines: PricedLine[];
 }
 
+/** Historial de la orden. Se escribe dentro de la transacción del cambio que registra. */
+export interface OrderEventLog {
+  record(event: OrderEvent, actor?: OrderActor): Promise<void>;
+}
+
 /** Repositorios que el checkout usa dentro de una misma transacción. */
 export interface CheckoutRepositories {
   plants: {
@@ -33,6 +39,7 @@ export interface CheckoutRepositories {
   orders: {
     create(order: NewOrder): Promise<number>;
   };
+  events: OrderEventLog;
 }
 
 export type CheckoutUnitOfWork = UnitOfWork<CheckoutRepositories>;

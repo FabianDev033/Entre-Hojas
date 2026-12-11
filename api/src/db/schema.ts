@@ -24,6 +24,8 @@ import { purchaseItemTypes } from "../modules/purchases/domain/purchase.js";
 
 export { orderStatuses, paymentMethods };
 
+export const orderEventTypes = ["creada", "estado_cambiado"] as const;
+
 export const users = mysqlTable(
   "users",
   {
@@ -102,6 +104,25 @@ export const ordenes = mysqlTable(
     index("idx_ordenes_estado_fecha").on(table.estado, table.fecha),
     uniqueIndex("uq_ordenes_codigo_seguimiento").on(table.codigoSeguimiento),
   ],
+);
+
+// Historial de cada orden: una fila por evento (creada, cambio de estado).
+// usuario_id es null cuando el cambio no lo hizo un administrador (el checkout).
+export const ordenEventos = mysqlTable(
+  "orden_eventos",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ordenId: int("orden_id")
+      .notNull()
+      .references(() => ordenes.id),
+    tipo: mysqlEnum("tipo", orderEventTypes).notNull(),
+    estadoAnterior: mysqlEnum("estado_anterior", orderStatuses),
+    estadoNuevo: mysqlEnum("estado_nuevo", orderStatuses).notNull(),
+    // Sin foreign key: si se borra el usuario, el historial queda y el nombre sale null.
+    usuarioId: int("usuario_id"),
+    fecha: datetime("fecha").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("idx_orden_eventos_orden_fecha").on(table.ordenId, table.fecha)],
 );
 
 export const ordenDetalle = mysqlTable(

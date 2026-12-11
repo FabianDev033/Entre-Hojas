@@ -72,7 +72,21 @@ test(
       assert.equal((await plants.findById(plant.id))?.stock, 5, "cancelling twice restores once");
       response = await setStatus(orderId, "pendiente");
       assert.equal(response.status, 409, "cancelled orders are final");
+
+      const history = (await (await fetch(`${base}/${orderId}/historial`, { headers: admin })).json()) as Array<{
+        tipo: string; estadoAnterior: string | null; estadoNuevo: string; usuario: string | null; fecha: string;
+      }>;
+      assert.deepEqual(
+        history.map(({ tipo, estadoAnterior, estadoNuevo }) => [tipo, estadoAnterior, estadoNuevo]),
+        [["creada", null, "pendiente"], ["estado_cambiado", "pendiente", "enviado"], ["estado_cambiado", "enviado", "cancelado"]],
+        "only real changes are recorded, in order",
+      );
+      assert.equal(history[0].usuario, null, "the checkout has no admin");
+      assert.ok(history.every((entry) => entry.fecha));
+      assert.equal((await fetch(`${base}/999999999/historial`, { headers: admin })).status, 404);
+      assert.equal((await fetch(`${base}/${orderId}/historial`)).status, 401);
     } finally {
+      await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

@@ -6,7 +6,9 @@ import {
   restoresStock,
   type OrderStatus,
 } from "../domain/order.js";
+import { orderStatusChanged, type OrderActor } from "../domain/order-events.js";
 import type { OrderQueries, OrderView } from "./order-queries.js";
+import type { OrderEventLog } from "./ports.js";
 
 /** Repositorios que el cambio de estado usa dentro de una misma transacción. */
 export interface OrderStatusRepositories {
@@ -19,6 +21,7 @@ export interface OrderStatusRepositories {
     /** Devuelve al stock las unidades de cada ítem de la orden. */
     restoreForOrder(orderId: number): Promise<void>;
   };
+  events: OrderEventLog;
 }
 
 export type OrderStatusUnitOfWork = UnitOfWork<OrderStatusRepositories>;
@@ -26,7 +29,8 @@ export type OrderStatusUnitOfWork = UnitOfWork<OrderStatusRepositories>;
 /**
  * Cambia el estado de una orden respetando el flujo del dominio. Si se cancela,
  * el stock vuelve en la misma transacción: o pasan las dos cosas o ninguna.
- * Pedir el estado que ya tiene no cambia nada.
+ * Pedir el estado que ya tiene no cambia nada (ni deja evento). Cada cambio
+ * queda en el historial con el administrador que lo hizo.
  */
 export class ChangeOrderStatus {
   constructor(
@@ -34,15 +38,16 @@ export class ChangeOrderStatus {
     private readonly queries: OrderQueries,
   ) {}
 
-  async execute(id: number, status: unknown): Promise<OrderView> {
+  async execute(id: number, status: unknown, actor?: OrderActor): Promise<OrderView> {
     if (!isOrderStatus(status)) throw orderErrors.invalidStatus();
-    await this.unitOfWork.run(async ({ orders, stock }) => {
+    await this.unitOfWork.run(async ({ orders, stock, events }) => {
       const current = await orders.lockStatus(id);
       if (current === null) throw orderErrors.orderNotFound();
       if (current === status) return;
       if (!canChangeStatus(current, status)) throw orderErrors.invalidTransition(current, status);
       await orders.setStatus(id, status);
       if (restoresStock(status)) await stock.restoreForOrder(id);
+      await events.record(orderStatusChanged(id, current, status), actor);
     });
     return this.queries.getById(id);
   }
