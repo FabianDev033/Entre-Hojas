@@ -4,9 +4,11 @@ import { AdminBottomNav } from "../Components/adminLayout";
 import { DashboardStatsProvider } from "../contexts/DashboardStatsContext";
 import { OrdersProvider } from "../contexts/OrdersContext";
 import { useAuth } from "../contexts/AuthContext";
+import { useAdminPwa } from "../hooks/useAdminPwa";
 
 export default function AdminLayout() {
   const { currentUser, isLoading } = useAuth();
+  useAdminPwa();
 
   if (isLoading) {
     return (
