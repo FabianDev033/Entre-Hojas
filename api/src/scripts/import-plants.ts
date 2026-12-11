@@ -23,7 +23,7 @@ const args = process.argv.slice(2).filter((arg) => arg !== "--");
 const dryRun = args.includes("--dry-run");
 const envFileIndex = args.indexOf("--env-file");
 const envFile = envFileIndex === -1 ? undefined : args[envFileIndex + 1];
-const file = args.find((arg, index) => !arg.startsWith("--") && index !== envFileIndex + 1);
+const file = args.find((arg, index) => !arg.startsWith("--") && (envFileIndex === -1 || index !== envFileIndex + 1));
 
 // La conexión y el storage se leen al importar el container: primero el .env.
 config({ path: envFile ?? ".env", quiet: true });
