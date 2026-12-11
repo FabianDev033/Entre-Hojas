@@ -18,6 +18,7 @@ import { AddStock, CreatePlant, EditPlant } from "../modules/catalog/application
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
 import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
+import { R2ImageStorage } from "../modules/catalog/infrastructure/r2-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
 import { imageStorageConfig } from "../config/images.js";
 import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
@@ -36,7 +37,11 @@ const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
 const images = imageStorageConfig();
 const imageStorage =
-  images.kind === "cloudflare" ? new CloudflareImageStorage(images.config) : new LocalImageStorage(uploadsDirectory);
+  images.kind === "r2"
+    ? new R2ImageStorage(images.config)
+    : images.kind === "cloudflare"
+      ? new CloudflareImageStorage(images.config)
+      : new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
 const snapshots = new MySqlMonthlySnapshots(db);
 const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);

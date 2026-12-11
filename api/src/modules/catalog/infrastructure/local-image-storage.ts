@@ -9,7 +9,7 @@ const ownUrl = /^\/uploads\/[a-f0-9-]{36}\.(jpg|png|webp)$/;
 /**
  * Guarda las imágenes en una carpeta local que Express sirve en /uploads.
  * Sirve para desarrollo: en el deploy el disco no persiste, por eso ahí se
- * usa CloudflareImageStorage (IMAGE_STORAGE=cloudflare).
+ * usa R2 o Cloudflare Images (IMAGE_STORAGE=r2 o cloudflare).
  */
 export class LocalImageStorage implements ImageStorage {
   constructor(private readonly directory: string) {}
