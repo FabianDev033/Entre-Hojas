@@ -1,0 +1,27 @@
+# Imagen de producción de la API. Railway la usa sola porque detecta este
+# Dockerfile (con Root Directory = api). También sirve para probar local:
+#   docker build -t entre-hojas-api . && docker run --env-file .env -p 3000:3000 entre-hojas-api
+
+FROM node:22-slim AS build
+# El lockfile está en formato pnpm 11; se instala fuera del proyecto porque
+# devEngines hace que npm se niegue a correr dentro de él.
+RUN cd / && npm install -g pnpm@11.11.0
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY tsconfig.json ./
+COPY src ./src
+RUN pnpm build && pnpm prune --prod
+
+FROM node:22-slim
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+COPY migrations ./migrations
+USER node
+EXPOSE 3000
+# Aplica las migraciones pendientes y después levanta la API. Con una sola
+# instancia alcanza; si algún día hay varias, pasar la migración a un paso aparte.
+CMD ["sh", "-c", "node dist/db/migrate.js && exec node dist/server.js"]
