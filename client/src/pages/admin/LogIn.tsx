@@ -4,11 +4,13 @@ import { User, Lock } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import { useAdminPwa } from "../../hooks/useAdminPwa";
 
 const inputClass =
   "h-12 w-full rounded-xl border border-plum/40 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black shadow-sm placeholder:text-black/50 focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum/20";
 
 export default function LogIn() {
+  useAdminPwa();
   const navigate = useNavigate();
   const { login } = useAuth();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
