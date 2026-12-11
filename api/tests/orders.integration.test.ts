@@ -43,8 +43,19 @@ test(
       const list = (await (await fetch(base, { headers: admin })).json()) as { id: number }[];
       assert.ok(list.some((order) => order.id === orderId));
 
+      // El panel abierto se entera del cambio por el stream SSE.
+      const stream = new AbortController();
+      const events = await fetch(`${base}/eventos`, { headers: admin, signal: stream.signal });
+      assert.equal(events.status, 200);
+      const reader = events.body!.getReader();
+      await reader.read(); // "retry:": la suscripción ya está activa
+
       response = await fetch(`${base}/${orderId}/estado`, { method: "PATCH", headers: admin, body: JSON.stringify({ estado: "enviado" }) });
       assert.equal(response.status, 200);
+      let received = "";
+      while (!received.includes(`"orderId":${orderId}`)) received += new TextDecoder().decode((await reader.read()).value);
+      assert.ok(received.includes(`event: order.status_changed\ndata: {"orderId":${orderId},"estado":"enviado","estadoAnterior":"pendiente"}`));
+      stream.abort();
       const updated = await response.json();
       assert.equal(updated.estado, "enviado");
       assert.ok(updated.estadoActualizado);

@@ -26,6 +26,15 @@ export interface OrderEventLog {
   record(event: OrderEvent, actor?: OrderActor): Promise<void>;
 }
 
+/**
+ * Avisa lo que le pasó a una orden (al panel por SSE, más adelante al celular).
+ * Se llama después del commit, así nunca se avisa un cambio que no quedó guardado.
+ * No debe tirar: un aviso que falla no puede romper el checkout ni el cambio de estado.
+ */
+export interface OrderNotifier {
+  publish(event: OrderEvent): void;
+}
+
 /** Repositorios que el checkout usa dentro de una misma transacción. */
 export interface CheckoutRepositories {
   plants: {

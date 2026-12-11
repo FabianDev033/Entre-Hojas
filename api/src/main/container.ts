@@ -9,6 +9,8 @@ import { MySqlOrders } from "../modules/orders/infrastructure/mysql-orders.js";
 import { OrderQueries } from "../modules/orders/application/order-queries.js";
 import { ChangeOrderStatus } from "../modules/orders/application/change-order-status.js";
 import { createOrderStatusRepositories } from "../modules/orders/infrastructure/mysql-order-status-repositories.js";
+import type { OrderEvent } from "../modules/orders/domain/order-events.js";
+import { InProcessEventBus } from "../shared/infrastructure/events/in-process-event-bus.js";
 import { MySqlPurchases } from "../modules/purchases/infrastructure/mysql-purchases.js";
 import { PurchaseQueries } from "../modules/purchases/application/purchase-queries.js";
 import { EditPurchase, RegisterPurchase, VoidPurchase } from "../modules/purchases/application/purchase-commands.js";
@@ -31,6 +33,8 @@ import { HmacSessionTokens } from "../modules/auth/infrastructure/hmac-session-t
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
 const orders = new MySqlOrders(db);
+// Los casos de uso publican acá; el stream SSE del panel se suscribe.
+const orderEvents = new InProcessEventBus<OrderEvent>();
 const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
 const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
@@ -55,11 +59,13 @@ export const container = {
   passwordHasher,
   login: new Login(accounts, passwordHasher, sessionTokens),
   setPassword: new SetPassword(accounts, passwordHasher),
-  placeOrder: new PlaceOrder(new MySqlUnitOfWork(db, createCheckoutRepositories), randomUUID),
+  orderEvents,
+  placeOrder: new PlaceOrder(new MySqlUnitOfWork(db, createCheckoutRepositories), randomUUID, orderEvents),
   orderQueries,
   changeOrderStatus: new ChangeOrderStatus(
     new MySqlUnitOfWork(db, createOrderStatusRepositories),
     orderQueries,
+    orderEvents,
   ),
   purchaseQueries,
   registerPurchase: new RegisterPurchase(purchaseUnitOfWork, purchaseQueries),
