@@ -91,7 +91,7 @@ export default function MobileDashboard() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 font-Outfit text-black sm:px-6">
       <header className="flex items-start justify-between gap-4">
         <Link to={installed ? "/admin" : "/"} aria-label={installed ? "Inicio del panel" : "Ir a la tienda"} className="shrink-0">
-          <img src={Logo} alt="" className="h-16 w-16" />
+          <img src={Logo} alt="" className="size-12 min-[400px]:size-16" />
         </Link>
         <div className="text-right">
           <h1 className="text-3xl font-semibold">Hola {userName}</h1>
