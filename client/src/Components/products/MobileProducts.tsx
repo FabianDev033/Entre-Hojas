@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { Add, List, Pen, Search, Subtract } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
+import VisibilityToggle from "./VisibilityToggle";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -204,7 +205,7 @@ export default function MobileProducts() {
               <StockEditor product={product} onClose={() => setEditingId(null)} />
             </li>
           ) : (
-            <li key={product.id} className="flex items-center gap-2 border-b border-black/30">
+            <li key={product.id} className="flex items-center gap-1 border-b border-black/30">
               <button
                 type="button"
                 onClick={() => setEditingId(product.id)}
@@ -219,12 +220,14 @@ export default function MobileProducts() {
                   <span>
                     {product.categoria ?? "Sin categoría"} · Stock {product.stock} · {product.ventas} ventas
                   </span>
+                  {!product.visible && <span className="text-cancel">Oculto</span>}
                   {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
                 </span>
                 <span className="text-right font-Manrope text-base text-black/50 line-through">
                   {product.discount > 0 ? money.format(product.precio) : ""}
                 </span>
               </button>
+              <VisibilityToggle product={product} className="h-12 w-12" />
               <Link
                 to={`/admin/productos/${product.id}/editar`}
                 aria-label={`Editar ${product.nombre}`}

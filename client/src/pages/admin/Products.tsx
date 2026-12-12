@@ -12,7 +12,7 @@ import {
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
 import { DiscountBadge } from "../../Components/common";
-import { MobileProducts } from "../../Components/products";
+import { MobileProducts, VisibilityToggle } from "../../Components/products";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 
 type ProductView = "list" | "stock";
@@ -175,9 +175,13 @@ export default function Products() {
                     )}
                     <span>{product.id}</span>
                   </div>
-                  <span className="text-center">
-                    {product.nombre}
-                    {!product.habilitado && <span className="block text-xs text-cancel">Deshabilitado</span>}
+                  <span className="flex items-center gap-2">
+                    <span className="text-center">
+                      {product.nombre}
+                      {!product.visible && <span className="block text-xs text-cancel">Oculto en la tienda</span>}
+                      {!product.habilitado && <span className="block text-xs text-cancel">Deshabilitado</span>}
+                    </span>
+                    {view === "list" && <VisibilityToggle product={product} className="h-8 w-8" />}
                   </span>
                   <span className="text-center">
                     {product.categoria ?? "—"}

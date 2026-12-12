@@ -33,6 +33,8 @@ export interface CatalogRepositories {
     lockStock(id: number): Promise<number | null>;
     update(id: number, details: PlantDetails): Promise<void>;
     setStock(id: number, stock: number): Promise<void>;
+    /** false si la planta no existe. */
+    setVisible(id: number, visible: boolean): Promise<boolean>;
   };
   images: {
     /** Imágenes de la planta, bloqueadas hasta el fin de la transacción. */
@@ -75,7 +77,7 @@ export class CreatePlant {
   ) {}
 
   async execute(details: PlantDetails, stock: number, files: readonly UploadedImage[]): Promise<PlantEditView> {
-    const complete = { ...details, petFriendly: details.petFriendly ?? null, habilitado: details.habilitado ?? true };
+    const complete = { ...details, petFriendly: details.petFriendly ?? null, habilitado: details.habilitado ?? true, visible: details.visible ?? true };
     const id = await withStoredImages(this.storage, files, (urls) =>
       this.unitOfWork.run(async ({ plants, images }) => {
         const plantId = await plants.insert(complete, stock);
@@ -138,5 +140,17 @@ export class AddStock {
       await plants.setStock(id, increaseStock(current, amount));
     });
     return this.queries.getById(id);
+  }
+}
+
+/** Muestra u oculta una planta en la tienda desde el inventario del panel. */
+export class SetPlantVisibility {
+  constructor(private readonly unitOfWork: CatalogUnitOfWork) {}
+
+  async execute(id: number, visible: boolean): Promise<{ id: number; visible: boolean }> {
+    await this.unitOfWork.run(async ({ plants }) => {
+      if (!(await plants.setVisible(id, visible))) throw catalogErrors.plantNotFound();
+    });
+    return { id, visible };
   }
 }

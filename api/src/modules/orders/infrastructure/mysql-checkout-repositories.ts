@@ -18,6 +18,7 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
           discount: plantas.discount,
           stock: plantas.stock,
           habilitado: plantas.habilitado,
+          visible: plantas.visible,
         })
         .from(plantas)
         .where(inArray(plantas.id, ids))
@@ -29,6 +30,7 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
         discountPercent: row.discount,
         stock: row.stock,
         enabled: Boolean(row.habilitado),
+        visible: Boolean(row.visible),
       }));
     },
     async decreaseStock(lines) {

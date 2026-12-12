@@ -25,12 +25,14 @@ Object.assign(container.voidPurchase, { execute: stub("cancel") });
 Object.assign(container.catalogQueries, {
   cardsByFamily: stub("findByFamily"),
   getById: stub("findById"),
+  getPublicById: stub("findById"),
   getForEdit: stub("findEditById"),
   inventory: stub("findAllInventory"),
 });
 Object.assign(container.createPlant, { execute: stub("createProduct") });
 Object.assign(container.editPlant, { execute: stub("saveEdit") });
 Object.assign(container.addStock, { execute: stub("updateStock") });
+Object.assign(container.setPlantVisibility, { execute: stub("setVisibility") });
 Object.assign(container.getDashboard, { execute: stub("getDashboard") });
 
 const { default: app } = await import("../src/app.js");
@@ -72,6 +74,7 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["PATCH", "/ordenes/1/estado"],
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock", { cantidad: 1 }],
+  ["PATCH", "/productos/1/visibilidad", { visible: false }],
   ["GET", "/productos/1/edicion"],
   ["PATCH", "/productos/1/edicion", "form"],
   ["POST", "/productos", "form"],

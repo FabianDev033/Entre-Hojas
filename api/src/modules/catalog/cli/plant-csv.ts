@@ -6,7 +6,7 @@ import { maxStock, plantDetails, type PlantDetails } from "../domain/plant.js";
 
 export const plantCsvColumns = [
   "nombre", "familia", "precio", "stock", "descuento", "etiquetas", "etiqueta", "origen", "tipo",
-  "iluminacion", "resistencia", "tamano", "cuidado", "pet_friendly", "habilitado", "descripcion", "imagenes",
+  "iluminacion", "resistencia", "tamano", "cuidado", "pet_friendly", "habilitado", "visible", "descripcion", "imagenes",
 ] as const;
 const required = ["nombre", "precio", "stock"] as const;
 
@@ -157,6 +157,7 @@ export function readPlantCsv(text: string): { rows: PlantImportRow[]; errors: Cs
         descripcion: text("descripcion"),
         petFriendly: parseYesNo(cell("pet_friendly"), "pet_friendly"),
         habilitado: parseYesNo(cell("habilitado"), "habilitado") ?? true,
+        visible: parseYesNo(cell("visible"), "visible") ?? true,
       });
       result.push({ line, details, stock: parseInteger(cell("stock"), "stock", maxStock), images: list(cell("imagenes")) });
     } catch (error) {

@@ -9,10 +9,15 @@ const textLimits = {
   nombre: 100, familia: 100, etiqueta: 50, origen: 100, tipo: 50,
   iluminacion: 50, resistencia: 50, tamano: 50, cuidado: 65_535, descripcion: 65_535,
 } as const;
-const allowedFields = [...Object.keys(textLimits), "precio", "discount", "etiquetas", "petFriendly", "habilitado", "imagenesEliminadas"];
+const allowedFields = [...Object.keys(textLimits), "precio", "discount", "etiquetas", "petFriendly", "habilitado", "visible", "imagenesEliminadas"];
 
 export function parseEnabled(value: unknown): boolean {
   if (typeof value !== "boolean") throw new HttpError(400, "habilitado debe ser verdadero o falso.");
+  return value;
+}
+
+export function parseVisible(value: unknown): boolean {
+  if (typeof value !== "boolean") throw new HttpError(400, "visible debe ser verdadero o falso.");
   return value;
 }
 
@@ -74,6 +79,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
     // Los editores viejos no mandan estos campos: se conserva lo guardado.
     ...(input.petFriendly !== undefined && { petFriendly: parsePetFriendly(input.petFriendly) }),
     ...(input.habilitado !== undefined && { habilitado: parseEnabled(input.habilitado) }),
+    ...(input.visible !== undefined && { visible: parseVisible(input.visible) }),
   });
   return { details, removedImageIds: [...new Set(removed as number[])] };
 }
