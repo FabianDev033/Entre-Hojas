@@ -25,7 +25,10 @@ export default function MainLayout() {
         <Header />
 
         <main className="relative z-10 flex-1">
-          <Outlet />
+          {/* Fundido corto al cambiar de página. Solo opacidad: un transform rompería los headers fijos. */}
+          <div key={location.pathname} className="animate-fade-in">
+            <Outlet />
+          </div>
         </main>
         {!isCartPage && !isCheckoutPage && <Footer />}
       </div>

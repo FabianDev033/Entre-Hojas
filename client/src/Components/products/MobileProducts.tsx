@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { AdminListSkeleton } from "../common";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Add, LeafCategory, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
@@ -208,13 +209,13 @@ export default function MobileProducts() {
         ))}
       </div>
 
-      {isLoading && <p className="font-Manrope text-black">Cargando productos...</p>}
+      {isLoading && <AdminListSkeleton label="Cargando productos..." rows={6} card={false} />}
       {error && <p className="font-Manrope text-cancel" role="alert">{error}</p>}
 
       <ul className="flex flex-col">
         {visible.map((product) =>
           editingId === product.id ? (
-            <li key={product.id} className="py-2">
+            <li key={product.id} className="animate-expand py-2">
               <StockEditor product={product} onClose={() => setEditingId(null)} />
             </li>
           ) : (

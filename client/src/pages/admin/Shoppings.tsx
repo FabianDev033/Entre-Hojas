@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AdminListSkeleton } from "../../Components/common";
 import { Link, useLocation } from "react-router-dom";
 import {
   MiniAdd,
@@ -178,7 +179,7 @@ export default function Shoppings() {
           onCancel={(event) => {
             if (cancelling) event.preventDefault();
           }}
-          className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl backdrop:bg-black/40">
+          className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl animate-pop-in backdrop:animate-fade-in backdrop:bg-black/40">
           <h2 id="cancel-purchase-title" className="font-Outfit text-2xl">
             Anular compra #{target?.id}
           </h2>
@@ -338,7 +339,7 @@ export default function Shoppings() {
           {message && <p role="status" className="text-sm text-primary-dark">{message}</p>}
 
           {loading && validRange ? (
-            <p role="status">Cargando compras...</p>
+            <AdminListSkeleton label="Cargando compras..." rows={5} />
           ) : error ? (
             <div role="alert">
               <p className="text-cancel">{error}</p>
@@ -410,13 +411,13 @@ export default function Shoppings() {
             <div
               aria-hidden="true"
               onClick={() => setExpanded(null)}
-              className="fixed inset-0 z-40 bg-black/30"
+              className="fixed inset-0 z-40 animate-fade-in bg-black/30"
             />
             <section
               role="dialog"
               aria-modal="true"
               aria-labelledby="purchase-sheet-title"
-              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85svh] max-w-2xl flex-col gap-4 overflow-y-auto rounded-t-3xl bg-bg-light px-4 pb-6 pt-4 shadow-xl sm:px-6">
+              className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85svh] animate-sheet-up max-w-2xl flex-col gap-4 overflow-y-auto rounded-t-3xl bg-bg-light px-4 pb-6 pt-4 shadow-xl sm:px-6">
               <div aria-hidden="true" className="mx-auto h-1 w-20 shrink-0 rounded-full bg-plum" />
               <header className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -610,9 +611,7 @@ export default function Shoppings() {
             </p>
           )}
           {loading && validRange ? (
-            <p role="status" className="py-8">
-              Cargando compras...
-            </p>
+            <AdminListSkeleton label="Cargando compras..." rows={6} card={false} className="py-4" />
           ) : error ? (
             <div role="alert" className="py-6">
               <p className="text-cancel">{error}</p>
@@ -691,7 +690,7 @@ export default function Shoppings() {
                       {expanded === purchase.id && (
                         <div
                           id={`purchase-${purchase.id}`}
-                          className="px-4 pb-4">
+                          className="animate-expand px-4 pb-4">
                           <div className="overflow-x-auto">
                             <table className="w-full min-w-160 text-left text-sm">
                               <caption className="sr-only">

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useState } from "react";
+import { AdminListSkeleton } from "../../Components/common";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Pen, Star } from "../../assets/icons";
@@ -84,7 +85,7 @@ export default function Offers() {
         </p>
       </header>
 
-      {loading && <p role="status">Cargando ofertas...</p>}
+      {loading && <AdminListSkeleton label="Cargando ofertas..." rows={3} thumb />}
       {error && <p role="alert" className="text-cancel">{error}</p>}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-2xl bg-bg-light p-6 text-center text-black/70 shadow-sm">

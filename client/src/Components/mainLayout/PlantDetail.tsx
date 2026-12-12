@@ -12,7 +12,7 @@ import {
   Close,
 } from "../../assets/icons";
 import React from "react";
-import { DiscountBadge } from "../common";
+import { DiscountBadge, FadeInImage, PlantDetailSkeleton } from "../common";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import ProductSearch from "../common/ProductSearch";
@@ -205,9 +205,7 @@ export default function PlantDetail({ id }: { id?: number }) {
 
   return (
     <main className="pb-24 bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
-      {isLoading && (
-        <p className="mt-6 font-Manrope text-black">Cargando planta...</p>
-      )}
+      {isLoading && <PlantDetailSkeleton />}
       {error && <p className="mt-6 font-Manrope text-black">{error}</p>}
 
       <div className="fixed inset-x-0 top-0 z-0 h-12 bg-primary shadow-md lg:hidden" />
@@ -286,7 +284,7 @@ export default function PlantDetail({ id }: { id?: number }) {
         </section>
       )}
       {!isLoading && plant && isProductAvailable(plant) && (
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
+        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
           <section className="relative lg:sticky lg:top-16">
             {(detailImages?.length ?? 0) > 0 ? (
               <>
@@ -295,7 +293,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                   onScroll={handleScroll}
                   className="relative left-1/2 w-screen -translate-x-1/2 h-64 sm:h-80 flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-none shadow-[0_4px_4px_rgba(0,0,0,0.15)] lg:left-auto lg:w-full lg:translate-x-0 lg:h-full lg:rounded-md">
                   {detailImages?.map((imagen) => (
-                    <img
+                    <FadeInImage
                       key={imagen.id}
                       src={productImageUrl(imagen.url)}
                       alt={plant.nombre}

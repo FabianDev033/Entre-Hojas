@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { productImageUrl } from "../../utils/productImage";
-import { DiscountBadge, LabelBadge, OfferBadge } from "../common";
+import { DiscountBadge, FadeInImage, LabelBadge, OfferBadge, ProductGridSkeleton } from "../common";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
@@ -116,11 +116,7 @@ export default function ProductList({
         </h2>
       )}
 
-      {isLoading && (
-        <p className="mt-6 px-4 font-Manrope text-black" role="status">
-          Cargando plantas...
-        </p>
-      )}
+      {isLoading && <ProductGridSkeleton compact={compactMobileCards} />}
       {error && (
         <p className="mt-6 px-4 font-Manrope text-black" role="alert">
           {error}
@@ -135,7 +131,7 @@ export default function ProductList({
       )}
 
       {!isLoading && !error && (
-        <div className="mx-auto mt-5 grid w-full max-w-6xl grid-cols-2 items-stretch justify-center gap-3 px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
+        <div className="mx-auto mt-5 grid w-full max-w-6xl animate-fade-in grid-cols-2 items-stretch justify-center gap-3 px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
           {filteredPlants.map((plant) => (
             <article
               key={plant.id}
@@ -162,7 +158,7 @@ export default function ProductList({
                 <div
                   className={`flex w-full items-center justify-center ${compactMobileCards ? "aspect-[1.2] p-2" : "aspect-[1.05] p-4"} sm:aspect-[1.1] lg:aspect-[1.2] lg:p-4 xl:aspect-[1.1] xl:p-6`}>
                   {plant.image ? (
-                    <img
+                    <FadeInImage
                       src={productImageUrl(plant.image)}
                       alt={plant.name}
                       className={`h-full w-full object-contain ${isProductAvailable(plant) ? "" : "opacity-60 grayscale-50"}`}
