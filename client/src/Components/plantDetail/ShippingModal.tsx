@@ -16,8 +16,8 @@ function InfoRow({ icon, title, children }: { icon: ReactNode; title: string; ch
   );
 }
 
-/** Idea A: lista con íconos, todo a la vista en una tarjeta. */
-export function ShippingModalList({ onClose }: { onClose: () => void }) {
+/** Envío y forma de pago: lista con íconos, todo a la vista. */
+export default function ShippingModal({ onClose }: { onClose: () => void }) {
   return (
     <DetailSheet
       title="Envío y forma de pago"
@@ -56,55 +56,3 @@ export function ShippingModalList({ onClose }: { onClose: () => void }) {
     </DetailSheet>
   );
 }
-
-const steps = [
-  { title: "Hacés tu pedido", text: "Desde la tienda, sin pagar nada todavía." },
-  { title: "Te escribimos por WhatsApp", text: "Confirmamos la compra y acordamos día y horario." },
-  { title: "Te lo llevamos gratis", text: "El envío no tiene costo." },
-  { title: "Pagás al recibir", text: "En efectivo o por transferencia bancaria." },
-];
-
-/** Idea B: el recorrido de la compra en pasos + las dos ciudades en tarjetas. */
-export function ShippingModalSteps({ onClose }: { onClose: () => void }) {
-  return (
-    <DetailSheet title="¿Cómo es la entrega?" subtitle="Envío gratis · pagás al recibir" onClose={onClose} desktop="side">
-      <div className="flex flex-col gap-6">
-        <ol className="flex flex-col">
-          {steps.map((step, index) => (
-            <li key={step.title} className="relative flex gap-4 pb-5 last:pb-0">
-              {index < steps.length - 1 && (
-                <span className="absolute top-8 bottom-0 left-4 w-px bg-primary-dark/25" aria-hidden="true" />
-              )}
-              <span className="z-10 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-dark font-Outfit text-sm text-bg-light">
-                {index + 1}
-              </span>
-              <div className="flex flex-col gap-1 pt-1">
-                <span className="font-Outfit text-base text-black">{step.title}</span>
-                <span className="font-Manrope text-sm font-light text-black/70">{step.text}</span>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-col gap-2">
-          <span className="font-Manrope text-xs font-semibold tracking-wide text-black/50 uppercase">Dónde entregamos</span>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex flex-col gap-1 rounded-xl bg-bg-dark p-4">
-              <span className="font-Outfit text-base text-black">Villa Mercedes</span>
-              <span className="font-Manrope text-xs font-light text-black/70">
-                Lo antes posible, según disponibilidad.
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 rounded-xl bg-bg-dark p-4">
-              <span className="font-Outfit text-base text-black">San Luis capital</span>
-              <span className="font-Manrope text-xs font-light text-black/70">
-                Fines de semana, con horario avisado antes.
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </DetailSheet>
-  );
-}
-
-export default ShippingModalList;

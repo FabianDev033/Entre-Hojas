@@ -13,7 +13,7 @@ import {
 } from "../../assets/icons";
 import React from "react";
 import { DiscountBadge, FadeInImage, PlantDetailSkeleton } from "../common";
-import { QuantityModalGrid, QuantityModalStepper, ShippingModalList, ShippingModalSteps } from "../plantDetail";
+import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import ProductSearch from "../common/ProductSearch";
 import { productImageUrl } from "../../utils/productImage";
@@ -62,10 +62,6 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [searchParams] = useSearchParams();
   const requestedQuantity = Number(searchParams.get("cantidad"));
   const selectedPlant = id ?? idParam;
-  // TEMP diseño: ?diseno=b
-  const designB = searchParams.get("diseno") === "b";
-  const QuantityModalX = designB ? QuantityModalStepper : QuantityModalGrid;
-  const ShippingModalX = designB ? ShippingModalSteps : ShippingModalList;
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -463,7 +459,7 @@ export default function PlantDetail({ id }: { id?: number }) {
         </div>
       )}
       {showQuantityModal && plant && isProductAvailable(plant) && (
-        <QuantityModalX
+        <QuantityModal
           onClose={() => {
             setShowQuantityModal(false);
           }}
@@ -475,7 +471,7 @@ export default function PlantDetail({ id }: { id?: number }) {
         />
       )}
       {showShippingModal && (
-        <ShippingModalX
+        <ShippingModal
           onClose={() => {
             setShowShippingModal(false);
           }}

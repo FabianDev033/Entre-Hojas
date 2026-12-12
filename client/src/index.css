@@ -210,7 +210,6 @@ body {
   --animate-expand: expand 200ms ease-out backwards;
   --animate-sheet-up: sheet-up 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-pop-in: pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  --animate-slide-in-right: slide-in-right 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 
   @keyframes fade-in {
     from {
@@ -229,13 +228,6 @@ body {
     from {
       opacity: 0.4;
       transform: translateY(32px);
-    }
-  }
-
-  @keyframes slide-in-right {
-    from {
-      opacity: 0.4;
-      transform: translateX(32px);
     }
   }
 

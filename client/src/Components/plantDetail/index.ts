@@ -1,2 +1,2 @@
-export { default as QuantityModal, QuantityModalGrid, QuantityModalStepper } from "./QuantityModal";
-export { default as ShippingModal, ShippingModalList, ShippingModalSteps } from "./ShippingModal";
+export { default as QuantityModal } from "./QuantityModal";
+export { default as ShippingModal } from "./ShippingModal";
