@@ -124,6 +124,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
   const [form, setForm] = useState(() => formValues(initialPlant ?? null));
   const [removedIds, setRemovedIds] = useState<number[]>([]);
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
+  const [pendingThumbnail, setPendingThumbnail] = useState<PendingImage | null>(null);
   const previews = useRef(new Set<string>());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +135,13 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
   const visibleImages = (plant?.imagenes ?? []).filter(
     (image) => !removedIds.includes(image.id),
   );
-  const thumbnail =
-    visibleImages.find((image) => image.tipo === "icon") ?? visibleImages[0];
-  const imageCount = visibleImages.length + pendingImages.length;
+  // La miniatura (tipo "icon") es la de la tarjeta de la tienda; el resto es la galería de la ficha.
+  const currentThumbnail = visibleImages.find((image) => image.tipo === "icon");
+  const galleryImages = visibleImages.filter((image) => image !== currentThumbnail);
+  const thumbnailPreview =
+    pendingThumbnail?.preview ??
+    productImageUrl((currentThumbnail ?? galleryImages[0])?.url);
+  const imageCount = galleryImages.length + pendingImages.length;
   const plural = (count: number, one: string, many: string) =>
     `${count} ${count === 1 ? one : many}`;
   const selectedLabel = productLabels.find(
@@ -201,6 +206,37 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
     setSaved(false);
   };
 
+  const chooseThumbnail = (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (!file) return;
+    setError(null);
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size === 0 ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      setError("Usá una imagen JPG, PNG o WebP de hasta 5 MB.");
+      return;
+    }
+    if (pendingThumbnail) {
+      URL.revokeObjectURL(pendingThumbnail.preview);
+      previews.current.delete(pendingThumbnail.preview);
+    }
+    const preview = URL.createObjectURL(file);
+    previews.current.add(preview);
+    setPendingThumbnail({ file, preview });
+    setSaved(false);
+  };
+
+  const discardPendingThumbnail = () => {
+    if (!pendingThumbnail) return;
+    URL.revokeObjectURL(pendingThumbnail.preview);
+    previews.current.delete(pendingThumbnail.preview);
+    setPendingThumbnail(null);
+    setSaved(false);
+  };
+
   const removePending = (preview: string) => {
     URL.revokeObjectURL(preview);
     previews.current.delete(preview);
@@ -250,6 +286,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
     try {
       const files = await Promise.all(pendingImages.map(({ file }) => compressImage(file)));
       files.forEach((file) => body.append("imagenes", file));
+      if (pendingThumbnail) body.append("miniatura", await compressImage(pendingThumbnail.file));
       const { data } = isCreating
         ? await axios.post<Plant>(`${API_BASE_URL}/api/productos`, body, {
             withCredentials: true,
@@ -269,6 +306,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
       previews.current.forEach((url) => URL.revokeObjectURL(url));
       previews.current.clear();
       setPendingImages([]);
+      setPendingThumbnail(null);
       setSaved(true);
     } catch (saveError) {
       setError(
@@ -374,8 +412,8 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
       {showTopCard && (
         <div className="mb-4 flex items-center gap-4 rounded-2xl bg-bg-light p-4 shadow-sm">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-bg-order">
-            {thumbnail ? (
-              <img src={productImageUrl(thumbnail.url)} alt="" className="h-full w-full object-contain" />
+            {thumbnailPreview ? (
+              <img src={thumbnailPreview} alt="" className="h-full w-full object-contain" />
             ) : (
               <span className="text-xs text-black/50">Sin foto</span>
             )}
@@ -633,8 +671,61 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
             JPG, PNG o WebP, hasta 5 MB por imagen. Los cambios se aplican al
             guardar.
           </p>
+          <div className="flex items-center gap-4 rounded-sm bg-bg-light p-4 shadow-sm">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-bg-order">
+              {pendingThumbnail || currentThumbnail ? (
+                <img
+                  src={pendingThumbnail?.preview ?? productImageUrl(currentThumbnail?.url)}
+                  alt={`Miniatura de ${plant?.nombre ?? form.nombre}`}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <span className="px-2 text-center text-xs text-black/50">Sin miniatura</span>
+              )}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <p className="font-Outfit text-lg">Miniatura</p>
+              <p className="text-xs text-black/70">
+                {pendingThumbnail
+                  ? "Nueva miniatura: se aplica al guardar."
+                  : currentThumbnail
+                    ? "Es la imagen de la tarjeta en la tienda. No aparece en la galería de la ficha."
+                    : "Sin miniatura, la tarjeta usa la primera foto de la galería."}
+              </p>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label className="cursor-pointer text-alt-dark underline">
+                  {pendingThumbnail || currentThumbnail ? "Cambiar" : "Subir miniatura"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={chooseThumbnail}
+                    aria-label="Elegir miniatura"
+                    className="sr-only"
+                  />
+                </label>
+                {pendingThumbnail ? (
+                  <button type="button" onClick={discardPendingThumbnail} className="cursor-pointer text-cancel underline">
+                    Descartar
+                  </button>
+                ) : (
+                  currentThumbnail && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRemovedIds((current) => [...current, currentThumbnail.id]);
+                        setSaved(false);
+                      }}
+                      className="cursor-pointer text-cancel underline">
+                      Quitar
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+          <p className="font-Outfit text-lg">Galería de la ficha</p>
           <div className="grid grid-cols-2 gap-4">
-            {visibleImages.map((image) => (
+            {galleryImages.map((image) => (
               <figure
                 key={image.id}
                 className="relative min-w-0 rounded-sm bg-bg-light shadow-sm">
@@ -643,9 +734,6 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                   alt={`${plant?.nombre ?? form.nombre} — imagen ${image.id}`}
                   className="aspect-square w-full rounded-t-sm object-contain"
                 />
-                <figcaption className="px-2 py-1 text-xs text-black/60">
-                  {image.tipo === "icon" ? "Catálogo" : "Detalle"}
-                </figcaption>
                 <button
                   type="button"
                   aria-label={`Quitar imagen ${image.id}`}

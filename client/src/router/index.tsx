@@ -20,6 +20,7 @@ import { ProductsProvider } from "../contexts/ProductsContext";
 import EditProduct from "../pages/admin/EditProduct";
 import PurchaseEditor from "../pages/admin/PurchaseEditor";
 import Offers from "../pages/admin/Offers";
+import Families from "../pages/admin/Families";
 
 export const router = createBrowserRouter([
   {
@@ -87,6 +88,10 @@ export const router = createBrowserRouter([
       {
         path: "ofertas",
         element: <Offers />,
+      },
+      {
+        path: "familias",
+        element: <Families />,
       },
       {
         path: "agregarProducto",

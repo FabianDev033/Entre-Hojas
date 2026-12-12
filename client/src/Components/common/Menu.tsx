@@ -9,6 +9,7 @@ import {
   LogOut,
   Plant,
   Tag,
+  LeafCategory,
 } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -65,6 +66,14 @@ export default function Menu() {
       path: "/admin/ofertas",
       navigate: () => {
         navigate("ofertas");
+      },
+    },
+    {
+      name: "Familias",
+      icon: <LeafCategory className="w-7 aspect-square" />,
+      path: "/admin/familias",
+      navigate: () => {
+        navigate("familias");
       },
     },
     {
