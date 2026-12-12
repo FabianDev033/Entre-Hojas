@@ -2,7 +2,7 @@ import axios from "axios";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { productImageUrl } from "../../utils/productImage";
-import { Arrow2, Checked, Trash } from "../../assets/icons";
+import { Arrow2, Cart as CartIcon, Checked, Plant, Trash } from "../../assets/icons";
 import { DiscountBadge } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import type { CartStorageItem } from "../../utils/cart";
@@ -235,9 +235,11 @@ export default function Cart() {
     removeItem(plantId);
   };
 
+  const isEmpty = !isLoading && !error && cartProducts.length === 0;
+
   return (
     <main className="min-h-svh bg-bg-light pb-40 lg:bg-transparent font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
-      <section>
+      <section className={isEmpty ? "lg:col-span-2" : undefined}>
         <h1 className="mb-4 hidden font-Outfit text-3xl text-primary-darkest lg:block">
           Carrito
         </h1>
@@ -257,17 +259,7 @@ export default function Cart() {
         {error && <p className="px-2 py-8 text-cancel">{error}</p>}
 
         {!isLoading && !error && cartProducts.length === 0 && (
-          <div className="flex flex-col items-center gap-4 px-4 py-16 text-center">
-            <p className="font-Outfit text-black text-2xl">
-              Tu carrito esta vacio
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="rounded-sm bg-primary-dark px-6 py-2 font-Manrope font-normal text-lg text-bg-light shadow-md cursor-pointer">
-              Ver plantas
-            </button>
-          </div>
+          <EmptyCart onBrowse={() => navigate("/")} onCategories={() => navigate("/categories")} />
         )}
 
         {groupedProducts.map(({ family, products }) => {
@@ -443,6 +435,7 @@ export default function Cart() {
         })}
       </section>
 
+      {!isEmpty && (
       <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)] md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[calc(100%-3rem)] md:max-w-3xl md:-translate-x-1/2 md:border lg:sticky lg:top-8 lg:left-auto lg:bottom-auto lg:w-auto lg:max-w-none lg:translate-x-0 lg:rounded-2xl lg:p-6 lg:shadow-sm">
         <h2 className="mb-4 hidden font-Outfit text-xl text-primary-darkest lg:block">
           Resumen
@@ -484,6 +477,48 @@ export default function Cart() {
           </button>
         </div>
       </aside>
+      )}
     </main>
+  );
+}
+
+/** Estado vacío: una maceta con el carrito al costado y dos caminos para volver a la tienda. */
+function EmptyCart({
+  onBrowse,
+  onCategories,
+}: {
+  onBrowse: () => void;
+  onCategories: () => void;
+}) {
+  return (
+    <div className="mx-auto mt-8 flex max-w-md animate-fade-in flex-col items-center gap-4 px-6 py-12 text-center lg:mt-4 lg:max-w-lg lg:rounded-2xl lg:bg-bg-light lg:px-12 lg:py-16 lg:shadow-sm">
+      <div className="relative mb-2 flex size-32 items-center justify-center rounded-full bg-primary/40">
+        <Plant aria-hidden="true" className="size-16 text-primary-darkest" />
+        <span className="absolute -right-1 bottom-1 flex size-12 items-center justify-center rounded-full bg-bg-light text-primary-darkest shadow-md">
+          <CartIcon aria-hidden="true" className="size-6" />
+        </span>
+      </div>
+      <h2 className="font-Outfit text-2xl text-primary-darkest">
+        Tu carrito está vacío
+      </h2>
+      <p className="max-w-xs font-Manrope text-sm text-black/70">
+        Todavía no sumaste ninguna planta. Date una vuelta por el vivero y
+        elegí la que va con tu casa.
+      </p>
+      <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+        <button
+          type="button"
+          onClick={onBrowse}
+          className="h-12 cursor-pointer rounded-md bg-primary-dark px-8 font-Outfit text-lg text-bg-light shadow-md transition hover:bg-primary-darkest">
+          Ver plantas
+        </button>
+        <button
+          type="button"
+          onClick={onCategories}
+          className="h-12 cursor-pointer rounded-md border border-primary-dark px-8 font-Outfit text-lg text-primary-darkest transition hover:bg-primary/20">
+          Ver categorías
+        </button>
+      </div>
+    </div>
   );
 }
