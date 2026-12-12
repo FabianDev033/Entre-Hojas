@@ -79,7 +79,7 @@ export default function Home() {
               {featured ? "¡Oferta" : "Plantas"}
               <span className="block">{featured ? "Para tu hogar!" : "para tu hogar"}</span>
             </h1>
-            <p className="font-Outfit text-lg font-medium text-primary-darkest sm:text-2xl lg:text-xl">
+            <p className="max-w-1/2 font-Outfit text-lg font-medium text-primary-darkest sm:text-2xl lg:max-w-none lg:text-xl">
               {featured
                 ? `${[featured.familia, featured.nombre].filter(Boolean).join(" ")} x${featured.oferta.cantidad}`
                 : "Cultivadas localmente en San Luis"}
@@ -112,7 +112,7 @@ export default function Home() {
           <img
             src={featured?.imagen ? productImageUrl(featured.imagen) : PotusPromo10Off}
             alt={featured ? `${featured.nombre} incluido en la oferta` : "Potus en maceta"}
-            className="absolute bottom-0 -right-2 z-20 h-11/12 w-3/5 object-contain object-bottom sm:right-6 sm:w-1/2 lg:static lg:h-72 lg:w-auto lg:pr-8 xl:h-80 xl:pr-16"
+            className="absolute bottom-0 -right-2 z-20 h-11/12 w-1/2 object-contain object-bottom sm:right-6 sm:w-1/2 lg:static lg:h-72 lg:w-auto lg:pr-8 xl:h-80 xl:pr-16"
           />
         </section>
 

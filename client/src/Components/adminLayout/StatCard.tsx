@@ -39,11 +39,10 @@ export default function StatCard({
   const [performance, setPerformance] = useState<"comparison" | "complete">(
     "comparison",
   );
-  const handleswitch = () => {
-    setPerformance((current) =>
-      current === "comparison" ? "complete" : "comparison",
-    );
-  };
+  const performanceViews = [
+    { id: "comparison", label: "Este mes" },
+    { id: "complete", label: "Historial" },
+  ] as const;
   return (
     <div
       className={`w-full h-full bg-bg-light rounded-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.2)] flex flex-col justify-between px-3 py-2 text-black ${metric === "sumOrders" ? "col-start-3 row-start-2" : metric === "stock" ? "col-start-3 row-start-3" : metric === "revenue" ? "col-start-3 row-start-4" : metric === "performance" ? "col-span-2 row-span-3 col-start-1 row-start-2" : null}`}>
@@ -198,7 +197,7 @@ export default function StatCard({
       {metric === "performance" && (
         <>
           <div className="relative h-full text-black flex flex-col gap-3 font-Manrope font-normal">
-            <span className="text-xl font-Outfit font-light">desempeño</span>
+            <span className="text-xl font-Outfit font-light">Desempeño</span>
             <span className="text-3xl font-medium">
               {currencyFormatter.format(
                 performanceStats?.items[performanceStats.items.length - 1]
@@ -206,17 +205,19 @@ export default function StatCard({
               )}
             </span>
             <div
-              className="absolute right-2 top-2 cursor-pointer z-10"
-              onClick={() => handleswitch()}>
-              <div className="relative rounded-xl w-10 h-5 bg-alt-dark px-2 flex items-center">
-                <div
-                  className={`h-3 w-3 bg-bg-light rounded-full absolute left-1 transition-transform duration-300 ease-in-out ${
-                    performance === "comparison"
-                      ? "translate-x-0"
-                      : "translate-x-5"
-                  }`}
-                />
-              </div>
+              role="group"
+              aria-label="Vista del gráfico"
+              className="absolute right-2 top-2 z-10 flex rounded-full bg-bg-dark p-1 text-sm">
+              {performanceViews.map((view) => (
+                <button
+                  key={view.id}
+                  type="button"
+                  aria-pressed={performance === view.id}
+                  onClick={() => setPerformance(view.id)}
+                  className={`cursor-pointer rounded-full px-3 py-1 transition-colors ${performance === view.id ? "bg-bg-light text-alt-dark shadow-sm" : "text-black/70 hover:text-black"}`}>
+                  {view.label}
+                </button>
+              ))}
             </div>
             {performance === "comparison" ? (
               <>

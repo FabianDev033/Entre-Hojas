@@ -184,7 +184,7 @@ export default function Orders() {
   };
 
   return (
-    <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden">
+    <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden pt-4">
       <DragDropProvider
         onBeforeDragStart={(event) => {
           if (isSavingRef.current) event.preventDefault();
@@ -252,9 +252,12 @@ export default function Orders() {
 
         <section className="grid grid-cols-4 grid-rows-2 gap-3 w-full max-h-svh h-svh font-Outfit text-lg text-black">
           <div className="row-span-2 flex flex-col items-center max-h-[85vh] min-h-[85vh]">
-            <span className="text-3xl">En proceso</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              En proceso
+              <span className="font-Manrope text-base text-black/50">{ordersDnd.pending.length}</span>
+            </h2>
 
-            <Column id="pending">
+            <Column id="pending" empty={ordersDnd.pending.length === 0}>
               {ordersDnd.pending.map((order) => (
                 <Item
                   key={order.id}
@@ -269,9 +272,12 @@ export default function Orders() {
           </div>
 
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2">
-            <span className="text-3xl">Listo para envio</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Listo para envío
+              <span className="font-Manrope text-base text-black/50">{ordersDnd.ready.length}</span>
+            </h2>
 
-            <Column id="ready">
+            <Column id="ready" empty={ordersDnd.ready.length === 0}>
               {ordersDnd.ready.map((order) => (
                 <Item
                   key={order.id}
@@ -286,9 +292,12 @@ export default function Orders() {
           </div>
 
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2 before:absolute before:h-[95%] before:border-l before:border-black before:-right-2">
-            <span className="text-3xl">Enviado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Enviado
+              <span className="font-Manrope text-base text-black/50">{ordersDnd.shipped.length}</span>
+            </h2>
 
-            <Column id="shipped">
+            <Column id="shipped" empty={ordersDnd.shipped.length === 0}>
               {ordersDnd.shipped.map((order) => (
                 <Item
                   key={order.id}
@@ -303,9 +312,12 @@ export default function Orders() {
           </div>
 
           <div className="max-h-[40vh] min-h-[40vh] flex flex-col items-center relative after:content-[''] after:absolute after:w-11/12 after:border-t after:border-black after:-bottom-2">
-            <span className="text-3xl">Confirmado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Confirmado
+              <span className="font-Manrope text-base text-black/50">{ordersDnd.confirmed.length}</span>
+            </h2>
 
-            <Column id="confirmed">
+            <Column id="confirmed" empty={ordersDnd.confirmed.length === 0}>
               {ordersDnd.confirmed.map((order) => (
                 <Item
                   key={order.id}
@@ -320,9 +332,12 @@ export default function Orders() {
           </div>
 
           <div className="col-start-4 row-start-2 flex flex-col items-center max-h-[40vh] min-h-[40vh]">
-            <span className="text-3xl">Cancelado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Cancelado
+              <span className="font-Manrope text-base text-black/50">{ordersDnd.canceled.length}</span>
+            </h2>
 
-            <Column id="canceled">
+            <Column id="canceled" empty={ordersDnd.canceled.length === 0}>
               {ordersDnd.canceled.map((order) => (
                 <Item
                   key={order.id}
