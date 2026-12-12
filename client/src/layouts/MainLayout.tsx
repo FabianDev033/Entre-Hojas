@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Footer, Header, LeafGradientBackground } from "../Components/common";
 import { ScrollToTop } from "../Components/mainLayout";
 import { isStandalone } from "../utils/displayMode";
-import { leafBackgroundFor } from "../utils/leafBackground";
+import { leafBackgroundFor, leafBackgroundIsShort } from "../utils/leafBackground";
 export default function MainLayout() {
   const location = useLocation();
   const isCartPage = location.pathname === "/cart";
@@ -20,6 +20,7 @@ export default function MainLayout() {
           <LeafGradientBackground
             underHeader={false}
             desktopOnly={leafBackground === "desktop"}
+            short={leafBackgroundIsShort(location.pathname)}
           />
         )}
         <Header />

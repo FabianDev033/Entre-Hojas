@@ -95,48 +95,49 @@ export default function Menu() {
     },
   ];
   return (
-    <aside className="w-60 h-svh overflow-x-hidden overflow-y-auto overscroll-y-contain bg-bg-dark flex flex-col items-center gap-15">
-      <section className="w-11/12 flex flex-col gap-5 mt-3">
+    <aside className="w-60 h-svh overflow-x-hidden overflow-y-auto overscroll-y-contain bg-bg-dark flex flex-col items-center gap-8">
+      <section className="w-11/12 flex flex-col gap-3 mt-3">
         <img
           src={Logo}
           alt=""
-          className="w-20 aspect-square cursor-pointer"
+          className="w-16 aspect-square cursor-pointer"
           onClick={() => navigateStore()}
         />
         <span className="font-Outfit font-medium text-3xl text-black text-shadow-2xs">
           Entre Hojas
         </span>
       </section>
-      <section className="w-full px-1 flex flex-col items-center gap-8 text-black font-Outfit font-normal text-lg">
+      <nav className="w-full px-1 flex flex-col items-center gap-2 text-black font-Outfit font-normal text-lg">
         {menu.map((item, index) => (
           <div
             key={index}
-            className={`flex gap-3 items-center cursor-pointer w-full px-3 py-2 transition-all ease-in-out duration-300 ${pathname === item.path || (item.path !== "/admin" && pathname.startsWith(`${item.path}/`)) ? "bg-bg-light rounded-md shadow-md text-alt" : null}`}
+            className={`flex gap-3 items-center cursor-pointer w-full px-3 py-2 rounded-md transition-all ease-in-out duration-300 ${pathname === item.path || (item.path !== "/admin" && pathname.startsWith(`${item.path}/`)) ? "bg-bg-light shadow-md text-alt" : "hover:bg-bg-light/60"}`}
             onClick={item.navigate}>
             {item.icon}
             <span className="text-black">{item.name}</span>
           </div>
         ))}
-      </section>
-      <ThemeToggle
-        label
-        className="w-full mt-auto pl-4 font-Outfit font-normal text-lg text-black"
-      />
-      {!installed && (
+      </nav>
+      {/* Salidas del panel, siempre al pie: en notebooks bajas no tienen que quedar cortadas. */}
+      <section className="w-full mt-auto mb-4 flex flex-col gap-4 pl-4 font-Outfit font-normal text-lg text-black">
+        <ThemeToggle label className="w-full" />
+        {!installed && (
+          <button
+            type="button"
+            className="w-full flex gap-3 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+            onClick={navigateStore}>
+            <Plant aria-hidden="true" className="w-6 aspect-square" />
+            Ver tienda
+          </button>
+        )}
         <button
           type="button"
-          className="w-full font-Outfit font-normal text-lg text-black flex gap-3 pl-4 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
-          onClick={navigateStore}>
-          <Plant aria-hidden="true" className="w-6 aspect-square" />
-          Ver tienda
+          className="w-full flex gap-3 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200"
+          onClick={() => logout()}>
+          <LogOut aria-hidden="true" className="w-6 aspect-square" />
+          Cerrar sesión
         </button>
-      )}
-      <div
-        className={`w-full font-Outfit font-normal text-lg text-black flex gap-3 pl-4 mb-2 cursor-pointer hover:text-alt-dark transition-all ease-in-out duration-200`}
-        onClick={() => logout()}>
-        <LogOut className="w-6 aspect-square " />
-        Log out
-      </div>
+      </section>
     </aside>
   );
 }

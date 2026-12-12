@@ -326,11 +326,11 @@ export default function PlantDetail({ id }: { id?: number }) {
                 onClick={() => handleNavigate(plant.familia)}>
                 Ver mas plantas {plant.familia}
               </span>
-              <h1 className="font-Outfit font-normal text-xl text-black text-shadow-xs lg:text-3xl">
+              <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
                 {plant.familia} {plant.nombre}
               </h1>
               <div className="flex flex-wrap gap-4 items-center pt-2">
-                <span className="font-Manrope font-light text-4xl text-black text-shadow-xs">
+                <span className="font-Manrope font-light text-4xl text-black">
                   ${" "}
                   {calcPrice(plant.precio, plant.discount).toLocaleString(
                     "es-AR",
@@ -379,7 +379,7 @@ export default function PlantDetail({ id }: { id?: number }) {
               </div>
             </section>
             <section className="flex flex-col gap-3">
-              <span className="font-Manrope font-semibold  text-sm text-black text-shadow-xs">
+              <span className="font-Manrope font-semibold  text-sm text-black">
                 Stock Disponible
               </span>
               <div
@@ -437,10 +437,10 @@ export default function PlantDetail({ id }: { id?: number }) {
                     <div className="bg-bg-darker/40 flex justify-center items-center w-7 h-7 rounded-2xl">
                       <Check className="" />
                     </div>
-                    <span className="text-shadow-[0_4px_4px_rgba(0,0,0,0.10)] ml-2">
+                    <span className="ml-2">
                       {detail.label}:
                     </span>
-                    <span className="font-bold text-shadow-[0_4px_4px_rgba(0,0,0,0.10)]">
+                    <span className="font-bold">
                       {detail.value}
                     </span>
                   </div>
