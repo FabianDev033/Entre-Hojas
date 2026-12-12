@@ -13,8 +13,8 @@ const slices = [
   { key: "canceladas", label: "Canceladas", color: "var(--cancel)", dot: "bg-cancel" },
 ] as const;
 
-const RADIUS = 40;
-const STROKE = 12;
+const RADIUS = 44;
+const STROKE = 9;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 // Espacio entre cortes, en largo de arco.
 const GAP = 3;
@@ -51,10 +51,10 @@ export default function OrdersDonut({
   const share = (value: number) =>
     total === 0 ? "0%" : `${percentage.format((value / total) * 100)}%`;
 
-  const ringSize = size === "lg" ? "size-24 min-[400px]:size-32" : "size-28";
+  const ringSize = size === "lg" ? "size-28 min-[400px]:size-32" : "size-28";
 
   return (
-    <div className="flex items-center gap-3 min-[400px]:gap-4">
+    <div className="flex items-center gap-2 min-[400px]:gap-4">
       <div className={`relative shrink-0 ${ringSize}`}>
         <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
           <circle
@@ -87,8 +87,10 @@ export default function OrdersDonut({
             </span>
           ) : (
             <>
-              <span className="font-Manrope text-3xl font-medium leading-none">{total}</span>
-              <span className="mt-1 font-Manrope text-xs text-black/70">
+              <span className="font-Manrope text-2xl font-semibold leading-none tabular-nums">
+                {total}
+              </span>
+              <span className="mt-1 font-Manrope text-xs leading-none text-black/60">
                 {total === 1 ? "orden" : "órdenes"}
               </span>
             </>
@@ -103,7 +105,7 @@ export default function OrdersDonut({
             <span aria-hidden="true" className={`size-3 shrink-0 rounded-full ${slice.dot}`} />
             <span className="truncate">{slice.label}</span>
             <span className="ml-auto font-medium tabular-nums">{counts[slice.key]}</span>
-            <span className="w-10 text-right tabular-nums text-black/60">
+            <span className="w-9 text-right tabular-nums text-black/60">
               {share(counts[slice.key])}
             </span>
           </li>
