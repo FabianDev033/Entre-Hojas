@@ -13,6 +13,7 @@ export interface PlantView {
   familia: string | null;
   stock: number;
   habilitado: boolean;
+  visible: boolean;
   actualizado: Date | null;
   precio: number;
   discount: number;
@@ -50,6 +51,7 @@ export interface PlantCardView {
 export interface InventoryRowView {
   id: number;
   habilitado: boolean;
+  visible: boolean;
   nombre: string;
   categoria: string | null;
   stock: number;
@@ -63,6 +65,7 @@ export const allFamilies = "AllPlants";
 
 /** Puerto de lectura: el adaptador arma las vistas directamente desde SQL. */
 export interface CatalogReadModel {
+  /** Solo plantas visibles. */
   cards(family: string | null): Promise<PlantCardView[]>;
   findById(id: number): Promise<PlantView | null>;
   /** Unidades vendidas de una planta, según qué estados cuentan como venta. */
@@ -80,6 +83,13 @@ export class CatalogQueries {
   async getById(id: number): Promise<PlantView> {
     const plant = await this.readModel.findById(id);
     if (!plant) throw catalogErrors.plantNotFound();
+    return plant;
+  }
+
+  /** Ficha de la tienda: una planta oculta no existe para el público. */
+  async getPublicById(id: number): Promise<PlantView> {
+    const plant = await this.getById(id);
+    if (!plant.visible) throw catalogErrors.plantNotFound();
     return plant;
   }
 

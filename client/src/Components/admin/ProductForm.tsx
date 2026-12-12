@@ -59,6 +59,7 @@ export type Plant = {
   discount: number;
   stock: number;
   habilitado: boolean;
+  visible: boolean;
   ventas: number;
   etiqueta: string | null;
   etiquetas: string[];
@@ -97,6 +98,7 @@ function formValues(plant: Plant | null) {
     precio: plant ? String(plant.precio) : "",
     stock: String(plant?.stock ?? 0),
     habilitado: plant?.habilitado ?? true,
+    visible: plant?.visible ?? true,
     discount: String(plant?.discount ?? 0),
     etiqueta: plant?.etiqueta ?? "",
     etiquetas: plant?.etiquetas ?? (plant?.etiqueta ? [plant.etiqueta] : []),
@@ -311,6 +313,34 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
       Al deshabilitarlo, seguirá visible con la cinta Sin stock, pero no se podrá abrir ni comprar. Las unidades se conservan. El cambio se aplica al guardar.
     </p>
   );
+  const visibilitySetting = (
+    <div className="rounded-sm bg-bg-light p-3">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p id="visibility-label" className="text-sm font-medium">Visible en la tienda</p>
+          <p className={`mt-1 text-xs ${form.visible ? "text-primary-dark" : "text-cancel"}`} aria-live="polite">
+            {form.visible ? "Visible" : "Oculto · No aparece en la tienda"}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={form.visible}
+          aria-labelledby="visibility-label"
+          aria-describedby="visibility-help"
+          onClick={() => {
+            setForm((current) => ({ ...current, visible: !current.visible }));
+            setSaved(false);
+          }}
+          className={`flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors lg:h-7 lg:w-12 ${form.visible ? "bg-primary-dark" : "bg-plum"}`}>
+          <span className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none lg:h-5 lg:w-5 ${form.visible ? "translate-x-6 lg:translate-x-5" : "translate-x-0"}`} />
+        </button>
+      </div>
+      <p id="visibility-help" className="mt-3 text-xs text-black/70">
+        Oculto no sale en categorías, búsqueda ni ficha, y no se puede comprar. Sirve para plantas que todavía no querés mostrar. El cambio se aplica al guardar.
+      </p>
+    </div>
+  );
   const showTopCard = !isDesktop && plant !== null;
 
   return (
@@ -515,6 +545,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 <div className="mt-3">{availabilityHelp}</div>
               </div>
             )}
+            {visibilitySetting}
             {form.habilitado && Number(isCreating ? form.stock : plant.stock) === 0 && (
               <p className="text-xs text-cancel">Sin unidades disponibles: se mostrará sin stock aunque esté habilitado.</p>
             )}

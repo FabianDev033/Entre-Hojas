@@ -35,6 +35,8 @@ export interface PlantDetails {
   /** undefined = no informado (editores viejos): se conserva lo guardado. */
   petFriendly?: boolean | null;
   habilitado?: boolean;
+  /** undefined = no informado: se conserva lo guardado. */
+  visible?: boolean;
 }
 
 export const catalogErrors = {

@@ -42,6 +42,8 @@ export const plantas = mysqlTable("plantas", {
   familia: varchar("familia", { length: 100 }),
   stock: int("stock").notNull(),
   habilitado: boolean("habilitado").notNull().default(true),
+  // Oculta = no aparece en la tienda. Distinto de habilitado (deshabilitada se ve "sin stock").
+  visible: boolean("visible").notNull().default(true),
   actualizado: datetime("actualizado"),
   precio: decimal("precio", { precision: 10, scale: 2 }).notNull(),
   discount: int("discount").notNull().default(0),

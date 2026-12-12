@@ -33,7 +33,7 @@ export class MySqlCatalog implements CatalogReadModel {
         etiquetas: plantas.etiquetas,
       })
       .from(plantas)
-      .where(family === null ? undefined : eq(plantas.familia, family))
+      .where(and(eq(plantas.visible, true), family === null ? undefined : eq(plantas.familia, family)))
       .orderBy(asc(plantas.nombre));
     return rows.map(({ etiqueta, etiquetas, ...row }) => ({
       ...row,
@@ -71,6 +71,7 @@ export class MySqlCatalog implements CatalogReadModel {
         categoria: plantas.familia,
         stock: plantas.stock,
         habilitado: plantas.habilitado,
+        visible: plantas.visible,
         precio: plantas.precio,
         discount: plantas.discount,
         ventas: soldUnits,

@@ -16,7 +16,7 @@ import { PurchaseQueries } from "../modules/purchases/application/purchase-queri
 import { EditPurchase, RegisterPurchase, VoidPurchase } from "../modules/purchases/application/purchase-commands.js";
 import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js";
 import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
-import { AddStock, CreatePlant, EditPlant } from "../modules/catalog/application/plant-commands.js";
+import { AddStock, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
 import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
@@ -97,6 +97,7 @@ export const container = {
   createPlant: new CreatePlant(catalogUnitOfWork, imageStorage, catalogQueries),
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
   addStock: new AddStock(catalogUnitOfWork, catalogQueries),
+  setPlantVisibility: new SetPlantVisibility(catalogUnitOfWork),
   getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),
   monthlyStatistics: new MonthlyStatisticsScheduler(captureCompletedMonths),
 };

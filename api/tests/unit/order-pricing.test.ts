@@ -10,6 +10,7 @@ const plant = (id: number, overrides: Partial<PlantForSale> = {}): PlantForSale 
   discountPercent: 0,
   stock: 10,
   enabled: true,
+  visible: true,
   ...overrides,
 });
 const catalog = (...plants: PlantForSale[]) => new Map(plants.map((p) => [p.id, p]));
@@ -48,11 +49,16 @@ test("the unit price applies the plant's discount and the total sums every line"
   assert.equal(order.total.toNumber(), 23300);
 });
 
-test("missing, disabled or understocked plants reject the whole order", () => {
+test("missing, hidden, disabled or understocked plants reject the whole order", () => {
   assert.throws(() => priceOrder([{ plantId: 9, quantity: 1 }], catalog(plant(1))), errorCode("PLANT_NOT_FOUND"));
   assert.throws(
     () => priceOrder([{ plantId: 1, quantity: 1 }], catalog(plant(1, { enabled: false }))),
     errorCode("PLANT_DISABLED"),
+  );
+  assert.throws(
+    () => priceOrder([{ plantId: 1, quantity: 1 }], catalog(plant(1, { visible: false }))),
+    errorCode("PLANT_HIDDEN"),
+    "a hidden plant left in an old cart cannot be bought",
   );
   assert.throws(
     () => priceOrder([{ plantId: 1, quantity: 2 }, { plantId: 1, quantity: 2 }], catalog(plant(1, { stock: 3 }))),

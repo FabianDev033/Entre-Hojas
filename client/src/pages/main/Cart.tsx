@@ -86,6 +86,16 @@ export default function Cart() {
 
       if (controller.signal.aborted) return;
 
+      // Una planta que ya no existe o se ocultó responde 404: se saca del carrito.
+      const gone = cart.filter((_, index) => {
+        const response = responses[index];
+        return response.status === "rejected" && axios.isAxiosError(response.reason) && response.reason.response?.status === 404;
+      });
+      if (gone.length) {
+        gone.forEach((item) => removeItem(item.plantId));
+        return;
+      }
+
       const products = responses
         .filter(
           (response): response is PromiseFulfilledResult<CartProduct> =>
@@ -126,7 +136,7 @@ export default function Cart() {
     return () => {
       controller.abort();
     };
-  }, [cart]);
+  }, [cart, removeItem]);
 
   const groupedProducts = useMemo(() => {
     const groups = new Map<string, CartProduct[]>();

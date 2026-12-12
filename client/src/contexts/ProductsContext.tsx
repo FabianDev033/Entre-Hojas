@@ -16,6 +16,8 @@ export type Product = {
   categoria: string | null;
   stock: number;
   habilitado: boolean;
+  /** Oculto = no aparece en la tienda. */
+  visible: boolean;
   precio: number;
   discount: number;
   ventas: number;
@@ -27,6 +29,7 @@ type ProductsContextValue = {
   error: string | null;
   refreshProducts: () => Promise<void>;
   addStock: (id: number, amount: number) => Promise<void>;
+  setVisible: (id: number, visible: boolean) => Promise<void>;
 };
 
 const fetchInventory = () =>
@@ -85,9 +88,20 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     ));
   }, []);
 
+  const setVisible = useCallback(async (id: number, visible: boolean) => {
+    const response = await axios.patch<{ visible: boolean }>(
+      `${API_BASE_URL}/api/productos/${id}/visibilidad`,
+      { visible },
+      { withCredentials: true },
+    );
+    setProducts((current) => current.map((product) =>
+      product.id === id ? { ...product, visible: response.data.visible } : product,
+    ));
+  }, []);
+
   const value = useMemo(
-    () => ({ products, isLoading, error, refreshProducts, addStock }),
-    [products, isLoading, error, refreshProducts, addStock],
+    () => ({ products, isLoading, error, refreshProducts, addStock, setVisible }),
+    [products, isLoading, error, refreshProducts, addStock, setVisible],
   );
 
   return <ProductsContext.Provider value={value}>{children}</ProductsContext.Provider>;

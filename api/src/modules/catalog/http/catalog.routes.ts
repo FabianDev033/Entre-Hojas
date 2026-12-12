@@ -5,7 +5,7 @@ import { parseId } from "../../../utils/request.js";
 import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
 import type { UploadedImage } from "../application/plant-commands.js";
-import { parseFormData, parsePlantCreate, parsePlantEdit } from "./plant.request.js";
+import { parseFormData, parsePlantCreate, parsePlantEdit, parseVisible } from "./plant.request.js";
 import { uploadImages } from "./upload-images.js";
 
 const uploadedImages = (request: Request): UploadedImage[] =>
@@ -31,7 +31,7 @@ storefrontRouter.get(
 storefrontRouter.get(
   "/:id",
   asyncHandler(async (request, response) => {
-    response.json(await container.catalogQueries.getById(parseId(request.params.id)));
+    response.json(await container.catalogQueries.getPublicById(parseId(request.params.id)));
   }),
 );
 
@@ -81,5 +81,13 @@ productsRouter.patch(
       throw new HttpError(400, "cantidad must be a positive integer.");
     }
     response.json(await container.addStock.execute(parseId(request.params.id), amount as number));
+  }),
+);
+
+productsRouter.patch(
+  "/:id/visibilidad",
+  asyncHandler(async (request, response) => {
+    const visible = parseVisible((request.body as Record<string, unknown> | undefined)?.visible);
+    response.json(await container.setPlantVisibility.execute(parseId(request.params.id), visible));
   }),
 );

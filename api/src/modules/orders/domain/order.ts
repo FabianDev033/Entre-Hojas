@@ -51,6 +51,8 @@ export interface PlantForSale {
   discountPercent: number;
   stock: number;
   enabled: boolean;
+  /** Oculta en la tienda: no se vende aunque haya quedado en un carrito. */
+  visible: boolean;
 }
 
 export interface PricedLine {
@@ -81,6 +83,12 @@ export const orderErrors = {
       "PLANT_DISABLED",
       "Uno de los productos está sin stock. Revisá tu carrito antes de continuar.",
     ),
+  plantHidden: () =>
+    new DomainError(
+      "conflict",
+      "PLANT_HIDDEN",
+      "Uno de los productos ya no está disponible. Revisá tu carrito antes de continuar.",
+    ),
   insufficientStock: () =>
     new DomainError("conflict", "INSUFFICIENT_STOCK", "Insufficient stock for one or more plants."),
 };
@@ -95,7 +103,7 @@ export function mergeLines(lines: OrderLine[]): OrderLine[] {
 }
 
 /**
- * Regla central del checkout: cada planta tiene que existir, estar habilitada y
+ * Regla central del checkout: cada planta tiene que existir, estar visible y habilitada, y
  * tener stock suficiente. El precio unitario es el precio con su descuento.
  * Se valida en el orden del carrito, así el error corresponde al primer ítem que falla.
  */
@@ -105,6 +113,7 @@ export function priceOrder(lines: OrderLine[], plants: ReadonlyMap<number, Plant
   for (const line of mergeLines(lines)) {
     const plant = plants.get(line.plantId);
     if (!plant) throw orderErrors.plantNotFound();
+    if (!plant.visible) throw orderErrors.plantHidden();
     if (!plant.enabled) throw orderErrors.plantDisabled();
     if (plant.stock < line.quantity) throw orderErrors.insufficientStock();
     const unitPrice = plant.price.discount(plant.discountPercent);

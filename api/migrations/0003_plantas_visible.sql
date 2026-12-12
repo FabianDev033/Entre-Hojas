@@ -1,0 +1,1 @@
+ALTER TABLE `plantas` ADD `visible` boolean DEFAULT true NOT NULL;

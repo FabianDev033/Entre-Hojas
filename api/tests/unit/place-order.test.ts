@@ -64,8 +64,8 @@ class RecordingNotifier {
 }
 
 const plants: PlantForSale[] = [
-  { id: 1, price: Money.fromDecimal(7000), discountPercent: 5, stock: 3, enabled: true },
-  { id: 2, price: Money.fromDecimal(10000), discountPercent: 0, stock: 1, enabled: false },
+  { id: 1, price: Money.fromDecimal(7000), discountPercent: 5, stock: 3, enabled: true, visible: true },
+  { id: 2, price: Money.fromDecimal(10000), discountPercent: 0, stock: 1, enabled: false, visible: true },
 ];
 
 const input = (items: PlaceOrderInput["items"]): PlaceOrderInput => ({

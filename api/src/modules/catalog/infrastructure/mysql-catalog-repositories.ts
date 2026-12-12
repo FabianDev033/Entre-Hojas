@@ -4,7 +4,7 @@ import { imagenes, plantas } from "../../../db/schema.js";
 import type { PlantDetails } from "../domain/plant.js";
 import type { CatalogRepositories } from "../application/plant-commands.js";
 
-/** Columnas de la ficha. petFriendly y habilitado solo se escriben si vinieron. */
+/** Columnas de la ficha. petFriendly, habilitado y visible solo se escriben si vinieron. */
 const columns = (details: PlantDetails) => ({
   nombre: details.nombre,
   familia: details.familia,
@@ -21,6 +21,7 @@ const columns = (details: PlantDetails) => ({
   descripcion: details.descripcion,
   ...(details.petFriendly !== undefined && { petFriendly: details.petFriendly }),
   ...(details.habilitado !== undefined && { habilitado: details.habilitado }),
+  ...(details.visible !== undefined && { visible: details.visible }),
 });
 
 export const createCatalogRepositories = (tx: Transaction): CatalogRepositories => ({
@@ -41,6 +42,10 @@ export const createCatalogRepositories = (tx: Transaction): CatalogRepositories 
     },
     async setStock(id, stock) {
       await tx.update(plantas).set({ stock, actualizado: sql`NOW()` }).where(eq(plantas.id, id));
+    },
+    async setVisible(id, visible) {
+      const [result] = await tx.update(plantas).set({ visible, actualizado: sql`NOW()` }).where(eq(plantas.id, id));
+      return result.affectedRows > 0;
     },
   },
   images: {
