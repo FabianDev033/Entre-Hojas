@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Add, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
+import { Add, LeafCategory, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
 import { offerTitle } from "../../utils/offers";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
@@ -189,6 +189,12 @@ export default function MobileProducts() {
           className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
           <Tag aria-hidden="true" className="h-5 w-5" />
           Ofertas
+        </Link>
+        <Link
+          to="/admin/familias"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
+          <LeafCategory aria-hidden="true" className="h-5 w-5" />
+          Familias
         </Link>
         {[null, ...categories].map((value) => (
           <button
