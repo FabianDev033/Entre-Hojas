@@ -5,7 +5,7 @@ import { Arrow2, LeafCategory, Plant, Truck } from "../../assets/icons";
 import { LeafGradientBackground } from "../../Components/common";
 import { ProductList } from "../../Components/mainLayout";
 import { usePlantFamilies } from "../../hooks/usePlantFamilies";
-import { familyIcon } from "../../utils/familyIcon";
+import { familyImage } from "../../utils/familyIcon";
 import { useFeaturedOffer } from "../../hooks/useFeaturedOffer";
 import { productImageUrl } from "../../utils/productImage";
 import { discountedUnit, storeMoney } from "../../utils/quantityOffer";
@@ -35,7 +35,7 @@ export default function Home() {
   // Ofertas y Todas son fijas; el resto sale de las familias cargadas en la base.
   const categories: HomeCategory[] = [
     { name: "Ofertas", family: "Ofertas", image: PromoIcon },
-    ...(families ?? []).map(({ name }) => ({ name, family: name, image: familyIcon(name) })),
+    ...(families ?? []).map(({ name, image }) => ({ name, family: name, image: familyImage(name, image) })),
   ];
   const desktopCategories: HomeCategory[] = [
     { name: "Todas", family: "AllPlants", image: PotusIcon },

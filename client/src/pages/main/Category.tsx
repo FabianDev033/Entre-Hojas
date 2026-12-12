@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { LeafCategory } from "../../assets/icons";
 import { usePlantFamilies } from "../../hooks/usePlantFamilies";
-import { familyIcon } from "../../utils/familyIcon";
+import { familyImage } from "../../utils/familyIcon";
 
 export default function Category() {
   const navigate = useNavigate();
@@ -47,8 +47,8 @@ export default function Category() {
               />
             ))}
 
-          {families?.map(({ name, count: amount }) => {
-            const image = familyIcon(name);
+          {families?.map(({ name, count: amount, image: uploaded }) => {
+            const image = familyImage(name, uploaded);
             return (
               <button
                 type="button"
