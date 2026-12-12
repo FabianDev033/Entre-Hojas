@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { Add, Arrow2, Trash } from "../../assets/icons";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import FormSection from "./FormSection";
+import OfferEditor from "./OfferEditor";
+import { offerTitle, type OfferConfig } from "../../utils/offers";
 import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
@@ -73,6 +75,8 @@ export type Plant = {
   petFriendly: boolean | null;
   descripcion: string | null;
   imagenes: PlantImage[];
+  /** Solo en edición: la oferta por cantidad completa. */
+  ofertaConfig?: OfferConfig | null;
 };
 type PendingImage = { file: File; preview: string };
 
@@ -599,6 +603,20 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
               ))}
             </div>
           </FormSection>
+
+          {plant && (
+            <FormSection
+              title="Oferta por cantidad"
+              summary={plant.ofertaConfig ? offerTitle(plant.ofertaConfig) : "Sin oferta"}
+              collapsible={collapsible}>
+              <OfferEditor
+                plantId={plant.id}
+                precio={plant.precio}
+                discount={plant.discount}
+                initialOffer={plant.ofertaConfig ?? null}
+              />
+            </FormSection>
+          )}
 
           {!isDesktop && (
             <FormSection title="Descripción" collapsible={collapsible}>

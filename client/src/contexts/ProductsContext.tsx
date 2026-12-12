@@ -18,6 +18,8 @@ export type Product = {
   habilitado: boolean;
   /** Oculto = no aparece en la tienda. */
   visible: boolean;
+  /** Resumen de la oferta por cantidad, si tiene. */
+  oferta: { cantidad: number; precio: number; disponible: boolean } | null;
   precio: number;
   discount: number;
   ventas: number;
