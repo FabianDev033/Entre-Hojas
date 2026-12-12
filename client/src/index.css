@@ -31,6 +31,61 @@
   --teal1: #7a9a92;
   --rose1: #d9b2b2;
   --nav1: #e3d8ca;
+  --warn: #b8863b;
+
+  /* Gráficos del dashboard */
+  --chart-tick: #7e7c78;
+  --chart-previous: #d7c5d0;
+  --chart-bar: #bc9dbb;
+
+  /* Velo detrás de ventanas y hojas que se abren desde abajo: negro en los dos temas. */
+  --scrim: #000000;
+  /* Texto oscuro sobre fondos de color claros (verde, teal): oscuro en los dos temas. */
+  --ink: #2e2e2e;
+}
+
+/* Tema oscuro del panel de administración (lo pone useApplyAdminTheme en <html>).
+   Misma lógica que el claro: los fondos van a ciruela muy oscuro, el texto a crema y
+   los acentos se aclaran. Lo que hoy es texto claro sobre un botón de color
+   (text-bg-light, text-white) pasa solo a texto oscuro sobre un acento claro. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --black: #ece6f0;
+  --white: #1d1820;
+
+  --bg1: #2a2330;
+  --bg2: #231d28;
+  --bg3: #18141b;
+  --bg4: #3a3140;
+  --bg5: #2b3a2c;
+
+  --pri1: #8fb07f;
+  --pri2: #9cc08f;
+  --pri3: #b8d4ab;
+
+  --sec1: #8fb9bc;
+  --sec2: #5f8f88;
+
+  --alt1: #c9a2d0;
+  --alt2: #b88fc0;
+  --alt3: #a99bb2;
+
+  --cancel: #e0a09a;
+
+  --plum1: #c39bca;
+  --plum2: #9d72a4;
+  --plum3: #b48bbb;
+  --mauve1: #4a3a52;
+  --mauve2: #8e6e95;
+  --teal1: #7fa79d;
+  --rose1: #6e4848;
+  --nav1: #2f2735;
+  --warn: #d9ad62;
+
+  --chart-tick: #9a93a0;
+  --chart-previous: #5e4d66;
+  --chart-bar: #7d5f85;
 }
 
 /* Avisos (react-toastify) con los colores y tipografías de la marca. Van en
@@ -44,11 +99,31 @@
   --toastify-color-success: var(--pri2);
   --toastify-color-error: var(--cancel);
   --toastify-color-progress-light: var(--plum3);
+  --toastify-color-warning: var(--warn);
+  /* La librería arma el color del ícono y de la barra de cada tipo a partir de las
+     variables de arriba, pero lo resuelve en :root; por eso se repiten acá. */
+  --toastify-icon-color-success: var(--pri2);
+  --toastify-icon-color-error: var(--cancel);
+  --toastify-icon-color-info: var(--plum1);
+  --toastify-icon-color-warning: var(--warn);
+  --toastify-color-progress-success: var(--pri2);
+  --toastify-color-progress-error: var(--cancel);
+  --toastify-color-progress-info: var(--plum1);
+  --toastify-color-progress-warning: var(--warn);
+}
+
+.Toastify__close-button {
+  color: var(--black);
 }
 
 .Toastify__toast {
   border: 1px solid rgb(107 68 112 / 0.25);
   box-shadow: 0 8px 24px rgb(46 46 46 / 0.12);
+}
+
+:root[data-theme="dark"] .Toastify__toast {
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 @theme {
@@ -64,6 +139,9 @@
   --color-alt-faded: var(--alt3);
 
   --color-cancel: var(--cancel);
+  --color-warn: var(--warn);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
 
   --color-plum: var(--plum1);
   --color-plum-dark: var(--plum2);
@@ -167,6 +245,14 @@ body {
     position: relative;
     overflow: hidden;
     background-color: rgb(46 46 46 / 0.08);
+  }
+
+  :root[data-theme="dark"] .skeleton {
+    background-color: rgb(255 255 255 / 0.06);
+  }
+
+  :root[data-theme="dark"] .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
   }
 
   .skeleton::after {

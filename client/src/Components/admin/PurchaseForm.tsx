@@ -13,6 +13,7 @@ import {
   type Purchase,
   type PurchaseItem,
 } from "../../utils/purchases";
+import Notice from "../common/Notice";
 
 const inputClass =
   "w-full min-w-0 rounded-sm border border-alt-dark/40 bg-bg-light px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-alt/40";
@@ -369,9 +370,7 @@ export default function PurchaseForm({
       </fieldset>
       <div className="mt-5 min-h-5 text-sm" aria-live="polite">
         {error && (
-          <p role="alert" className="text-cancel">
-            {error}
-          </p>
+          <Notice>{error}</Notice>
         )}
       </div>
       <div className="mt-3 mb-5 flex items-center gap-4 font-Outfit">

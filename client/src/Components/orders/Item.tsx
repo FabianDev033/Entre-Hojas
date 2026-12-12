@@ -78,15 +78,15 @@ export default function Item({ id, index, column, order }: ItemProps) {
         isDragging ? "opacity-50" : ""
       } ${
         column === "confirmed"
-          ? "border-primary-dark shadow-[0_5px_5px_rgba(74,111,68,.3)]"
+          ? "border-primary-dark shadow-[0_5px_5px] shadow-primary-dark/30"
           : column === "canceled"
-            ? "border-alt-dark shadow-[0_5px_5px_rgba(105,68,111,.3)]"
+            ? "border-alt-dark shadow-[0_5px_5px] shadow-alt-dark/30"
             : "border-black/70 shadow-md"
       }`}>
       <div
         ref={handleRef}
         aria-hidden="true"
-        className="absolute left-0 top-0 h-full w-6 cursor-grab after:absolute after:inset-0 after:bg-linear-to-r after:from-[#4A6F44]/50 after:to-transparent after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100"
+        className="absolute left-0 top-0 h-full w-6 cursor-grab after:absolute after:inset-0 after:bg-linear-to-r after:from-primary-dark/50 after:to-transparent after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100"
       />
       <div className="flex w-full items-center gap-2 px-3">
         <span className="min-w-0 flex-1 truncate font-Outfit text-base">

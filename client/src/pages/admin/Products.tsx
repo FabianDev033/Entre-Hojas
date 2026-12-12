@@ -13,7 +13,7 @@ import {
   Tag,
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
-import { AdminListSkeleton, DiscountBadge } from "../../Components/common";
+import { AdminListSkeleton, DiscountBadge, Notice } from "../../Components/common";
 import { MobileProducts, VisibilityToggle, useLowStockFilter } from "../../Components/products";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 
@@ -161,14 +161,10 @@ export default function Products() {
           <AdminListSkeleton label="Cargando productos..." rows={8} card={false} className="pt-4" />
         )}
         {error && (
-          <p role="alert" className="py-6 font-Manrope text-red-800">
-            {error}
-          </p>
+          <Notice className="my-6">{error}</Notice>
         )}
         {actionError && (
-          <p role="alert" className="py-2 font-Manrope text-red-800">
-            {actionError}
-          </p>
+          <Notice className="my-2">{actionError}</Notice>
         )}
 
         <div className="w-full h-full min-h-0 overflow-y-auto flex flex-col pt-4 gap-4 items-center justify-start pb-10">

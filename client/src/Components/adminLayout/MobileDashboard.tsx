@@ -6,7 +6,9 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
 import { isStandalone } from "../../utils/displayMode";
 import DashboardCharts from "./DashboardCharts";
+import ThemeToggle from "./ThemeToggle";
 import { Skeleton } from "../common";
+import Notice from "../common/Notice";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -101,9 +103,7 @@ export default function MobileDashboard() {
       </header>
 
       {error && (
-        <p className="font-Manrope text-sm text-cancel" role="alert">
-          {error}
-        </p>
+        <Notice>{error}</Notice>
       )}
 
       <section
@@ -241,6 +241,7 @@ export default function MobileDashboard() {
 
       {/* Mismo estilo para los dos: son las dos salidas del panel. */}
       <div className={`grid gap-4 ${installed ? "grid-cols-1" : "grid-cols-2"}`}>
+        <ThemeToggle label className={`justify-center ${installed ? "" : "col-span-2"} ${footerButton}`} />
         {!installed && (
           <Link to="/" className={footerButton}>
             <Plant aria-hidden="true" className="h-5 w-5" />

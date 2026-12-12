@@ -7,11 +7,13 @@ import { OrdersProvider } from "../contexts/OrdersContext";
 import { PushProvider } from "../contexts/PushContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useAdminPwa } from "../hooks/useAdminPwa";
+import { useApplyAdminTheme } from "../hooks/useAdminTheme";
 
 export default function AdminLayout() {
   const { currentUser, isLoading } = useAuth();
   const location = useLocation();
   useAdminPwa();
+  useApplyAdminTheme();
 
   if (isLoading) {
     return (

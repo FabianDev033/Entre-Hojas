@@ -17,6 +17,7 @@ import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
 import { productLabels } from "../../utils/productLabels";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import Notice from "../common/Notice";
 
 const inputClass =
   "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none focus:none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -845,14 +846,10 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
 
       <div className="mt-5 min-h-5 text-sm" aria-live="polite">
         {error && (
-          <p role="alert" className="text-cancel">
-            {error}
-          </p>
+          <Notice>{error}</Notice>
         )}
         {saved && (
-          <p role="status" className="text-primary-dark">
-            Cambios guardados.
-          </p>
+          <Notice tone="success">Cambios guardados.</Notice>
         )}
       </div>
 

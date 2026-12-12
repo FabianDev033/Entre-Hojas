@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AdminListSkeleton } from "../../Components/common";
+import { AdminListSkeleton, Notice } from "../../Components/common";
 import { Link, useLocation } from "react-router-dom";
 import {
   MiniAdd,
@@ -179,7 +179,7 @@ export default function Shoppings() {
           onCancel={(event) => {
             if (cancelling) event.preventDefault();
           }}
-          className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl animate-pop-in backdrop:animate-fade-in backdrop:bg-black/40">
+          className="fixed inset-0 m-auto w-[min(92vw,30rem)] rounded-md bg-bg-light p-6 text-black shadow-xl animate-pop-in backdrop:animate-fade-in backdrop:bg-scrim/40">
           <h2 id="cancel-purchase-title" className="font-Outfit text-2xl">
             Anular compra #{target?.id}
           </h2>
@@ -191,9 +191,7 @@ export default function Shoppings() {
               : " Esta compra es anterior al stock automático; el inventario no se modificará."}
           </p>
           {cancelError && (
-            <p role="alert" className="mt-3 text-sm text-cancel">
-              {cancelError}
-            </p>
+            <Notice className="mt-3">{cancelError}</Notice>
           )}
           <div className="mt-6 flex flex-wrap gap-4">
             <button
@@ -258,7 +256,7 @@ export default function Shoppings() {
             </p>
             <Link
               to="/admin/Compras/nueva"
-              className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-teal font-Outfit text-lg text-black shadow-sm transition hover:bg-teal/90">
+              className="mt-4 flex h-12 items-center justify-center gap-2 rounded-xl bg-teal font-Outfit text-lg text-ink shadow-sm transition hover:bg-teal/90">
               <MiniAdd aria-hidden="true" className="h-5 w-5" />
               Nueva compra
             </Link>
@@ -318,9 +316,7 @@ export default function Shoppings() {
                     <input type="date" value={customTo} onChange={(event) => setCustomTo(event.target.value)} className={`${inputClass} h-12`} />
                   </label>
                   {!validRange && (
-                    <p role="alert" className="col-span-2 text-sm text-cancel">
-                      "Desde" tiene que ser anterior o igual a "hasta".
-                    </p>
+                    <Notice className="col-span-2">"Desde" tiene que ser anterior o igual a "hasta".</Notice>
                   )}
                 </div>
               )}
@@ -336,17 +332,19 @@ export default function Shoppings() {
             </div>
           )}
 
-          {message && <p role="status" className="text-sm text-primary-dark">{message}</p>}
+          {message && <Notice tone="success">{message}</Notice>}
 
           {loading && validRange ? (
             <AdminListSkeleton label="Cargando compras..." rows={5} />
           ) : error ? (
-            <div role="alert">
-              <p className="text-cancel">{error}</p>
-              <button type="button" onClick={() => setAttempt((value) => value + 1)} className="mt-2 cursor-pointer text-alt-dark underline">
-                Reintentar
-              </button>
-            </div>
+            <Notice
+              action={
+                <button type="button" onClick={() => setAttempt((value) => value + 1)} className="cursor-pointer underline">
+                  Reintentar
+                </button>
+              }>
+              {error}
+            </Notice>
           ) : (
             validRange &&
             (visible.length === 0 ? (
@@ -411,7 +409,7 @@ export default function Shoppings() {
             <div
               aria-hidden="true"
               onClick={() => setExpanded(null)}
-              className="fixed inset-0 z-40 animate-fade-in bg-black/30"
+              className="fixed inset-0 z-40 animate-fade-in bg-scrim/30"
             />
             <section
               role="dialog"
@@ -583,10 +581,7 @@ export default function Shoppings() {
                 />
               </label>
               {!validRange && (
-                <p role="alert" className="text-sm text-cancel">
-                  Elegí un rango válido: desde debe ser anterior o igual a
-                  hasta.
-                </p>
+                <Notice>Elegí un rango válido: desde debe ser anterior o igual a hasta.</Notice>
               )}
             </div>
           )}
@@ -606,22 +601,25 @@ export default function Shoppings() {
             </label>
           </div>
           {message && (
-            <p role="status" className="mb-4 text-sm text-primary-dark">
+            <Notice tone="success" className="mb-4">
               {message}
-            </p>
+            </Notice>
           )}
           {loading && validRange ? (
             <AdminListSkeleton label="Cargando compras..." rows={6} card={false} className="py-4" />
           ) : error ? (
-            <div role="alert" className="py-6">
-              <p className="text-cancel">{error}</p>
-              <button
-                type="button"
-                onClick={() => setAttempt((value) => value + 1)}
-                className="mt-3 text-alt-dark underline cursor-pointer">
-                Reintentar
-              </button>
-            </div>
+            <Notice
+              className="my-6"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setAttempt((value) => value + 1)}
+                  className="cursor-pointer underline">
+                  Reintentar
+                </button>
+              }>
+              {error}
+            </Notice>
           ) : (
             validRange && (
               <>

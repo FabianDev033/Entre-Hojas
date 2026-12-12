@@ -8,6 +8,7 @@ import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
 import VisibilityToggle from "./VisibilityToggle";
 import { useLowStockFilter } from "./useLowStockFilter";
+import Notice from "../common/Notice";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -224,7 +225,7 @@ export default function MobileProducts() {
       </div>
 
       {isLoading && <AdminListSkeleton label="Cargando productos..." rows={6} card={false} />}
-      {error && <p className="font-Manrope text-cancel" role="alert">{error}</p>}
+      {error && <Notice>{error}</Notice>}
 
       <ul className="flex flex-col">
         {visible.map((product) =>
