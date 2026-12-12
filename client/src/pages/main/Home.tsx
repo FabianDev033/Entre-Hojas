@@ -6,6 +6,9 @@ import { LeafGradientBackground } from "../../Components/common";
 import { ProductList } from "../../Components/mainLayout";
 import { usePlantFamilies } from "../../hooks/usePlantFamilies";
 import { familyIcon } from "../../utils/familyIcon";
+import { useFeaturedOffer } from "../../hooks/useFeaturedOffer";
+import { productImageUrl } from "../../utils/productImage";
+import { discountedUnit, storeMoney } from "../../utils/quantityOffer";
 
 type HomeCategory = { name: string; family: string; image?: string };
 
@@ -24,6 +27,11 @@ export default function Home() {
   const navigate = useNavigate();
   const categoriesRef = useRef<HTMLDivElement>(null);
   const { families } = usePlantFamilies();
+  // El hero muestra la oferta que Pedro marcó como destacada en el panel.
+  const featured = useFeaturedOffer();
+  const regularPack = featured
+    ? discountedUnit(featured.precio, featured.discount) * featured.oferta.cantidad
+    : 0;
   // Ofertas y Todas son fijas; el resto sale de las familias cargadas en la base.
   const categories: HomeCategory[] = [
     { name: "Ofertas", family: "Ofertas", image: PromoIcon },
@@ -68,32 +76,42 @@ export default function Home() {
           className="relative z-10 mx-auto flex h-72 w-full flex-col overflow-hidden sm:h-80 lg:grid lg:h-auto lg:max-w-6xl lg:grid-cols-[1fr_auto] lg:items-center lg:gap-8 lg:overflow-visible lg:px-8 lg:pt-4">
           <div className="relative z-30 flex h-full flex-col gap-4 px-3 pt-4 sm:px-6 sm:pt-6 lg:h-auto lg:gap-6 lg:p-0">
             <h1 className="font-Outfit text-3xl font-semibold leading-8 text-primary-darkest sm:text-4xl sm:leading-10 lg:text-4xl lg:leading-10 xl:text-5xl xl:leading-12">
-              ¡Oferta
-              <span className="block">Para tu hogar!</span>
+              {featured ? "¡Oferta" : "Plantas"}
+              <span className="block">{featured ? "Para tu hogar!" : "para tu hogar"}</span>
             </h1>
             <p className="font-Outfit text-lg font-medium text-primary-darkest sm:text-2xl lg:text-xl">
-              Potus común x3
+              {featured
+                ? `${[featured.familia, featured.nombre].filter(Boolean).join(" ")} x${featured.oferta.cantidad}`
+                : "Cultivadas localmente en San Luis"}
             </p>
             <div className="flex flex-col items-start gap-2 sm:gap-4 lg:flex-row lg:items-center lg:gap-8">
-              <div className="flex h-12 items-center gap-2 rounded-2xl border border-primary-darkest/70 bg-bg-light px-4 font-Manrope lg:w-56 lg:gap-4 lg:rounded-xl lg:px-4">
-                <span className="text-2xl font-medium leading-none text-primary-darkest">
-                  $18.000
-                </span>
-                <span className="whitespace-nowrap text-sm text-black/60 line-through">
-                  $20.000
-                </span>
-              </div>
+              {featured && (
+                <div className="flex h-12 items-center gap-2 rounded-2xl border border-primary-darkest/70 bg-bg-light px-4 font-Manrope lg:min-w-56 lg:gap-4 lg:rounded-xl lg:px-4">
+                  <span className="text-2xl font-medium leading-none text-primary-darkest">
+                    {storeMoney.format(featured.oferta.precio)}
+                  </span>
+                  <span className="whitespace-nowrap text-sm text-black/60 line-through">
+                    {storeMoney.format(regularPack)}
+                  </span>
+                </div>
+              )}
               <button
                 type="button"
-                onClick={() => navigate("/categories/Ofertas")}
+                onClick={() =>
+                  navigate(
+                    featured
+                      ? `/detalle/${featured.plantId}?cantidad=${featured.oferta.cantidad}`
+                      : "/categories/AllPlants",
+                  )
+                }
                 className="flex h-12 cursor-pointer items-center justify-center rounded-2xl border border-primary-darkest/70 bg-primary-dark px-6 font-Manrope text-lg font-light text-bg-light shadow-md transition hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest lg:w-48 lg:rounded-xl lg:text-xl">
-                Comprar ahora
+                {featured ? "Comprar ahora" : "Ver plantas"}
               </button>
             </div>
           </div>
           <img
-            src={PotusPromo10Off}
-            alt="Potus en maceta incluido en la oferta"
+            src={featured?.imagen ? productImageUrl(featured.imagen) : PotusPromo10Off}
+            alt={featured ? `${featured.nombre} incluido en la oferta` : "Potus en maceta"}
             className="absolute bottom-0 -right-2 z-20 h-11/12 w-3/5 object-contain object-bottom sm:right-6 sm:w-1/2 lg:static lg:h-72 lg:w-auto lg:pr-8 xl:h-80 xl:pr-16"
           />
         </section>

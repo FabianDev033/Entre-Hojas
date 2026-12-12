@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { productImageUrl } from "../../utils/productImage";
-import { DiscountBadge, LabelBadge } from "../common";
+import { DiscountBadge, LabelBadge, OfferBadge } from "../common";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
@@ -20,6 +20,8 @@ export interface Plant {
   discount: number;
   label: string;
   labels?: string[];
+  /** Oferta por cantidad disponible ("3 por $18.000"). */
+  offer?: { quantity: number; price: number } | null;
 }
 
 
@@ -66,8 +68,10 @@ export default function ProductList({
         );
         setList(
           selectedFamily === "Ofertas"
-            ? response.data.filter((plant) =>
-                (plant.labels ?? [plant.label]).includes("oferta"),
+            ? response.data.filter(
+                (plant) =>
+                  Boolean(plant.offer) ||
+                  (plant.labels ?? [plant.label]).includes("oferta"),
               )
             : response.data,
         );
@@ -172,10 +176,14 @@ export default function ProductList({
                 <div
                   className={`flex flex-1 flex-col xl:justify-end ${compactMobileCards ? "gap-1 pb-2 sm:pb-3 lg:gap-2 lg:pb-4 xl:gap-3 xl:pb-5" : "gap-2 pb-4 lg:pb-4 xl:gap-3 xl:pb-5"}`}>
                   {isProductAvailable(plant) &&
-                    plant.labels &&
-                    plant.labels.length > 0 && (
-                      <LabelBadge label={plant.label} desktopScale />
-                    )}
+                    (plant.offer ? (
+                      <OfferBadge quantity={plant.offer.quantity} price={plant.offer.price} />
+                    ) : (
+                      plant.labels &&
+                      plant.labels.length > 0 && (
+                        <LabelBadge label={plant.label} desktopScale />
+                      )
+                    ))}
                   <div
                     className={`flex flex-col ${compactMobileCards ? "gap-1 px-2 sm:px-3 lg:gap-2 lg:px-4 xl:gap-3 xl:px-5" : "gap-2 px-3 sm:px-4 lg:px-4 xl:gap-3 xl:px-5"}`}>
                     <span

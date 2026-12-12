@@ -24,6 +24,10 @@ export type OrderItem = {
   familia: string | null;
   cantidad: number;
   precioUnitario: number;
+  /** Packs cobrados a precio de oferta por cantidad (0 = sin oferta). */
+  packs?: number;
+  /** Lo que se descontó por la oferta. */
+  descuento?: number;
   subtotal: number;
 };
 export type OrderCustomer = { nombre: string; telefono: string | null };
@@ -171,6 +175,9 @@ export default function Item({ id, index, column, order }: ItemProps) {
                   </span>
                   <span className="wrap-break-word">
                     {[plant.familia, plant.nombre].filter(Boolean).join(" ")}
+                    {(plant.packs ?? 0) > 0 && (
+                      <span className="block text-xs text-alt-dark">Con oferta por cantidad</span>
+                    )}
                   </span>
                 </div>
               ))}

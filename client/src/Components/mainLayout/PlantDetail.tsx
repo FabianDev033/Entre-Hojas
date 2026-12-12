@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import * as Images from "../../assets/images";
 import {
   Search,
@@ -19,6 +19,12 @@ import ProductSearch from "../common/ProductSearch";
 import { productImageUrl } from "../../utils/productImage";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import {
+  discountedUnit,
+  priceWithOffer,
+  storeMoney,
+  type StoreOffer,
+} from "../../utils/quantityOffer";
 
 export interface PlantImage {
   id: number;
@@ -44,12 +50,17 @@ interface Plant {
   petFriendly: boolean | null;
   descripcion: string;
   imagenes: PlantImage[];
+  /** Oferta por cantidad disponible hoy, si tiene. */
+  oferta?: StoreOffer | null;
 }
 
 export default function PlantDetail({ id }: { id?: number }) {
   const navigate = useNavigate();
   const { addItem } = useCart();
   const { id: idParam } = useParams();
+  // El hero de la oferta llega con ?cantidad=3: la cantidad ya viene elegida.
+  const [searchParams] = useSearchParams();
+  const requestedQuantity = Number(searchParams.get("cantidad"));
   const selectedPlant = id ?? idParam;
 
   const [isLoading, setIsLoading] = useState(true);
@@ -80,6 +91,9 @@ export default function PlantDetail({ id }: { id?: number }) {
           { signal: controller.signal },
         );
         setPlant(response.data);
+        if (Number.isInteger(requestedQuantity) && requestedQuantity > 1) {
+          setSelectedQuantity(Math.max(1, Math.min(requestedQuantity, response.data.stock)));
+        }
       } catch (requestError) {
         if (!axios.isCancel(requestError)) {
           setPlant(null);
@@ -97,7 +111,7 @@ export default function PlantDetail({ id }: { id?: number }) {
     void getPlantsByFamily();
 
     return () => controller.abort();
-  }, [selectedPlant]);
+  }, [selectedPlant, requestedQuantity]);
 
   // Reset per-plant UI state while rendering, so the new plant never shows stale state.
   const [previousPlant, setPreviousPlant] = useState(selectedPlant);
@@ -321,6 +335,15 @@ export default function PlantDetail({ id }: { id?: number }) {
                 </span>
                 <DiscountBadge discount={plant.discount} size={"big"} />
               </div>
+              {plant.oferta && (
+                <OfferNotice
+                  offer={plant.oferta}
+                  unit={discountedUnit(plant.precio, plant.discount)}
+                  quantity={selectedQuantity}
+                  stock={plant.stock}
+                  onChoose={setSelectedQuantity}
+                />
+              )}
             </section>
             <section className="flex flex-col gap-3">
               <div className="flex gap-2 items-center text-center">
@@ -449,5 +472,50 @@ export default function PlantDetail({ id }: { id?: number }) {
         />
       )}
     </main>
+  );
+}
+
+/**
+ * Aviso de la oferta por cantidad en la ficha. Antes de llegar a la cantidad
+ * invita a elegirla; después muestra el total con el descuento ya aplicado.
+ */
+function OfferNotice({
+  offer,
+  unit,
+  quantity,
+  stock,
+  onChoose,
+}: {
+  offer: StoreOffer;
+  unit: number;
+  quantity: number;
+  stock: number;
+  onChoose: (quantity: number) => void;
+}) {
+  const pricing = priceWithOffer(unit, quantity, offer);
+  const packSaving = unit * offer.cantidad - offer.precio;
+  return (
+    <div className="mt-2 flex flex-col gap-2 rounded-md border border-alt-dark/40 bg-alt-dark/10 px-4 py-3 font-Manrope text-sm text-black">
+      <p>
+        <span className="font-semibold text-alt-dark">Oferta:</span> llevando {offer.cantidad} pagás{" "}
+        <span className="font-semibold">{storeMoney.format(offer.precio)}</span> (ahorrás {storeMoney.format(packSaving)}).
+        {offer.cupo != null && offer.cupo <= 5 && ` Quedan ${offer.cupo} packs.`}
+      </p>
+      {pricing.packs > 0 ? (
+        <p className="text-alt-dark" aria-live="polite">
+          Con {quantity} unidades pagás {storeMoney.format(pricing.total)} en vez de{" "}
+          <span className="line-through">{storeMoney.format(unit * quantity)}</span>.
+        </p>
+      ) : (
+        stock >= offer.cantidad && (
+          <button
+            type="button"
+            onClick={() => onChoose(offer.cantidad)}
+            className="w-fit cursor-pointer font-semibold text-alt-dark underline">
+            Elegir {offer.cantidad} unidades
+          </button>
+        )
+      )}
+    </div>
   );
 }

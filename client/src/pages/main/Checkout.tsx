@@ -12,6 +12,7 @@ import {
   saveLocation,
   type SavedLocation,
 } from "../../utils/location";
+import { priceWithOffer, type StoreOffer } from "../../utils/quantityOffer";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 
 type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
@@ -22,6 +23,11 @@ function formatMoney(value: number) {
 
 function discountedPrice(price: number, discount: number) {
   return price * (1 - Math.max(0, discount) / 100);
+}
+
+/** Total de la línea con el % y la oferta por cantidad. El servidor cobra lo mismo. */
+function lineTotal(plant: { precio: number; discount: number; oferta?: StoreOffer | null }, quantity: number) {
+  return priceWithOffer(discountedPrice(plant.precio, plant.discount), quantity, plant.oferta).total;
 }
 
 export default function Checkout() {
@@ -51,6 +57,7 @@ export default function Checkout() {
     familia: string;
     precio: number;
     discount: number;
+    oferta?: StoreOffer | null;
   }
 
   const location = useLocation();
@@ -175,7 +182,7 @@ export default function Checkout() {
   const total = plants.reduce((sum, plant) => {
     const item = items?.find(({ plantId }) => plantId === plant.id);
     return item
-      ? sum + discountedPrice(plant.precio, plant.discount) * item.quantity
+      ? sum + lineTotal(plant, item.quantity)
       : sum;
   }, 0);
   const totalDiscount = originalTotal - total;
@@ -377,17 +384,14 @@ export default function Checkout() {
                     {plant.familia} {plant.nombre} x{item.quantity}
                   </span>
                   <span className="shrink-0 font-Outfit text-lg">
-                    {formatMoney(
-                      discountedPrice(plant.precio, plant.discount) *
-                        item.quantity,
-                    )}
+                    {formatMoney(lineTotal(plant, item.quantity))}
                   </span>
                 </div>
               );
             })}
             {totalDiscount > 0 && (
               <div className="flex justify-between gap-4 text-base text-primary-dark">
-                <span>Descuento de productos</span>
+                <span>Descuentos y ofertas</span>
                 <span className="shrink-0 font-Outfit text-lg">
                   − {formatMoney(totalDiscount)}
                 </span>
