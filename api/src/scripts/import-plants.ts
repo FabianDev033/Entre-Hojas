@@ -101,7 +101,7 @@ async function main() {
       created++;
       continue;
     }
-    await container.createPlant.execute(row.details, row.stock, images);
+    await container.createPlant.execute(row.details, row.stock, { gallery: images, thumbnail: null });
     console.log(`+ ${label}: creada (${images.length} foto/s)`);
     created++;
   }

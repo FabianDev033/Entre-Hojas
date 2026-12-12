@@ -4,6 +4,7 @@ import { Money } from "../../src/shared/domain/money.js";
 import { DomainError } from "../../src/shared/domain/domain-error.js";
 import { detectImageFormat, increaseStock, plantDetails, type PlantDetails } from "../../src/modules/catalog/domain/plant.js";
 import { CatalogQueries, type CatalogReadModel, type PlantView } from "../../src/modules/catalog/application/catalog-queries.js";
+import { RemoveFamilyImage, SetFamilyImage } from "../../src/modules/catalog/application/family-commands.js";
 import {
   AddStock,
   CreatePlant,
@@ -58,7 +59,8 @@ type StoredPlant = PlantDetails & { stock: number };
 /** Catálogo en memoria con transacciones y un storage que registra lo guardado y lo borrado. */
 class InMemoryCatalog implements CatalogReadModel, CatalogUnitOfWork, ImageStorage {
   plants = new Map<number, StoredPlant>();
-  images: { id: number; plantId: number; url: string }[] = [];
+  images: { id: number; plantId: number; url: string; tipo: string }[] = [];
+  familyImages = new Map<string, string>();
   files = new Set<string>();
   removedFiles: string[] = [];
   private sequence = 1;
@@ -88,7 +90,7 @@ class InMemoryCatalog implements CatalogReadModel, CatalogUnitOfWork, ImageStora
       actualizado: null,
       habilitado: plant.habilitado ?? true,
       petFriendly: plant.petFriendly ?? null,
-      imagenes: this.images.filter((image) => image.plantId === id).map(({ id, url }) => ({ id, url, tipo: "detail" })),
+      imagenes: this.images.filter((image) => image.plantId === id).map(({ id, url, tipo }) => ({ id, url, tipo })),
     };
   }
 
@@ -100,8 +102,13 @@ class InMemoryCatalog implements CatalogReadModel, CatalogUnitOfWork, ImageStora
     return [];
   }
 
+  async families() {
+    return [];
+  }
+
   async run<T>(work: (repositories: CatalogRepositories) => Promise<T>): Promise<T> {
     const plants = new Map([...this.plants].map(([id, plant]) => [id, { ...plant }]));
+    const familyImages = new Map(this.familyImages);
     let images = [...this.images];
     let sequence = this.sequence;
     const result = await work({
@@ -125,17 +132,26 @@ class InMemoryCatalog implements CatalogReadModel, CatalogUnitOfWork, ImageStora
       },
       images: {
         lockForPlant: async (plantId) => images.filter((image) => image.plantId === plantId),
-        add: async (plantId, urls) => void images.push(...urls.map((url) => ({ id: sequence++, plantId, url }))),
+        add: async (plantId, urls, tipo) => void images.push(...urls.map((url) => ({ id: sequence++, plantId, url, tipo }))),
         remove: async (plantId, ids) => void (images = images.filter((image) => !(image.plantId === plantId && ids.includes(image.id)))),
         isReferenced: async (url) => images.some((image) => image.url === url),
       },
+      families: {
+        exists: async (name) => [...plants.values()].some((plant) => plant.familia === name),
+        lockImage: async (name) => familyImages.get(name) ?? null,
+        setImage: async (name, url) => void familyImages.set(name, url),
+        removeImage: async (name) => void familyImages.delete(name),
+      },
     });
+    this.familyImages = familyImages;
     this.plants = plants;
     this.images = images;
     this.sequence = sequence;
     return result;
   }
 }
+
+const gallery = (...files: { bytes: Uint8Array; type: string }[]) => ({ gallery: files, thumbnail: null });
 
 const setup = () => {
   const catalog = new InMemoryCatalog();
@@ -145,12 +161,14 @@ const setup = () => {
     create: new CreatePlant(catalog, catalog, queries),
     edit: new EditPlant(catalog, catalog, queries),
     addStock: new AddStock(catalog, queries),
+    setFamilyImage: new SetFamilyImage(catalog, catalog),
+    removeFamilyImage: new RemoveFamilyImage(catalog, catalog),
   };
 };
 
 test("crear guarda imágenes y usa habilitado y petFriendly por defecto", async () => {
   const { create } = setup();
-  const created = await create.execute(details(), 7, [{ bytes: webp, type: "image/webp" }]);
+  const created = await create.execute(details(), 7, gallery({ bytes: webp, type: "image/webp" }));
   assert.equal(created.stock, 7);
   assert.equal(created.habilitado, true);
   assert.equal(created.petFriendly, null);
@@ -161,7 +179,7 @@ test("crear guarda imágenes y usa habilitado y petFriendly por defecto", async 
 test("una imagen inválida no guarda nada", async () => {
   const { catalog, create } = setup();
   await assert.rejects(
-    create.execute(details(), 1, [{ bytes: webp, type: "image/webp" }, { bytes: webp, type: "text/plain" }]),
+    create.execute(details(), 1, gallery({ bytes: webp, type: "image/webp" }, { bytes: webp, type: "text/plain" })),
     rejects("plant_invalid_image"),
   );
   assert.equal(catalog.plants.size, 0);
@@ -170,26 +188,26 @@ test("una imagen inválida no guarda nada", async () => {
 
 test("editar con una imagen ajena revierte y borra los archivos subidos", async () => {
   const { catalog, create, edit } = setup();
-  const first = await create.execute(details(), 1, []);
-  const other = await create.execute(details({ nombre: "Otra" }), 1, [{ bytes: png, type: "image/png" }]);
+  const first = await create.execute(details(), 1, gallery());
+  const other = await create.execute(details({ nombre: "Otra" }), 1, gallery({ bytes: png, type: "image/png" }));
   const foreignId = other.imagenes[0].id;
   const filesBefore = new Set(catalog.files);
   await assert.rejects(
-    edit.execute(first.id, details({ nombre: "No" }), [foreignId], [{ bytes: webp, type: "image/webp" }]),
+    edit.execute(first.id, details({ nombre: "No" }), [foreignId], gallery({ bytes: webp, type: "image/webp" })),
     rejects("plant_foreign_image"),
   );
   assert.deepEqual(catalog.files, filesBefore);
   assert.equal(catalog.plants.get(first.id)!.nombre, "Potus");
-  await assert.rejects(edit.execute(999, details(), [], []), rejects("plant_not_found"));
+  await assert.rejects(edit.execute(999, details(), [], gallery()), rejects("plant_not_found"));
 });
 
 test("editar no toca el stock y borra del storage solo las imágenes que nadie usa", async () => {
   const { catalog, create, edit } = setup();
-  const plant = await create.execute(details({ petFriendly: true }), 5, [{ bytes: webp, type: "image/webp" }]);
+  const plant = await create.execute(details({ petFriendly: true }), 5, gallery({ bytes: webp, type: "image/webp" }));
   const [image] = plant.imagenes;
   // Otra planta comparte un asset con esta: no hay que borrarlo del storage.
-  catalog.images.push({ id: 900, plantId: plant.id, url: "PotusComun" }, { id: 901, plantId: 999, url: "PotusComun" });
-  const saved = await edit.execute(plant.id, details({ nombre: "Potus dorado" }), [image.id, 900], []);
+  catalog.images.push({ id: 900, plantId: plant.id, url: "PotusComun", tipo: "icon" }, { id: 901, plantId: 999, url: "PotusComun", tipo: "icon" });
+  const saved = await edit.execute(plant.id, details({ nombre: "Potus dorado" }), [image.id, 900], gallery());
   assert.equal(saved.nombre, "Potus dorado");
   assert.equal(saved.stock, 5);
   assert.equal(saved.petFriendly, true, "un editor viejo conserva lo guardado");
@@ -199,8 +217,40 @@ test("editar no toca el stock y borra del storage solo las imágenes que nadie u
 
 test("sumar stock respeta el máximo y responde 404 si no existe", async () => {
   const { create, addStock } = setup();
-  const plant = await create.execute(details(), 5, []);
+  const plant = await create.execute(details(), 5, gallery());
   assert.equal((await addStock.execute(plant.id, 3)).stock, 8);
   await assert.rejects(addStock.execute(plant.id, 2_147_483_647), rejects("plant_stock_overflow"));
   await assert.rejects(addStock.execute(999, 1), rejects("plant_not_found"));
+});
+
+test("la miniatura se guarda aparte de la galería y una nueva reemplaza a la anterior", async () => {
+  const { catalog, create, edit } = setup();
+  const photo = { bytes: webp, type: "image/webp" };
+  const plant = await create.execute(details(), 1, { gallery: [photo, photo], thumbnail: { bytes: png, type: "image/png" } });
+  assert.deepEqual(plant.imagenes.map((image) => image.tipo), ["detail", "detail", "icon"]);
+  const oldThumbnail = plant.imagenes.find((image) => image.tipo === "icon")!;
+  const saved = await edit.execute(plant.id, details(), [], { gallery: [], thumbnail: photo });
+  const thumbnails = saved.imagenes.filter((image) => image.tipo === "icon");
+  assert.equal(thumbnails.length, 1);
+  assert.notEqual(thumbnails[0].url, oldThumbnail.url);
+  assert.equal(saved.imagenes.filter((image) => image.tipo === "detail").length, 2, "la galería no se toca");
+  assert.deepEqual(catalog.removedFiles, [oldThumbnail.url]);
+  const withoutThumbnail = await edit.execute(plant.id, details(), [thumbnails[0].id], gallery());
+  assert.ok(!withoutThumbnail.imagenes.some((image) => image.tipo === "icon"));
+});
+
+test("la imagen de una familia reemplaza a la anterior y se puede quitar", async () => {
+  const { catalog, create, setFamilyImage, removeFamilyImage } = setup();
+  await create.execute(details({ familia: "Potus" }), 1, gallery());
+  const image = { bytes: webp, type: "image/webp" };
+  await assert.rejects(setFamilyImage.execute("Nadie", image), rejects("family_not_found"));
+  assert.equal(catalog.files.size, 0, "si falla, no queda el archivo");
+  catalog.removedFiles = [];
+  const first = await setFamilyImage.execute("Potus", image);
+  const second = await setFamilyImage.execute("Potus", image);
+  assert.notEqual(first.imagen, second.imagen);
+  assert.deepEqual(catalog.removedFiles, [first.imagen]);
+  assert.deepEqual(await removeFamilyImage.execute("Potus"), { nombre: "Potus", imagen: null });
+  assert.equal(catalog.familyImages.size, 0);
+  assert.deepEqual(catalog.removedFiles, [first.imagen, second.imagen]);
 });

@@ -41,6 +41,8 @@ export interface PlantDetails {
 
 export const catalogErrors = {
   plantNotFound: () => new DomainError("not_found", "plant_not_found", "No se encontró la planta."),
+  familyNotFound: () =>
+    new DomainError("not_found", "family_not_found", "Ninguna planta tiene esa familia. Revisá el nombre."),
   nameRequired: () => new DomainError("invalid", "plant_name_required", "Ingresá el nombre del producto."),
   invalidOption: (attribute: Attribute) =>
     new DomainError(
@@ -127,6 +129,13 @@ export function increaseStock(current: number, amount: number): number {
 }
 
 export type ImageFormat = "jpg" | "png" | "webp";
+
+/**
+ * Tipos de imagen de una planta (columna imagenes.tipo). La miniatura es la de
+ * la tarjeta de la tienda; la galería son las fotos que se ven en la ficha.
+ */
+export const imageKinds = { thumbnail: "icon", gallery: "detail" } as const;
+export type ImageKind = (typeof imageKinds)[keyof typeof imageKinds];
 
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
