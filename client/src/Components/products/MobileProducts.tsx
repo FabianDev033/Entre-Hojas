@@ -3,9 +3,10 @@ import { AdminListSkeleton } from "../common";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Add, LeafCategory, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
-import { offerTitle } from "../../utils/offers";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
+import ProductTags from "./ProductTags";
+import { PlantThumb } from "./StockMeter";
 import VisibilityToggle from "./VisibilityToggle";
 import { useLowStockFilter } from "./useLowStockFilter";
 import Notice from "../common/Notice";
@@ -247,45 +248,32 @@ export default function MobileProducts({ draft }: { draft: StockDraft }) {
                 <StockEditor product={product} onClose={() => setEditingId(null)} />
               </li>
             ) : (
-              <li key={product.id} className="flex items-center gap-1 border-b border-black/30">
+              <li key={product.id} className="flex items-center gap-1 border-b border-black/15">
                 <button
                   type="button"
                   onClick={() => setEditingId(product.id)}
                   aria-label={`Sumar stock a ${product.nombre}`}
-                  className="grid min-w-0 flex-1 cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 text-left min-[400px]:grid-cols-[2rem_minmax(0,1fr)_auto] min-[400px]:gap-x-4">
-                  <span className="row-span-3 font-Manrope text-base text-black/80 min-[400px]:row-span-2">{product.id}</span>
-                  <span className="truncate font-Outfit text-lg text-black min-[400px]:text-xl">{product.nombre}</span>
-                  {/* Debajo de 400px el precio va en su propia línea, bajo el nombre, para que el nombre no quede en una letra. */}
-                  <span className="flex items-baseline gap-2 whitespace-nowrap font-Manrope text-lg text-black min-[400px]:block min-[400px]:text-right min-[400px]:text-xl">
-                    {money.format(finalPrice(product))}
-                    {product.discount > 0 && (
-                      <span className="text-sm text-black/50 line-through min-[400px]:hidden">
-                        {money.format(product.precio)}
-                      </span>
-                    )}
-                  </span>
-                  <span className={`flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80 ${product.discount > 0 ? "" : "min-[400px]:col-span-2"}`}>
-                    <span>
-                      {product.categoria ?? "Sin categoría"} ·{" "}
-                      <span className={product.stockBajo ? "font-medium text-cancel" : undefined}>
-                        Stock {product.stock}
-                      </span>{" "}
-                      · {product.ventas} ventas
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-4 text-left">
+                  <PlantThumb product={product} className={`size-12 rounded-xl min-[400px]:size-14 ${product.visible ? "" : "opacity-50"}`} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="truncate font-Outfit text-lg text-black min-[400px]:text-xl">{product.nombre}</span>
+                    <span className="flex items-baseline gap-2 whitespace-nowrap font-Manrope text-base text-black">
+                      {money.format(finalPrice(product))}
+                      {product.discount > 0 && (
+                        <span className="text-sm text-black/50 line-through">{money.format(product.precio)}</span>
+                      )}
                     </span>
-                    {product.stockBajo && <span className="text-cancel">Stock bajo</span>}
-                    {product.oferta && (
-                      <span className={product.oferta.disponible ? "text-primary-dark" : "text-black/50"}>
-                        Oferta {offerTitle(product.oferta)}
+                    <span className="font-Manrope text-sm text-black/60">
+                      <span className="block truncate">#{product.id} · {product.categoria ?? "Sin categoría"}</span>
+                      <span className="block truncate">
+                        <span className={product.stockBajo || product.stock === 0 ? "font-medium text-cancel" : undefined}>
+                          Stock {product.stock}
+                        </span>{" "}
+                        · {product.ventas} ventas
                       </span>
-                    )}
-                    {!product.visible && <span className="text-cancel">Oculto</span>}
-                    {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
-                  </span>
-                  {product.discount > 0 && (
-                    <span className="hidden self-start whitespace-nowrap text-right font-Manrope min-[400px]:block text-base text-black/50 line-through">
-                      {money.format(product.precio)}
                     </span>
-                  )}
+                    <ProductTags product={product} withStock />
+                  </span>
                 </button>
                 <VisibilityToggle product={product} className="size-10 min-[400px]:size-12" />
                 <Link

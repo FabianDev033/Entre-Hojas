@@ -1,4 +1,5 @@
 import type { Product } from "../../contexts/ProductsContext";
+import ProductTags from "./ProductTags";
 import { PlantThumb, StockMeter } from "./StockMeter";
 import { groupByLevel, levelText, maxAddition, type StockDraft } from "./stock";
 
@@ -76,9 +77,7 @@ export default function StockTable({ products, draft }: { products: Product[]; d
                     <span className="min-w-0">
                       <span className="block truncate font-Outfit text-lg">{product.nombre}</span>
                       {(!product.visible || !product.habilitado) && (
-                        <span className="block text-xs text-cancel">
-                          {!product.habilitado ? "Deshabilitado" : "Oculto en la tienda"}
-                        </span>
+                        <ProductTags product={{ ...product, oferta: null }} className="mt-1" />
                       )}
                     </span>
                   </span>

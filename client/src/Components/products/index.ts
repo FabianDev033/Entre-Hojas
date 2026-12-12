@@ -6,3 +6,4 @@ export { default as StockList } from "./StockList";
 export { default as ViewTabs } from "./ViewTabs";
 export { useProductsView } from "./useProductsView";
 export { useStockDraft, draftSummary } from "./stock";
+export { default as ProductTable } from "./ProductTable";
