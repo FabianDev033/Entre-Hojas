@@ -16,9 +16,14 @@
     <script>
       // Tema oscuro del panel: se aplica antes de que cargue React para que no parpadee en claro.
       // La clave es la misma que usa src/utils/adminTheme.ts.
+      // También pinta la barra de estado del celu (theme-color) del color del tema: mismos valores que THEME_COLORS.
       try {
         if (location.pathname.startsWith("/admin") && localStorage.getItem("entre-hojas:admin-theme") === "dark") {
           document.documentElement.dataset.theme = "dark";
+          var meta = document.createElement("meta");
+          meta.name = "theme-color";
+          meta.content = "#18141b";
+          document.head.appendChild(meta);
         }
       } catch {}
     </script>

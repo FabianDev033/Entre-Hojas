@@ -4,7 +4,7 @@
   "description": "Panel de administración del vivero Entre Hojas",
   "id": "/admin",
   "start_url": "/admin/ordenes",
-  "scope": "/admin",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "lang": "es-AR",
