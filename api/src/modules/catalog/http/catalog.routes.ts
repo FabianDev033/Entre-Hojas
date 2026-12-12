@@ -5,7 +5,7 @@ import { parseId } from "../../../utils/request.js";
 import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
 import type { PlantUploads, UploadedImage } from "../application/plant-commands.js";
-import { parseFormData, parsePlantCreate, parsePlantEdit, parseVisible } from "./plant.request.js";
+import { parseFormData, parsePlantCreate, parsePlantEdit, parseStockAdditions, parseVisible } from "./plant.request.js";
 import { uploadFamilyImage, uploadImages } from "./upload-images.js";
 import { parseOffer } from "./offer.request.js";
 
@@ -128,6 +128,14 @@ productsRouter.patch(
     const id = parseId(request.params.id);
     const { details, removedImageIds } = parsePlantEdit(parseFormData(request.body?.datos));
     response.json(await container.editPlant.execute(id, details, removedImageIds, uploadedImages(request)));
+  }),
+);
+
+/** Pantalla de stock: varios cambios juntos, todo o nada. */
+productsRouter.patch(
+  "/stock",
+  asyncHandler(async (request, response) => {
+    response.json(await container.addStocks.execute(parseStockAdditions(request.body)));
   }),
 );
 

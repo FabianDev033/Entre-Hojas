@@ -16,7 +16,7 @@ import { PurchaseQueries } from "../modules/purchases/application/purchase-queri
 import { EditPurchase, RegisterPurchase, VoidPurchase } from "../modules/purchases/application/purchase-commands.js";
 import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js";
 import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
-import { AddStock, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
+import { AddStock, AddStocks, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { RemoveFamilyImage, SetFamilyImage } from "../modules/catalog/application/family-commands.js";
 import { RemoveOffer, SaveOffer } from "../modules/catalog/application/offer-commands.js";
@@ -105,6 +105,7 @@ export const container = {
   createPlant: new CreatePlant(catalogUnitOfWork, imageStorage, catalogQueries),
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
   addStock: new AddStock(catalogUnitOfWork, catalogQueries),
+  addStocks: new AddStocks(catalogUnitOfWork),
   setPlantVisibility: new SetPlantVisibility(catalogUnitOfWork),
   setFamilyImage: new SetFamilyImage(catalogUnitOfWork, imageStorage),
   removeFamilyImage: new RemoveFamilyImage(catalogUnitOfWork, imageStorage),

@@ -181,6 +181,39 @@ export class AddStock {
   }
 }
 
+/** Un cambio de la pantalla de stock: sumar `cantidad` unidades a la planta `id`. */
+export interface StockAddition {
+  id: number;
+  cantidad: number;
+}
+
+/**
+ * Suma stock a varias plantas de una vez (pantalla de stock del panel). Todo o
+ * nada: si una planta no existe o se pasa del máximo, no se guarda ningún cambio.
+ * Los ids repetidos se juntan y se bloquean en orden para no cruzarse con otra
+ * transacción que toque las mismas plantas.
+ */
+export class AddStocks {
+  constructor(private readonly unitOfWork: CatalogUnitOfWork) {}
+
+  async execute(additions: StockAddition[]): Promise<{ id: number; stock: number }[]> {
+    const byPlant = new Map<number, number>();
+    for (const { id, cantidad } of additions) byPlant.set(id, (byPlant.get(id) ?? 0) + cantidad);
+    const ids = [...byPlant.keys()].sort((a, b) => a - b);
+    return this.unitOfWork.run(async ({ plants }) => {
+      const saved: { id: number; stock: number }[] = [];
+      for (const id of ids) {
+        const current = await plants.lockStock(id);
+        if (current === null) throw catalogErrors.plantNotFound();
+        const stock = increaseStock(current, byPlant.get(id)!);
+        await plants.setStock(id, stock);
+        saved.push({ id, stock });
+      }
+      return saved;
+    });
+  }
+}
+
 /** Muestra u oculta una planta en la tienda desde el inventario del panel. */
 export class SetPlantVisibility {
   constructor(private readonly unitOfWork: CatalogUnitOfWork) {}
