@@ -15,6 +15,12 @@ function ensureTag<K extends "link" | "meta">(tag: K, key: string, attributes: R
  * Hace instalable el panel: agrega el manifest y los meta de iOS solo en las
  * rutas del admin (la tienda no ofrece "instalar") y registra el service worker
  * con scope /admin. Se queda puesto al navegar a la tienda desde el panel: no molesta.
+ * El color de la barra de estado (meta theme-color) lo maneja utils/adminTheme.ts,
+ * porque sigue al tema claro u oscuro.
+ *
+ * El scope del manifest es "/" a propósito: cualquier página del sitio (login,
+ * /admin a secas, un link a la tienda) se abre dentro de la app sin la barra de
+ * Chrome con título y URL. En modo app, MainLayout manda la tienda al panel.
  */
 export function useAdminPwa() {
   useEffect(() => {
@@ -22,7 +28,6 @@ export function useAdminPwa() {
     // un login (como la protección de los previews de Vercel) recibe un 401.
     ensureTag("link", "manifest", { rel: "manifest", href: "/admin.webmanifest", crossorigin: "use-credentials" });
     ensureTag("link", "apple-icon", { rel: "apple-touch-icon", href: "/pwa/apple-touch-icon.png" });
-    ensureTag("meta", "theme", { name: "theme-color", content: "#eee6db" });
     ensureTag("meta", "capable", { name: "mobile-web-app-capable", content: "yes" });
     ensureTag("meta", "apple-capable", { name: "apple-mobile-web-app-capable", content: "yes" });
     ensureTag("meta", "apple-title", { name: "apple-mobile-web-app-title", content: "Entre Hojas" });
