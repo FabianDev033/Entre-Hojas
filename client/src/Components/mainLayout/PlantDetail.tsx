@@ -191,9 +191,14 @@ export default function PlantDetail({ id }: { id?: number }) {
     plant?.descripcion === "Descripcion"
       ? "El Potus Variegado es una de las plantas de interior más apreciadas por su elegante follaje verde con manchas y vetas en tonos crema o blanco. Su crecimiento vigoroso y su fácil mantenimiento la convierten en una excelente opción tanto para principiantes como para amantes de las plantas. Se adapta muy bien a espacios interiores con buena iluminación indirecta y requiere riegos moderados, permitiendo que el sustrato se seque ligeramente entre riegos. Puede cultivarse en macetas colgantes o guiarse como trepadora, aportando frescura y un toque natural a cualquier ambiente. Su combinación de colores y su resistencia hacen del Potus Variegado una de las plantas más versátiles y decorativas para el hogar u oficina"
       : plant?.descripcion;
-  const detailImages = plant?.imagenes.filter(
+  // La galería muestra las fotos de la ficha, no la miniatura de la tarjeta.
+  // Si la planta solo tiene miniatura, se muestra esa para no dejar la ficha vacía.
+  const galleryImages = plant?.imagenes.filter(
     (imagen) => imagen.tipo === "detail",
   );
+  const detailImages = galleryImages?.length
+    ? galleryImages
+    : plant?.imagenes.filter((imagen) => imagen.tipo === "icon");
   const calcPrice = (price: number, discount: number) => {
     return price - price * (discount / 100);
   };

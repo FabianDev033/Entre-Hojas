@@ -294,11 +294,12 @@ export default function Cart() {
               </button>
 
               {products.map(({ plant, quantity }) => {
-                const detailImage = plant.imagenes.find(
-                  ({ tipo }) => tipo === "detail",
-                );
-                const image = detailImage
-                  ? productImageUrl(detailImage.url)
+                // Igual que la tarjeta: la miniatura si tiene, si no la primera foto.
+                const cardImage =
+                  plant.imagenes.find(({ tipo }) => tipo === "icon") ??
+                  plant.imagenes[0];
+                const image = cardImage
+                  ? productImageUrl(cardImage.url)
                   : undefined;
                 const pricing = linePricing(plant, quantity);
                 const offer = plant.oferta;
