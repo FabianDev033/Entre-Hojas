@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
 import DashboardCharts from "./DashboardCharts";
+import { Skeleton } from "../common/Skeleton";
 const currencyFormatter = new Intl.NumberFormat("es-AR", {
   style: "currency",
   currency: "ARS",
@@ -34,7 +35,10 @@ export default function StatCard({
     stockStats,
     revenueStats,
     performanceStats,
+    isLoading,
   } = useDashboardStats();
+  // Solo la primera carga: cuando llega una orden nueva se actualiza sin volver a los recuadros.
+  const showSkeleton = isLoading && !salesStats;
 
   const [performance, setPerformance] = useState<"comparison" | "complete">(
     "comparison",
@@ -46,6 +50,32 @@ export default function StatCard({
   return (
     <div
       className={`w-full h-full bg-bg-light rounded-md shadow-[0px_4px_4px_0px_rgba(0,0,0,0.2)] flex flex-col justify-between px-3 py-2 text-black ${metric === "sumOrders" ? "col-start-3 row-start-2" : metric === "stock" ? "col-start-3 row-start-3" : metric === "revenue" ? "col-start-3 row-start-4" : metric === "performance" ? "col-span-2 row-span-3 col-start-1 row-start-2" : null}`}>
+      {showSkeleton ? (
+        <div aria-hidden={metric !== "sells"} className="flex h-full flex-col gap-3 py-1">
+          {/* Se anuncia una sola vez (en la primera tarjeta), no siete. */}
+          {metric === "sells" && (
+            <span role="status" className="sr-only">
+              Cargando estadísticas...
+            </span>
+          )}
+          <Skeleton className="h-6 w-32 rounded-full" />
+          {metric === "performance" ? (
+            <>
+              <Skeleton className="h-9 w-40 rounded-full" />
+              <Skeleton className="w-full flex-1 rounded-md" />
+            </>
+          ) : (
+            <div className="flex flex-1 items-end justify-between gap-4">
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-9 w-28 rounded-full" />
+                <Skeleton className="h-4 w-36 rounded-full" />
+              </div>
+              <Skeleton className="h-3/4 w-10 rounded-md" />
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       {metric === "sells" && (
         <>
           <span className="text-xl font-Outfit font-light">Ventas</span>
@@ -244,6 +274,8 @@ export default function StatCard({
             )}
           </div>
         </>
+      )}
+      </>
       )}
     </div>
   );
