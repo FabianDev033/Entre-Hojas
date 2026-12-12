@@ -116,6 +116,8 @@ export interface InventoryRowView {
   stockMinimo: number;
   /** Quedan stockMinimo unidades o menos (y el aviso está prendido). */
   stockBajo: boolean;
+  /** Imagen de la tarjeta (miniatura o primera foto), para la pantalla de stock. */
+  imagen: string | null;
 }
 
 /** Familia de plantas con su imagen para las categorías (null = la tienda usa su ícono). */

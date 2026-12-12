@@ -7,6 +7,7 @@ import { CatalogQueries, type CatalogReadModel, type PlantView } from "../../src
 import { RemoveFamilyImage, SetFamilyImage } from "../../src/modules/catalog/application/family-commands.js";
 import {
   AddStock,
+  AddStocks,
   CreatePlant,
   EditPlant,
   type CatalogRepositories,
@@ -161,6 +162,7 @@ const setup = () => {
     create: new CreatePlant(catalog, catalog, queries),
     edit: new EditPlant(catalog, catalog, queries),
     addStock: new AddStock(catalog, queries),
+    addStocks: new AddStocks(catalog),
     setFamilyImage: new SetFamilyImage(catalog, catalog),
     removeFamilyImage: new RemoveFamilyImage(catalog, catalog),
   };
@@ -221,6 +223,18 @@ test("sumar stock respeta el máximo y responde 404 si no existe", async () => {
   assert.equal((await addStock.execute(plant.id, 3)).stock, 8);
   await assert.rejects(addStock.execute(plant.id, 2_147_483_647), rejects("plant_stock_overflow"));
   await assert.rejects(addStock.execute(999, 1), rejects("plant_not_found"));
+});
+
+test("sumar stock a varias plantas junta repetidos y es todo o nada", async () => {
+  const { catalog, create, addStocks } = setup();
+  const potus = await create.execute(details(), 5, gallery());
+  const monstera = await create.execute(details({ nombre: "Monstera" }), 0, gallery());
+  assert.deepEqual(
+    await addStocks.execute([{ id: monstera.id, cantidad: 4 }, { id: potus.id, cantidad: 2 }, { id: potus.id, cantidad: 1 }]),
+    [{ id: potus.id, stock: 8 }, { id: monstera.id, stock: 4 }],
+  );
+  await assert.rejects(addStocks.execute([{ id: potus.id, cantidad: 1 }, { id: 999, cantidad: 1 }]), rejects("plant_not_found"));
+  assert.equal(catalog.plants.get(potus.id)!.stock, 8, "no guarda nada si falla una");
 });
 
 test("la miniatura se guarda aparte de la galería y una nueva reemplaza a la anterior", async () => {

@@ -36,6 +36,7 @@ Object.assign(container.removeOffer, { execute: stub("removeOffer") });
 Object.assign(container.createPlant, { execute: stub("createProduct") });
 Object.assign(container.editPlant, { execute: stub("saveEdit") });
 Object.assign(container.addStock, { execute: stub("updateStock") });
+Object.assign(container.addStocks, { execute: stub("updateStocks") });
 Object.assign(container.setPlantVisibility, { execute: stub("setVisibility") });
 Object.assign(container.getDashboard, { execute: stub("getDashboard") });
 
@@ -78,6 +79,7 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["PATCH", "/ordenes/1/estado"],
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock", { cantidad: 1 }],
+  ["PATCH", "/productos/stock", { cambios: [{ id: 1, cantidad: 1 }] }],
   ["PATCH", "/productos/1/visibilidad", { visible: false }],
   ["GET", "/productos/ofertas"],
   ["PUT", "/productos/1/oferta", { cantidad: 3, precio: 18000, activa: true }],
