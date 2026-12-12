@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FormSkeleton } from "../../Components/common";
 import { Link, useParams } from "react-router-dom";
 import PurchaseForm from "../../Components/admin/PurchaseForm";
 import type { Product } from "../../contexts/ProductsContext";
@@ -69,7 +70,7 @@ export default function PurchaseEditor() {
             </Link>
           </div>
         ) : !data || data.id !== id ? (
-          <p role="status">Cargando compra...</p>
+          <FormSkeleton label="Cargando compra..." fields={4} />
         ) : data.purchase?.anulada ? (
           <div>
             <h1 className="font-Outfit text-3xl">Compra anulada</h1>

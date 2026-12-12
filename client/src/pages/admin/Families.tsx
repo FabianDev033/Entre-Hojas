@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, type ChangeEvent } from "react";
+import { AdminListSkeleton } from "../../Components/common";
 import { toast } from "react-toastify";
 import { LeafCategory } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
@@ -86,7 +87,7 @@ export default function Families() {
         </p>
       </header>
 
-      {loading && <p role="status">Cargando familias...</p>}
+      {loading && <AdminListSkeleton label="Cargando familias..." rows={4} thumb />}
       {error && <p role="alert" className="text-cancel">{error}</p>}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-2xl bg-bg-light p-6 text-center text-black/70 shadow-sm">

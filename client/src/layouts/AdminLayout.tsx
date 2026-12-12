@@ -1,4 +1,5 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { AdminListSkeleton, Skeleton } from "../Components/common";
 import { Menu } from "../Components/common";
 import { AdminBottomNav } from "../Components/adminLayout";
 import { DashboardStatsProvider } from "../contexts/DashboardStatsContext";
@@ -9,12 +10,14 @@ import { useAdminPwa } from "../hooks/useAdminPwa";
 
 export default function AdminLayout() {
   const { currentUser, isLoading } = useAuth();
+  const location = useLocation();
   useAdminPwa();
 
   if (isLoading) {
     return (
-      <main className="min-h-svh bg-bg-dark p-6 font-Manrope" role="status">
-        Verificando sesión...
+      <main className="flex min-h-svh flex-col gap-6 bg-bg-dark p-6 font-Manrope">
+        <Skeleton className="h-8 w-48 rounded-full" />
+        <AdminListSkeleton label="Verificando sesión..." rows={4} className="max-w-2xl" />
       </main>
     );
   }
@@ -31,7 +34,9 @@ export default function AdminLayout() {
         <DashboardStatsProvider>
           <OrdersProvider>
             <PushProvider>
-              <Outlet />
+              <div key={location.pathname} className="animate-fade-in">
+                <Outlet />
+              </div>
             </PushProvider>
           </OrdersProvider>
         </DashboardStatsProvider>

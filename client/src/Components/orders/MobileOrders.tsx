@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Arrow2, Search } from "../../assets/icons";
 import LiveStatus from "./LiveStatus";
+import { AdminListSkeleton } from "../common";
 import PushPrompt from "./PushPrompt";
 import { Logo } from "../../assets/images";
 import {
@@ -101,7 +102,7 @@ function OrderCard({
       </button>
 
       {isOpen && (
-        <div id={panelId} className="flex flex-col gap-4 border-t border-black/20 px-4 pb-4 pt-4 font-Manrope text-black">
+        <div id={panelId} className="flex animate-expand flex-col gap-4 border-t border-black/20 px-4 pb-4 pt-4 font-Manrope text-black">
           {(status === "confirmed" || status === "canceled") && (
             <span
               className={`w-fit rounded-full px-3 py-1 text-sm ${status === "confirmed" ? "bg-primary/60" : "bg-rose"}`}>
@@ -284,7 +285,7 @@ export default function MobileOrders() {
         </div>
       )}
 
-      {isLoading && <p className="font-Manrope text-black">Cargando órdenes...</p>}
+      {isLoading && <AdminListSkeleton label="Cargando órdenes..." rows={5} />}
       {error && <p className="font-Manrope text-cancel" role="alert">{error}</p>}
 
       {!isLoading && !error && (

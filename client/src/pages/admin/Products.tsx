@@ -13,7 +13,7 @@ import {
   Tag,
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
-import { DiscountBadge } from "../../Components/common";
+import { AdminListSkeleton, DiscountBadge } from "../../Components/common";
 import { MobileProducts, VisibilityToggle, useLowStockFilter } from "../../Components/products";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 
@@ -158,7 +158,7 @@ export default function Products() {
         </div>
 
         {isLoading && (
-          <p className="py-6 font-Manrope">Cargando productos...</p>
+          <AdminListSkeleton label="Cargando productos..." rows={8} card={false} className="pt-4" />
         )}
         {error && (
           <p role="alert" className="py-6 font-Manrope text-red-800">
