@@ -6,6 +6,7 @@ import {
   type DailyPurchases,
   type Dashboard,
   type PeriodStats,
+  type PlantThreshold,
 } from "../domain/statistics.js";
 
 /** Puerto de lectura sobre órdenes, compras y plantas. Rangos de fechas [desde, hasta). */
@@ -18,6 +19,8 @@ export interface StatisticsReadModel {
   firstActivityMonth(): Promise<string | null>;
   /** Plantas con stock tocado más recientemente. */
   recentStock(limit: number): Promise<Dashboard["stock"]>;
+  /** Plantas que tienen umbral de stock bajo (stockMinimo mayor a 0). */
+  stockThresholds(): Promise<PlantThreshold[]>;
 }
 
 /** Fotos de meses cerrados. Una vez guardado, un mes no se reescribe. */
@@ -70,11 +73,12 @@ export class GetDashboard {
     const { month, day } = await this.readModel.today();
     const from = firstDay(addMonths(month, -1));
     const to = firstDay(addMonths(month, 1));
-    const [dailyOrders, dailyPurchases, saved, stock] = await Promise.all([
+    const [dailyOrders, dailyPurchases, saved, stock, thresholds] = await Promise.all([
       this.readModel.dailyOrders(from, to),
       this.readModel.dailyPurchases(from, to),
       this.snapshots.find(addMonths(month, -11), month),
       this.readModel.recentStock(3),
+      this.readModel.stockThresholds(),
     ]);
     const inMonth = <T extends { date: string }>(rows: readonly T[]) =>
       rows.filter((row) => row.date.startsWith(`${month}-`));
@@ -86,6 +90,7 @@ export class GetDashboard {
       dailyOrders,
       dailyPurchases,
       stock,
+      thresholds,
     });
   }
 }

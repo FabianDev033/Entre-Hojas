@@ -10,41 +10,31 @@ import OrdersDonut from "./OrdersDonut";
 import ThemeToggle from "./ThemeToggle";
 import { Skeleton } from "../common";
 import Notice from "../common/Notice";
-
-const money = new Intl.NumberFormat("es-AR", {
-  style: "currency",
-  currency: "ARS",
-  maximumFractionDigits: 0,
-});
-const percentage = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
-const variationText = (value: number) =>
-  `${value > 0 ? "+" : ""}${percentage.format(value)}%`;
+import { LowStockCount, LowStockList, PerformanceEmpty, VariationChip } from "./DashboardBits";
+import { capitalize, money, previousOf, todayLabel } from "../../utils/dashboardFormat";
 
 type Period = "current" | "previous";
 
-function Variation({ value }: { value: number | null }) {
-  if (value === null) return null;
-  return (
-    <p className="font-Manrope text-sm text-black/80">
-      <span className="text-alt">{variationText(value)}</span> vs último mes
-    </p>
-  );
-}
+/** Variación contra el mes pasado; en "Mes pasado" no se muestra. */
+type Change = { variation: number; current: number; previous: number } | null;
 
 function MetricCard({
   title,
   value,
-  variation,
+  change,
+  wide = false,
 }: {
   title: string;
   value: string;
-  variation: number | null;
+  change: Change;
+  /** A todo el ancho entra el "vs mes pasado" al lado del chip. */
+  wide?: boolean;
 }) {
   return (
     <article className="flex flex-col gap-4 rounded-xl bg-bg-light p-4 shadow-sm">
       <h3 className="font-Outfit text-base text-black">{title}</h3>
       <p className="font-Manrope text-3xl text-black">{value}</p>
-      <Variation value={variation} />
+      {change && <VariationChip {...change} short={!wide} />}
     </article>
   );
 }
@@ -76,10 +66,12 @@ export default function MobileDashboard() {
   const purchases = month?.purchases ?? 0;
   const profit = sales - purchases;
 
-  const today = new Date()
-    .toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })
-    .replace(/^./, (char) => char.toUpperCase());
-  const userName = currentUser?.user.replace(/^./, (char) => char.toUpperCase());
+  const today = todayLabel();
+  const userName = capitalize(currentUser?.user);
+  const hasSales = (performanceComparisonStats?.days ?? []).some(
+    ({ current, previous }) => current.sales > 0 || previous.sales > 0,
+  );
+  const lowStock = stockStats?.low ?? [];
 
   const handleLogout = () => {
     logout()
@@ -113,9 +105,12 @@ export default function MobileDashboard() {
           <p className="animate-fade-in font-Manrope text-5xl font-medium">{money.format(profit)}</p>
         )}
         {isCurrent && revenueStats && (
-          <p className="font-Manrope text-base">
-            {variationText(revenueStats.variation)} vs último mes
-          </p>
+          <VariationChip
+            onDark
+            variation={revenueStats.variation}
+            current={revenueStats.profit}
+            previous={revenueStats.history.at(-2)?.profit ?? 0}
+          />
         )}
         <div className="mt-4 grid grid-cols-2 border-t border-bg-light/40 pt-4">
           <div className="flex flex-col gap-2 pr-4">
@@ -160,34 +155,55 @@ export default function MobileDashboard() {
 
       <section className="flex flex-col gap-2 rounded-xl bg-bg-light p-4 shadow-sm">
         <h2 className="text-lg">Desempeño</h2>
-        <p className="font-Manrope text-3xl">{money.format(sales)}</p>
-        <div className="h-48">
-          <DashboardCharts metric="comparison" compact />
-        </div>
-        <div className="flex gap-4 font-Manrope text-sm">
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-alt" />
-            Este mes
-          </span>
-          <span className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-alt/30" />
-            Mes pasado
-          </span>
-        </div>
+        {hasSales || isLoading ? (
+          <>
+            <p className="font-Manrope text-3xl">{money.format(sales)}</p>
+            <div className="h-48">
+              <DashboardCharts metric="comparison" compact />
+            </div>
+            <div className="flex gap-4 font-Manrope text-sm">
+              <span className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-alt" />
+                Este mes
+              </span>
+              <span className="flex items-center gap-2">
+                <span className="h-3 w-3 rounded-full bg-alt/30" />
+                Mes pasado
+              </span>
+            </div>
+          </>
+        ) : (
+          <PerformanceEmpty />
+        )}
       </section>
 
-      <h2 className="text-3xl">Métricas</h2>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-2xl">Métricas</h2>
+        {isCurrent && <span className="font-Manrope text-sm text-black/60">vs mes pasado</span>}
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <MetricCard
           title="Ventas"
           value={money.format(sales)}
-          variation={isCurrent ? (salesStats?.variation ?? 0) : null}
+          change={
+            isCurrent
+              ? { variation: salesStats?.variation ?? 0, current: sales, previous: previousOf(salesStats?.history) }
+              : null
+          }
         />
         <MetricCard
           title="Órdenes"
           value={String(month?.orders ?? 0)}
-          variation={isCurrent ? (orderStats?.variation ?? 0) : null}
+          change={
+            isCurrent
+              ? {
+                  variation: orderStats?.variation ?? 0,
+                  current: month?.orders ?? 0,
+                  previous: previousOf(orderStats?.history),
+                }
+              : null
+          }
         />
       </div>
 
@@ -196,29 +212,29 @@ export default function MobileDashboard() {
         <OrdersDonut summary={month?.summaryOrders} size="lg" />
       </section>
 
-      <div className="grid grid-cols-2 gap-4">
-        <MetricCard
-          title="Valor órdenes promedio"
-          value={money.format(month?.averageOrderValue ?? 0)}
-          variation={isCurrent ? (aovStats?.variation ?? 0) : null}
-        />
-        <article className="flex flex-col gap-2 rounded-xl bg-bg-light p-4 shadow-sm">
-          <h3 className="font-Outfit text-base">Stock</h3>
-          <ul className="flex flex-col font-Manrope text-sm">
-            {(stockStats?.updates ?? []).slice(0, 3).map((plant) => (
-              <li
-                key={plant.id}
-                className="flex justify-between gap-2 border-b border-black/15 py-2 last:border-0">
-                <span className="truncate">{plant.nombre}</span>
-                <span>{plant.stock}</span>
-              </li>
-            ))}
-            {stockStats?.updates.length === 0 && (
-              <li className="py-2 text-black/60">Sin movimientos</li>
-            )}
-          </ul>
-        </article>
-      </div>
+      <MetricCard
+        wide
+        title="Promedio por orden"
+        value={money.format(month?.averageOrderValue ?? 0)}
+        change={
+          isCurrent
+            ? {
+                variation: aovStats?.variation ?? 0,
+                current: month?.averageOrderValue ?? 0,
+                previous: previousOf(aovStats?.history),
+              }
+            : null
+        }
+      />
+
+      {/* El stock es de hoy: no cambia con Este mes / Mes pasado. */}
+      <section className="flex flex-col gap-2 rounded-xl bg-bg-light p-4 shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-Outfit text-base">Stock bajo</h3>
+          <LowStockCount count={lowStock.length} />
+        </div>
+        <LowStockList plants={lowStock} limit={3} />
+      </section>
 
       {/* Mismo estilo para los dos: son las dos salidas del panel. */}
       <div className={`grid gap-4 ${installed ? "grid-cols-1" : "grid-cols-2"}`}>

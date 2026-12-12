@@ -1,5 +1,6 @@
 import { Money } from "../../../shared/domain/money.js";
 import { orderStatuses, saleStatuses, type OrderStatus } from "../../orders/domain/order.js";
+import { isLowStock } from "../../catalog/domain/plant.js";
 
 /** Cantidad de órdenes por estado. */
 export type StatusCounts = Record<OrderStatus, number>;
@@ -43,6 +44,8 @@ export interface Dashboard {
   averageOrderValuePrev: number;
   summaryOrders: StatusCounts;
   stock: { id: number; nombre: string; stock: number; actualizado: Date | null }[];
+  /** Plantas en stock bajo según su propio umbral, la más urgente primero. */
+  lowStock: PlantThreshold[];
   purchasesTotal: number;
   purchasesPrev: number;
   history: MonthlyStats[];
@@ -52,6 +55,27 @@ export interface Dashboard {
     previous: PeriodStats;
     days: { day: number; current: DailyStats; previous: DailyStats }[];
   };
+}
+
+/** Stock de una planta y su umbral de aviso (0 = sin aviso). */
+export interface PlantThreshold {
+  id: number;
+  nombre: string;
+  stock: number;
+  stockMinimo: number;
+}
+
+/**
+ * Las plantas en stock bajo (misma regla que el catálogo), ordenadas por urgencia:
+ * agotadas primero y después las que están más lejos de su mínimo.
+ */
+export function lowStockFirst(plants: readonly PlantThreshold[]): PlantThreshold[] {
+  return plants
+    .filter((plant) => isLowStock(plant.stock, plant.stockMinimo))
+    .sort(
+      (a, b) =>
+        a.stock / a.stockMinimo - b.stock / b.stockMinimo || a.stock - b.stock || a.nombre.localeCompare(b.nombre, "es"),
+    );
 }
 
 export const emptyCounts = (): StatusCounts =>
@@ -128,6 +152,7 @@ export function buildDashboard(input: {
   dailyOrders: readonly DailyOrders[];
   dailyPurchases: readonly DailyPurchases[];
   stock: Dashboard["stock"];
+  thresholds: readonly PlantThreshold[];
 }): Dashboard {
   const { month, day, current, saved } = input;
   const months = (from: string, count: number) =>
@@ -158,6 +183,7 @@ export function buildDashboard(input: {
     averageOrderValuePrev: percentageChange(current.averageOrderValue, previous.averageOrderValue),
     summaryOrders: current.summaryOrders,
     stock: input.stock,
+    lowStock: lowStockFirst(input.thresholds),
     purchasesTotal: current.purchases,
     purchasesPrev: previous.purchases,
     history,
