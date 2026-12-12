@@ -46,7 +46,7 @@ export default function Menu() {
       },
     },
     {
-      name: "Ordenes",
+      name: "Órdenes",
       icon: <Orders className="w-7 aspect-square" />,
       path: "/admin/ordenes",
       navigate: () => {
