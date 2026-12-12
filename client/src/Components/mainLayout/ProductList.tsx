@@ -105,7 +105,7 @@ export default function ProductList({
   };
 
   return (
-    <section className="flex min-h-[calc(100svh-64px)] w-full flex-col items-center bg-bg-light pt-0">
+    <section className="flex min-h-[calc(100svh-64px)] w-full flex-col items-center pt-0">
       {showTitle && title && (
         <h2 className="mx-auto w-full max-w-6xl self-start px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-8 lg:pt-4 lg:text-2xl">
           {title}
@@ -131,7 +131,7 @@ export default function ProductList({
       )}
 
       {!isLoading && !error && (
-        <div className="mx-auto mt-5 grid w-full max-w-6xl grid-cols-2 items-stretch justify-center gap-3 bg-bg-light px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
+        <div className="mx-auto mt-5 grid w-full max-w-6xl grid-cols-2 items-stretch justify-center gap-3 px-4 pb-28 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:pb-20 lg:grid-cols-4 lg:gap-6 lg:px-8 lg:pb-16">
           {filteredPlants.map((plant) => (
             <article
               key={plant.id}
