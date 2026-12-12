@@ -34,6 +34,12 @@ test("an order that leaves a plant at its threshold shows it as low stock", {
     assert.equal(after?.stock, 3);
     assert.equal(after?.stockMinimo, 3);
     assert.equal(after?.stockBajo, true);
+    // El dashboard la muestra en "Stock bajo" con su mínimo.
+    const dashboard = await container.getDashboard.execute();
+    assert.deepEqual(
+      dashboard.lowStock.find((row) => row.id === plant.id),
+      { id: plant.id, nombre: plant.nombre, stock: 3, stockMinimo: 3 },
+    );
   } finally {
     await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);

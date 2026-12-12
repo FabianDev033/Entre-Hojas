@@ -25,6 +25,14 @@ export type StockUpdate = {
   actualizado: string;
 };
 
+/** Planta en stock bajo: su stock y el mínimo con el que avisa. */
+export type LowStockPlant = {
+  id: number;
+  nombre: string;
+  stock: number;
+  stockMinimo: number;
+};
+
 export type PerformanceItem = {
   month: string;
   revenue: number;
@@ -78,6 +86,8 @@ type DashboardResponse = {
   averageOrderValuePrev: number;
   summaryOrders: OrderSummary;
   stock: StockUpdate[];
+  /** Ya ordenadas por urgencia (agotadas primero). */
+  lowStock: LowStockPlant[];
   purchasesTotal: number;
   purchasesPrev: number;
   history: DashboardHistoryItem[];
@@ -109,6 +119,7 @@ export type SummaryOrdersStats = OrderSummary & {
 
 export type StockStats = {
   updates: StockUpdate[];
+  low: LowStockPlant[];
 };
 
 export type RevenueStats = {
@@ -233,7 +244,7 @@ export function DashboardStatsProvider({ children }: { children: ReactNode }) {
         })),
       },
       summaryOrdersStats: { total: stats.orderTotal, ...stats.summaryOrders },
-      stockStats: { updates: stats.stock },
+      stockStats: { updates: stats.stock, low: stats.lowStock },
       revenueStats: {
         sales: stats.salesTotal,
         purchases: stats.purchasesTotal,

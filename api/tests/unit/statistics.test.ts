@@ -10,6 +10,7 @@ import {
   type DailyOrders,
   type DailyPurchases,
   type PeriodStats,
+  lowStockFirst,
 } from "../../src/modules/statistics/domain/statistics.js";
 import {
   CaptureCompletedMonths,
@@ -58,6 +59,7 @@ test("el dashboard compara contra el mes anterior guardado y arma los días", ()
     dailyOrders: [orders("2026-11-02", { confirmado: 1 }, 100_000), orders("2026-12-02", { confirmado: 1 }, 200_000)],
     dailyPurchases: [],
     stock: [],
+    thresholds: [],
   });
   assert.equal(dashboard.salesTotal, 2000);
   assert.equal(dashboard.salesPrev, 100);
@@ -93,6 +95,12 @@ class InMemoryStatistics implements StatisticsReadModel, MonthlySnapshots {
   async recentStock() {
     return [];
   }
+  async stockThresholds() {
+    return [
+      { id: 1, nombre: "Potus", stock: 5, stockMinimo: 2 },
+      { id: 2, nombre: "Calathea", stock: 2, stockMinimo: 4 },
+    ];
+  }
   async find(from: string, to: string) {
     return [...this.saved.values()].filter((stats) => stats.month >= from && stats.month < to);
   }
@@ -117,4 +125,16 @@ test("se guarda una foto por mes cerrado, una sola vez, y el mes en curso no", a
   const dashboard = await new GetDashboard(store, store, capture).execute();
   assert.equal(dashboard.salesTotal, 100);
   assert.deepEqual(dashboard.history.map((month) => month.sales), [500, 0, 0, 100]);
+  assert.deepEqual(dashboard.lowStock.map((plant) => plant.nombre), ["Calathea"]);
+});
+
+test("stock bajo: misma regla que el catálogo, agotadas primero y después por cercanía al mínimo", () => {
+  const plants = [
+    { id: 1, nombre: "Sin aviso", stock: 0, stockMinimo: 0 },
+    { id: 2, nombre: "Con stock", stock: 4, stockMinimo: 3 },
+    { id: 3, nombre: "Justo en el mínimo", stock: 3, stockMinimo: 3 },
+    { id: 4, nombre: "Agotada", stock: 0, stockMinimo: 2 },
+    { id: 5, nombre: "Casi agotada", stock: 1, stockMinimo: 4 },
+  ];
+  assert.deepEqual(lowStockFirst(plants).map((plant) => plant.nombre), ["Agotada", "Casi agotada", "Justo en el mínimo"]);
 });

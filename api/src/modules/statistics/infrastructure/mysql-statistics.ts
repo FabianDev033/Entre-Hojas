@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, isNotNull, lt, sql } from "drizzle-orm";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
 import { Money } from "../../../shared/domain/money.js";
 import { compras, monthlyStatistics, ordenes, plantas } from "../../../db/schema.js";
@@ -71,6 +71,13 @@ export class MySqlStatistics implements StatisticsReadModel {
       .where(isNotNull(plantas.actualizado))
       .orderBy(desc(plantas.actualizado))
       .limit(limit);
+  }
+
+  stockThresholds() {
+    return this.db
+      .select({ id: plantas.id, nombre: plantas.nombre, stock: plantas.stock, stockMinimo: plantas.stockMinimo })
+      .from(plantas)
+      .where(gt(plantas.stockMinimo, 0));
   }
 }
 
