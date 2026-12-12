@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { offerTitle } from "../../utils/offers";
 import {
   Accept,
   Add,
@@ -9,6 +10,7 @@ import {
   List,
   Search,
   Subtract,
+  Tag,
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
 import { DiscountBadge } from "../../Components/common";
@@ -103,6 +105,10 @@ export default function Products() {
           </button>
         )}
 
+        <Link to="/admin/ofertas" aria-label="Ver ofertas" title="Ofertas">
+          <Tag aria-hidden="true" className="w-8 aspect-square text-black" />
+        </Link>
+
         <div className="relative z-10 justify-self-center flex items-center py-2 px-4 bg-bg-light rounded-sm shadow-md border border-alt-dark">
           <input
             className="text-sm font-Manrope focus:outline-none"
@@ -178,6 +184,11 @@ export default function Products() {
                   <span className="flex items-center gap-2">
                     <span className="text-center">
                       {product.nombre}
+                      {product.oferta && (
+                        <span className={`block text-xs ${product.oferta.disponible ? "text-primary-dark" : "text-black/50"}`}>
+                          Oferta {offerTitle(product.oferta)}
+                        </span>
+                      )}
                       {!product.visible && <span className="block text-xs text-cancel">Oculto en la tienda</span>}
                       {!product.habilitado && <span className="block text-xs text-cancel">Deshabilitado</span>}
                     </span>

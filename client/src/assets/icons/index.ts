@@ -57,3 +57,5 @@ export { default as Bell } from "./Bell";
 export { default as PhoneBell } from "./PhoneBell";
 export { default as Eye } from "./Eye";
 export { default as EyeOff } from "./EyeOff";
+export { default as Tag } from "./Tag";
+export { default as Star } from "./Star";

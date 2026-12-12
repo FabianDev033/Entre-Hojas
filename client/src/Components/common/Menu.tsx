@@ -8,6 +8,7 @@ import {
   Bag,
   LogOut,
   Plant,
+  Tag,
 } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -56,6 +57,14 @@ export default function Menu() {
       path: "/admin/productos",
       navigate: () => {
         navigate("productos");
+      },
+    },
+    {
+      name: "Ofertas",
+      icon: <Tag className="w-7 aspect-square" />,
+      path: "/admin/ofertas",
+      navigate: () => {
+        navigate("ofertas");
       },
     },
     {

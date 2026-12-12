@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Add, List, Pen, Search, Subtract } from "../../assets/icons";
+import { Add, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
+import { offerTitle } from "../../utils/offers";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
 import VisibilityToggle from "./VisibilityToggle";
@@ -183,6 +184,12 @@ export default function MobileProducts() {
       </header>
 
       <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <Link
+          to="/admin/ofertas"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
+          <Tag aria-hidden="true" className="h-5 w-5" />
+          Ofertas
+        </Link>
         {[null, ...categories].map((value) => (
           <button
             key={value ?? "todos"}
@@ -220,6 +227,11 @@ export default function MobileProducts() {
                   <span>
                     {product.categoria ?? "Sin categoría"} · Stock {product.stock} · {product.ventas} ventas
                   </span>
+                  {product.oferta && (
+                    <span className={product.oferta.disponible ? "text-primary-dark" : "text-black/50"}>
+                      Oferta {offerTitle(product.oferta)}
+                    </span>
+                  )}
                   {!product.visible && <span className="text-cancel">Oculto</span>}
                   {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
                 </span>
