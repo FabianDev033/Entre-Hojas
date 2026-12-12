@@ -1,21 +1,58 @@
-export default function ShippingModal({onClose}:{onClose:()=>void}) {
+import type { ReactNode } from "react";
+import { Location, Phone, Truck, Wallet } from "../../assets/icons";
+import DetailSheet from "./DetailSheet";
+
+function InfoRow({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <article className='fixed inset-0 z-30 animate-fade-in backdrop-blur-[1px] bg-black/75 flex flex-col justify-end' onClick={onClose}>
-          <div className='relative mx-auto h-[min(66.667svh,36rem)] w-full max-w-xl animate-sheet-up overflow-y-auto bg-bg-dark rounded-t-md sm:rounded-t-xl' onClick={(e)=> e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="shipping-modal-title">
-            <div className="mt-4 flex flex-col gap-3 px-2 text-black font-normal">
-              <span id="shipping-modal-title" className="font-Outfit text-lg ">Envio y forma de pago</span>
-              <span className="font-Manrope font-light text-sm ">Una vez que realice su pedido, nos pondremos en contacto con usted a través de WhatsApp para confirmar la compra y coordinar el día y horario de entrega.</span>
-              <span className="font-Outfit text-lg ">El envío es totalmente gratuito</span>
-              <ul className="font-Manrope font-light text-sm px-4 list-disc flex flex-col gap-3">
-                <li><span className="font-medium">Villa Mercedes</span>: realizamos entregas a la mayor brevedad posible, según disponibilidad.</li>
-                <li><span className="font-medium">San Luis capital</span>: las entregas se realizan durante el fin de semana y le informaremos con anticipación el horario previsto.</li>
-              </ul>
-              <div className="font-Manrope font-light text-sm flex flex-col">
-                <span>El pago se efectúa al momento de la entrega del pedido.</span>
-                <span>Puede abonarlo en efectivo o mediante transferencia bancaria.</span>
-              </div>
-            </div>
-          </div>
-        </article>
-  )
+    <li className="flex gap-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/25 text-primary-dark">
+        {icon}
+      </span>
+      <div className="flex flex-col gap-1 pt-1">
+        <span className="font-Outfit text-base text-black">{title}</span>
+        <div className="font-Manrope text-sm font-light text-black/70">{children}</div>
+      </div>
+    </li>
+  );
+}
+
+/** Envío y forma de pago: lista con íconos, todo a la vista. */
+export default function ShippingModal({ onClose }: { onClose: () => void }) {
+  return (
+    <DetailSheet
+      title="Envío y forma de pago"
+      onClose={onClose}
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-12 w-full cursor-pointer rounded-lg bg-primary-dark/15 font-Outfit text-lg text-primary-dark">
+          Entendido
+        </button>
+      }>
+      <ul className="flex flex-col gap-5">
+        <InfoRow icon={<Truck className="size-6" />} title="Envío gratis">
+          Sin costo extra, en toda la zona de entrega.
+        </InfoRow>
+        <InfoRow icon={<Location className="h-5 w-4 [&_path]:fill-current" />} title="Zonas y tiempos">
+          <ul className="mt-1 flex flex-col gap-2">
+            <li>
+              <span className="font-medium text-black">Villa Mercedes:</span> entregamos a la mayor brevedad posible,
+              según disponibilidad.
+            </li>
+            <li>
+              <span className="font-medium text-black">San Luis capital:</span> entregamos el fin de semana y te avisamos
+              el horario con anticipación.
+            </li>
+          </ul>
+        </InfoRow>
+        <InfoRow icon={<Wallet className="size-5" />} title="Pagás al recibir">
+          En efectivo o por transferencia bancaria, al momento de la entrega.
+        </InfoRow>
+        <InfoRow icon={<Phone className="size-4" />} title="Coordinamos por WhatsApp">
+          Después de tu pedido te escribimos para confirmar la compra y acordar día y horario.
+        </InfoRow>
+      </ul>
+    </DetailSheet>
+  );
 }

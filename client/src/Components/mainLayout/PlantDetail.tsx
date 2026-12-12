@@ -465,6 +465,9 @@ export default function PlantDetail({ id }: { id?: number }) {
           }}
           setSelectedQuantity={setSelectedQuantity}
           selectedQuantity={selectedQuantity}
+          unit={discountedUnit(plant.precio, plant.discount)}
+          stock={plant.stock}
+          offer={plant.oferta}
         />
       )}
       {showShippingModal && (
@@ -479,8 +482,8 @@ export default function PlantDetail({ id }: { id?: number }) {
 }
 
 /**
- * Aviso de la oferta por cantidad en la ficha. Antes de llegar a la cantidad
- * invita a elegirla; después muestra el total con el descuento ya aplicado.
+ * Aviso de la oferta por cantidad en la ficha. Muestra el precio del pack contra el normal; si todavía no se eligió esa cantidad,
+ * invita a elegirla con un botón.
  */
 function OfferNotice({
   offer,
@@ -496,28 +499,23 @@ function OfferNotice({
   onChoose: (quantity: number) => void;
 }) {
   const pricing = priceWithOffer(unit, quantity, offer);
-  const packSaving = unit * offer.cantidad - offer.precio;
   return (
     <div className="mt-2 flex flex-col gap-2 rounded-md border border-alt-dark/40 bg-alt-dark/10 px-4 py-3 font-Manrope text-sm text-black">
       <p>
         <span className="font-semibold text-alt-dark">Oferta:</span> llevando {offer.cantidad} pagás{" "}
-        <span className="font-semibold">{storeMoney.format(offer.precio)}</span> (ahorrás {storeMoney.format(packSaving)}).
-        {offer.cupo != null && offer.cupo <= 5 && ` Quedan ${offer.cupo} packs.`}
+        <span className="font-semibold">{storeMoney.format(offer.precio)}</span>{" "}
+        <span className="text-black/50 line-through">{storeMoney.format(unit * offer.cantidad)}</span>
+        {offer.cupo != null && offer.cupo <= 5 && (
+          <span className="text-black/60"> · Quedan {offer.cupo} packs</span>
+        )}
       </p>
-      {pricing.packs > 0 ? (
-        <p className="text-alt-dark" aria-live="polite">
-          Con {quantity} unidades pagás {storeMoney.format(pricing.total)} en vez de{" "}
-          <span className="line-through">{storeMoney.format(unit * quantity)}</span>.
-        </p>
-      ) : (
-        stock >= offer.cantidad && (
+      {pricing.packs === 0 && stock >= offer.cantidad && (
           <button
             type="button"
             onClick={() => onChoose(offer.cantidad)}
             className="w-fit cursor-pointer font-semibold text-alt-dark underline">
             Elegir {offer.cantidad} unidades
           </button>
-        )
       )}
     </div>
   );
