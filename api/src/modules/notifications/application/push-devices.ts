@@ -3,7 +3,7 @@ import type { PushSender, PushSubscriptions } from "./ports.js";
 
 const testNotification: PushNotification = {
   title: "Entre Hojas",
-  body: "Listo, en este celular te van a llegar las órdenes nuevas.",
+  body: "Listo, en este celular te van a llegar las órdenes nuevas y los avisos de stock bajo.",
   url: "/admin/ordenes",
   tag: "prueba",
 };

@@ -64,3 +64,24 @@ export function newOrderNotification(order: NewOrderSummary): PushNotification {
     tag: `orden-${order.id}`,
   };
 }
+
+/** Planta que acaba de quedar con stock bajo por una venta. */
+export interface LowStockPlant {
+  plantId: number;
+  nombre: string;
+  stock: number;
+}
+
+/** Abre el inventario filtrado en las plantas con stock bajo. */
+export const lowStockUrl = "/admin/productos?filtro=stock-bajo";
+
+export function lowStockNotification(plant: LowStockPlant): PushNotification {
+  const left = plant.stock === 1 ? "Queda 1 unidad" : `Quedan ${plant.stock} unidades`;
+  return {
+    title: plant.stock <= 0 ? `Sin stock: ${plant.nombre}` : `Stock bajo: ${plant.nombre}`,
+    body: plant.stock <= 0 ? "Se vendió la última. Ya no se puede comprar en la tienda." : `${left}. Sumá stock cuando repongas.`,
+    url: lowStockUrl,
+    // Uno por planta: si dos órdenes seguidas avisan la misma, el segundo reemplaza al primero.
+    tag: `stock-bajo-${plant.plantId}`,
+  };
+}

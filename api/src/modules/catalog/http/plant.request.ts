@@ -9,7 +9,7 @@ const textLimits = {
   nombre: 100, familia: 100, etiqueta: 50, origen: 100, tipo: 50,
   iluminacion: 50, resistencia: 50, tamano: 50, cuidado: 65_535, descripcion: 65_535,
 } as const;
-const allowedFields = [...Object.keys(textLimits), "precio", "discount", "etiquetas", "petFriendly", "habilitado", "visible", "imagenesEliminadas"];
+const allowedFields = [...Object.keys(textLimits), "precio", "discount", "etiquetas", "petFriendly", "habilitado", "visible", "stockMinimo", "imagenesEliminadas"];
 
 export function parseEnabled(value: unknown): boolean {
   if (typeof value !== "boolean") throw new HttpError(400, "habilitado debe ser verdadero o falso.");
@@ -18,6 +18,11 @@ export function parseEnabled(value: unknown): boolean {
 
 export function parseVisible(value: unknown): boolean {
   if (typeof value !== "boolean") throw new HttpError(400, "visible debe ser verdadero o falso.");
+  return value;
+}
+
+export function parseLowStockThreshold(value: unknown): number {
+  if (typeof value !== "number") throw new HttpError(400, "El aviso de stock bajo debe ser un número.");
   return value;
 }
 
@@ -80,6 +85,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
     ...(input.petFriendly !== undefined && { petFriendly: parsePetFriendly(input.petFriendly) }),
     ...(input.habilitado !== undefined && { habilitado: parseEnabled(input.habilitado) }),
     ...(input.visible !== undefined && { visible: parseVisible(input.visible) }),
+    ...(input.stockMinimo !== undefined && { stockMinimo: parseLowStockThreshold(input.stockMinimo) }),
   });
   return { details, removedImageIds: [...new Set(removed as number[])] };
 }

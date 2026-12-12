@@ -22,3 +22,20 @@ export interface PushSender {
 export interface OrderSummaries {
   find(orderId: number): Promise<NewOrderSummary | null>;
 }
+
+/** Cada planta de una orden, con lo que se vendió y cómo quedó su stock. */
+export interface SoldPlantStock {
+  plantId: number;
+  nombre: string;
+  /** Unidades de la planta en esa orden. */
+  sold: number;
+  /** Stock actual, ya descontada la venta. */
+  stock: number;
+  /** Umbral de stock bajo de la planta (0 = sin aviso). */
+  stockMinimo: number;
+}
+
+/** De dónde sale el stock de las plantas que se vendieron en una orden. */
+export interface SoldPlantsStock {
+  forOrder(orderId: number): Promise<SoldPlantStock[]>;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `plantas` ADD `stock_minimo` int DEFAULT 2 NOT NULL;

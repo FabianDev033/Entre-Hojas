@@ -1,5 +1,6 @@
 import type { OrderEvent } from "../../orders/domain/order-events.js";
 import { newOrderNotification } from "../domain/push.js";
+import { broadcast } from "./broadcast.js";
 import type { OrderSummaries, PushSender, PushSubscriptions } from "./ports.js";
 
 /**
@@ -17,20 +18,9 @@ export class NotifyNewOrder {
   async handle(event: OrderEvent): Promise<void> {
     if (event.type !== "order.placed") return;
     try {
-      const [order, devices] = await Promise.all([this.orders.find(event.orderId), this.subscriptions.list()]);
-      if (!order || devices.length === 0) return;
-      const notification = newOrderNotification(order);
-      await Promise.all(
-        devices.map(async (device) => {
-          try {
-            if ((await this.sender.send(device, notification)) === "gone") {
-              await this.subscriptions.remove(device.endpoint);
-            }
-          } catch (error) {
-            console.error("No se pudo mandar un aviso push:", error);
-          }
-        }),
-      );
+      const order = await this.orders.find(event.orderId);
+      if (!order) return;
+      await broadcast(this.subscriptions, this.sender, [newOrderNotification(order)]);
     } catch (error) {
       console.error("No se pudieron mandar los avisos de la orden nueva:", error);
     }

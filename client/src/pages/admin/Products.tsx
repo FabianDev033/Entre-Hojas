@@ -14,7 +14,7 @@ import {
 } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
 import { DiscountBadge } from "../../Components/common";
-import { MobileProducts, VisibilityToggle } from "../../Components/products";
+import { MobileProducts, VisibilityToggle, useLowStockFilter } from "../../Components/products";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 
 type ProductView = "list" | "stock";
@@ -30,16 +30,19 @@ export default function Products() {
   const [actionError, setActionError] = useState<string | null>(null);
   const { products, isLoading, error, addStock } = useProducts();
   const isDesktop = useIsDesktop();
+  const [onlyLowStock, setOnlyLowStock] = useLowStockFilter();
+  const lowStockCount = products.filter((product) => product.stockBajo).length;
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("es");
-    if (!normalizedSearch) return products;
-    return products.filter((product) =>
+    const shown = onlyLowStock ? products.filter((product) => product.stockBajo) : products;
+    if (!normalizedSearch) return shown;
+    return shown.filter((product) =>
       `${product.id} ${product.nombre} ${product.categoria ?? ""}`
         .toLocaleLowerCase("es")
         .includes(normalizedSearch),
     );
-  }, [products, search]);
+  }, [products, search, onlyLowStock]);
 
   if (!isDesktop) return <MobileProducts />;
 
@@ -120,6 +123,17 @@ export default function Products() {
             <Search className="w-6 h-6 text-black" />
           </div>
         </div>
+
+        <button
+          type="button"
+          aria-pressed={onlyLowStock}
+          onClick={() => setOnlyLowStock(!onlyLowStock)}
+          className={`flex items-center gap-2 rounded-sm border border-cancel px-4 py-2 font-Outfit text-sm text-cancel shadow-md transition cursor-pointer ${onlyLowStock ? "bg-cancel/15" : "bg-bg-light hover:bg-cancel/10"}`}>
+          Stock bajo
+          <span className="min-w-6 rounded-full bg-cancel px-2 text-center font-Manrope text-xs leading-5 text-white">
+            {lowStockCount}
+          </span>
+        </button>
       </div>
 
       <div className="flex flex-col items-center w-full h-full px-4 min-h-0">
@@ -197,7 +211,12 @@ export default function Products() {
                   <span className="text-center">
                     {product.categoria ?? "—"}
                   </span>
-                  <span>{product.stock}</span>
+                  <span
+                    className={product.stockBajo ? "flex flex-col items-center font-medium text-cancel" : undefined}
+                    title={product.stockBajo ? `Avisa con ${product.stockMinimo} o menos` : undefined}>
+                    {product.stock}
+                    {product.stockBajo && <span className="text-xs font-normal">Stock bajo</span>}
+                  </span>
                   {view === "list" ? (
                     <>
                       <span className="flex gap-4 items-center leading-tight text-md">
@@ -279,7 +298,9 @@ export default function Products() {
         </div>
 
         {!isLoading && !error && filteredProducts.length === 0 && (
-          <p className="py-6 font-Manrope">No hay productos para mostrar.</p>
+          <p className="py-6 font-Manrope">
+            {onlyLowStock && lowStockCount === 0 ? "Ningún producto tiene stock bajo." : "No hay productos para mostrar."}
+          </p>
         )}
       </div>
     </main>

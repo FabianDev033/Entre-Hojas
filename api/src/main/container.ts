@@ -37,6 +37,8 @@ import { pushConfig } from "../config/push.js";
 import { MySqlPushSubscriptions } from "../modules/notifications/infrastructure/mysql-push-subscriptions.js";
 import { WebPushSender } from "../modules/notifications/infrastructure/web-push-sender.js";
 import { NotifyNewOrder } from "../modules/notifications/application/notify-new-order.js";
+import { NotifyLowStock } from "../modules/notifications/application/notify-low-stock.js";
+import { MySqlSoldPlantsStock } from "../modules/notifications/infrastructure/mysql-sold-plants-stock.js";
 import { PushDevices } from "../modules/notifications/application/push-devices.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
 
@@ -76,7 +78,9 @@ if (pushSender) {
       return { id: order.id, total: order.total, customerName: order.cliente.nombre, plants };
     },
   });
-  orderEvents.subscribe((event) => void notifyNewOrder.handle(event));
+  const notifyLowStock = new NotifyLowStock(pushSubscriptions, pushSender, new MySqlSoldPlantsStock(db));
+  // Primero el aviso de la orden, después el de stock: así llegan en ese orden al celular.
+  orderEvents.subscribe((event) => void notifyNewOrder.handle(event).then(() => notifyLowStock.handle(event)));
 }
 
 export const container = {

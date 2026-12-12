@@ -3,7 +3,7 @@ import type { Database } from "../../../shared/infrastructure/mysql/db.js";
 import { familias, imagenes, ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import { saleStatuses } from "../../orders/domain/order.js";
 import { isOfferAvailable } from "../domain/offer.js";
-import { imageKinds } from "../domain/plant.js";
+import { imageKinds, isLowStock } from "../domain/plant.js";
 import type { CatalogReadModel, OfferConfigView, OfferView } from "../application/catalog-queries.js";
 
 /** Plantas viejas tienen una sola etiqueta y `etiquetas` vacío. */
@@ -127,6 +127,7 @@ export class MySqlCatalog implements CatalogReadModel {
         nombre: plantas.nombre,
         categoria: plantas.familia,
         stock: plantas.stock,
+        stockMinimo: plantas.stockMinimo,
         habilitado: plantas.habilitado,
         visible: plantas.visible,
         precio: plantas.precio,
@@ -149,6 +150,7 @@ export class MySqlCatalog implements CatalogReadModel {
         ...row,
         precio: Number(row.precio),
         ventas: Number(row.ventas),
+        stockBajo: isLowStock(row.stock, row.stockMinimo),
         oferta: config && { cantidad: config.cantidad, precio: config.precio, disponible: config.disponible },
       };
     });
