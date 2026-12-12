@@ -28,7 +28,11 @@ Object.assign(container.catalogQueries, {
   getPublicById: stub("findById"),
   getForEdit: stub("findEditById"),
   inventory: stub("findAllInventory"),
+  offers: stub("listOffers"),
+  featuredOffer: stub("featuredOffer"),
 });
+Object.assign(container.saveOffer, { execute: stub("saveOffer") });
+Object.assign(container.removeOffer, { execute: stub("removeOffer") });
 Object.assign(container.createPlant, { execute: stub("createProduct") });
 Object.assign(container.editPlant, { execute: stub("saveEdit") });
 Object.assign(container.addStock, { execute: stub("updateStock") });
@@ -75,6 +79,9 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock", { cantidad: 1 }],
   ["PATCH", "/productos/1/visibilidad", { visible: false }],
+  ["GET", "/productos/ofertas"],
+  ["PUT", "/productos/1/oferta", { cantidad: 3, precio: 18000, activa: true }],
+  ["DELETE", "/productos/1/oferta"],
   ["GET", "/productos/1/edicion"],
   ["PATCH", "/productos/1/edicion", "form"],
   ["POST", "/productos", "form"],
@@ -148,6 +155,7 @@ test("catalog, checkout and customer order pages remain public", async () => {
   const publicRoutes = [
     ["GET", "/plantas/1", "findById"],
     ["GET", "/plantas/familia/interior", "findByFamily"],
+    ["GET", "/plantas/ofertas/destacada", "featuredOffer"],
     ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "findByTrackingCode"],
   ];
   for (const [method, path, handler] of publicRoutes) {

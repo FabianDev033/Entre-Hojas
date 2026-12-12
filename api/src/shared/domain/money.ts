@@ -25,6 +25,10 @@ export class Money {
     return Money.fromCents(this.cents + other.cents);
   }
 
+  subtract(other: Money): Money {
+    return Money.fromCents(this.cents - other.cents);
+  }
+
   times(quantity: number): Money {
     return Money.fromCents(this.cents * quantity);
   }

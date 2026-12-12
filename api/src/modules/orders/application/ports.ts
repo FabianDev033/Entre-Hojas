@@ -38,9 +38,11 @@ export interface OrderNotifier {
 /** Repositorios que el checkout usa dentro de una misma transacción. */
 export interface CheckoutRepositories {
   plants: {
-    /** Devuelve las plantas pedidas bloqueándolas hasta el fin de la transacción. */
+    /** Devuelve las plantas pedidas (con su oferta) bloqueándolas hasta el fin de la transacción. */
     lockForSale(ids: number[]): Promise<PlantForSale[]>;
     decreaseStock(lines: PricedLine[]): Promise<void>;
+    /** Descuenta del cupo de cada oferta los packs vendidos (las ofertas sin cupo no cambian). */
+    consumeOffers(lines: PricedLine[]): Promise<void>;
   };
   customers: {
     create(customer: Customer): Promise<number>;

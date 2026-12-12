@@ -57,6 +57,8 @@ export class MySqlOrders implements OrderReadModel {
         plantId: ordenDetalle.plantasId,
         cantidad: ordenDetalle.cantidad,
         precioUnitario: ordenDetalle.precioUnitario,
+        packs: ordenDetalle.packs,
+        descuento: ordenDetalle.descuento,
         plantaNombre: plantas.nombre,
         plantaFamilia: plantas.familia,
       })
@@ -89,13 +91,16 @@ export class MySqlOrders implements OrderReadModel {
         orders.set(row.id, order);
       }
       const precioUnitario = Number(row.precioUnitario);
+      const descuento = Number(row.descuento);
       order.items.push({
         plantId: row.plantId,
         nombre: row.plantaNombre,
         familia: row.plantaFamilia,
         cantidad: row.cantidad,
         precioUnitario,
-        subtotal: row.cantidad * precioUnitario,
+        packs: row.packs,
+        descuento,
+        subtotal: Math.round((row.cantidad * precioUnitario - descuento) * 100) / 100,
       });
     }
     return [...orders.values()];

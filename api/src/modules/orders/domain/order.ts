@@ -1,5 +1,7 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
 import { Money } from "../../../shared/domain/money.js";
+import { todayInStore } from "../../../shared/domain/store-date.js";
+import { isOfferAvailable, priceWithOffer, type QuantityOffer } from "../../catalog/domain/offer.js";
 
 export const orderStatuses = [
   "pendiente",
@@ -53,12 +55,19 @@ export interface PlantForSale {
   enabled: boolean;
   /** Oculta en la tienda: no se vende aunque haya quedado en un carrito. */
   visible: boolean;
+  /** Oferta por cantidad de la planta, si tiene (prendida o no). */
+  offer?: SaleOffer | null;
 }
+
+export type SaleOffer = Pick<QuantityOffer, "quantity" | "packPrice" | "active" | "endsOn" | "packsLeft"> & { id: number };
 
 export interface PricedLine {
   plantId: number;
   quantity: number;
+  /** Precio unitario con el % de la planta. */
   unitPrice: Money;
+  /** Oferta por cantidad aplicada a la línea; null si no llegó a la cantidad. */
+  offer: { id: number; packs: number; discount: Money } | null;
 }
 
 export interface PricedOrder {
@@ -104,10 +113,16 @@ export function mergeLines(lines: OrderLine[]): OrderLine[] {
 
 /**
  * Regla central del checkout: cada planta tiene que existir, estar visible y habilitada, y
- * tener stock suficiente. El precio unitario es el precio con su descuento.
+ * tener stock suficiente. El precio unitario es el precio con su descuento %, y
+ * si la planta tiene una oferta por cantidad disponible hoy se cobran los packs
+ * a precio de oferta (ver priceWithOffer).
  * Se valida en el orden del carrito, así el error corresponde al primer ítem que falla.
  */
-export function priceOrder(lines: OrderLine[], plants: ReadonlyMap<number, PlantForSale>): PricedOrder {
+export function priceOrder(
+  lines: OrderLine[],
+  plants: ReadonlyMap<number, PlantForSale>,
+  today: string = todayInStore(),
+): PricedOrder {
   let total = Money.zero();
   const priced: PricedLine[] = [];
   for (const line of mergeLines(lines)) {
@@ -117,8 +132,15 @@ export function priceOrder(lines: OrderLine[], plants: ReadonlyMap<number, Plant
     if (!plant.enabled) throw orderErrors.plantDisabled();
     if (plant.stock < line.quantity) throw orderErrors.insufficientStock();
     const unitPrice = plant.price.discount(plant.discountPercent);
-    priced.push({ plantId: line.plantId, quantity: line.quantity, unitPrice });
-    total = total.add(unitPrice.times(line.quantity));
+    const offer = plant.offer && isOfferAvailable(plant.offer, today) ? plant.offer : null;
+    const pricing = priceWithOffer(unitPrice, line.quantity, offer);
+    priced.push({
+      plantId: line.plantId,
+      quantity: line.quantity,
+      unitPrice,
+      offer: offer && pricing.packs > 0 ? { id: offer.id, packs: pricing.packs, discount: pricing.discount } : null,
+    });
+    total = total.add(pricing.total);
   }
   return { lines: priced, total };
 }

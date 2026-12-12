@@ -127,6 +127,26 @@ export const ordenEventos = mysqlTable(
   (table) => [index("idx_orden_eventos_orden_fecha").on(table.ordenId, table.fecha)],
 );
 
+// Oferta por cantidad: como mucho una por planta ("3 por $18.000").
+// cupo = packs que quedan; null = sin límite propio. hasta = último día (Argentina).
+export const ofertas = mysqlTable(
+  "ofertas",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    plantaId: int("planta_id")
+      .notNull()
+      .references(() => plantas.id),
+    cantidad: int("cantidad").notNull(),
+    precio: decimal("precio", { precision: 10, scale: 2 }).notNull(),
+    activa: boolean("activa").notNull().default(true),
+    destacada: boolean("destacada").notNull().default(false),
+    hasta: date("hasta", { mode: "string" }),
+    cupo: int("cupo"),
+    actualizado: datetime("actualizado").notNull().default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [uniqueIndex("uq_ofertas_planta").on(table.plantaId)],
+);
+
 export const ordenDetalle = mysqlTable(
   "orden_detalle",
   {
@@ -138,6 +158,12 @@ export const ordenDetalle = mysqlTable(
       .references(() => ordenes.id),
     cantidad: int("cantidad").notNull(),
     precioUnitario: decimal("precio_unitario", { precision: 10, scale: 2 }).notNull(),
+    // Oferta por cantidad aplicada: sin foreign key, así borrar la oferta no toca el historial.
+    ofertaId: int("oferta_id"),
+    // Packs vendidos a precio de oferta (para devolver el cupo si se cancela).
+    packs: int("packs").notNull().default(0),
+    // Monto que se descontó de la línea por la oferta. Subtotal = cantidad × precio_unitario − descuento.
+    descuento: decimal("descuento", { precision: 10, scale: 2 }).notNull().default("0.00"),
   },
   (table) => [
     primaryKey({ columns: [table.ordenesId, table.plantasId] }),

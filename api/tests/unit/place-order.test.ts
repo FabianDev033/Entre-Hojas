@@ -16,6 +16,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
   orders: NewOrder[] = [];
   lockedIds: number[][] = [];
   events: OrderEvent[] = [];
+  consumedOffers: { offerId: number; packs: number }[] = [];
 
   constructor(private readonly plants: PlantForSale[]) {
     for (const plant of plants) this.stock.set(plant.id, plant.stock);
@@ -26,6 +27,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     const customers = [...this.customers];
     const orders = [...this.orders];
     const events = [...this.events];
+    const consumed = [...this.consumedOffers];
     const result = await work({
       plants: {
         lockForSale: async (ids) => {
@@ -36,6 +38,9 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
         },
         decreaseStock: async (lines) => {
           for (const line of lines) stock.set(line.plantId, stock.get(line.plantId)! - line.quantity);
+        },
+        consumeOffers: async (lines) => {
+          for (const line of lines) if (line.offer) consumed.push({ offerId: line.offer.id, packs: line.offer.packs });
         },
       },
       customers: {
@@ -50,6 +55,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     this.customers = customers;
     this.orders = orders;
     this.events = events;
+    this.consumedOffers = consumed;
     return result;
   }
 }
@@ -105,4 +111,25 @@ test("a rejected checkout leaves no customer, order or stock change", async () =
   assert.deepEqual(store.orders, []);
   assert.deepEqual(store.events, []);
   assert.deepEqual(notifier.published, [], "nothing is announced for a rejected checkout");
+});
+
+test("a quantity offer prices the packs, consumes its quota and only applies while available", async () => {
+  const offer = { id: 7, quantity: 3, packPrice: Money.fromDecimal(18000), active: true, endsOn: "2026-12-31", packsLeft: 1 };
+  const store = new InMemoryCheckout([
+    { id: 5, price: Money.fromDecimal(7000), discountPercent: 0, stock: 10, enabled: true, visible: true, offer },
+  ]);
+  const placeOrder = new PlaceOrder(store, () => "code-offer", new RecordingNotifier(), () => "2026-12-12");
+  await placeOrder.execute(input([{ plantId: 5, quantity: 7 }]));
+  const [order] = store.orders;
+  // Cupo de 1 pack: 1 pack de $18.000 + 4 sueltas de $7.000.
+  assert.equal(order.total.toNumber(), 46000);
+  assert.equal(order.lines[0].offer?.packs, 1);
+  assert.equal(order.lines[0].offer?.discount.toNumber(), 3000);
+  assert.deepEqual(store.consumedOffers, [{ offerId: 7, packs: 1 }]);
+
+  const expired = new PlaceOrder(store, () => "code-late", new RecordingNotifier(), () => "2027-01-01");
+  await expired.execute(input([{ plantId: 5, quantity: 3 }]));
+  assert.equal(store.orders[1].total.toNumber(), 21000, "after its end date the offer no longer applies");
+  assert.equal(store.orders[1].lines[0].offer, null);
+  assert.equal(store.consumedOffers.length, 1);
 });
