@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
 import { isStandalone } from "../../utils/displayMode";
 import DashboardCharts from "./DashboardCharts";
+import OrdersDonut from "./OrdersDonut";
 import ThemeToggle from "./ThemeToggle";
 import { Skeleton } from "../common";
 import Notice from "../common/Notice";
@@ -74,10 +75,6 @@ export default function MobileDashboard() {
   const sales = month?.sales ?? 0;
   const purchases = month?.purchases ?? 0;
   const profit = sales - purchases;
-  const confirmed = month?.summaryOrders.confirmado ?? 0;
-  const cancelled = month?.summaryOrders.cancelado ?? 0;
-  const closedOrders = confirmed + cancelled;
-  const confirmedShare = closedOrders === 0 ? 0 : (confirmed / closedOrders) * 100;
 
   const today = new Date()
     .toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })
@@ -195,24 +192,8 @@ export default function MobileDashboard() {
       </div>
 
       <section className="flex flex-col gap-4 rounded-xl bg-bg-light p-4 shadow-sm">
-        <h3 className="font-Outfit text-base">
-          Resumen de órdenes · {month?.orders ?? 0} totales
-        </h3>
-        <div
-          className="flex h-6 overflow-hidden rounded-full bg-bg-darker/50"
-          role="img"
-          aria-label={`${confirmed} confirmadas y ${cancelled} canceladas`}>
-          {closedOrders > 0 && (
-            <>
-              <div className="bg-alt" style={{ width: `${confirmedShare}%` }} />
-              <div className="flex-1 bg-rose" />
-            </>
-          )}
-        </div>
-        <div className="flex justify-between font-Manrope text-base">
-          <span>{confirmed} confirmadas</span>
-          <span>{cancelled} canceladas</span>
-        </div>
+        <h3 className="font-Outfit text-base">Resumen de órdenes</h3>
+        <OrdersDonut summary={month?.summaryOrders} size="lg" />
       </section>
 
       <div className="grid grid-cols-2 gap-4">
