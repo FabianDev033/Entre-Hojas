@@ -6,6 +6,11 @@ export interface OrderItemView {
   familia: string | null;
   cantidad: number;
   precioUnitario: number;
+  /** Packs cobrados a precio de oferta (0 = sin oferta). */
+  packs: number;
+  /** Ahorro de la oferta por cantidad en esta línea. */
+  descuento: number;
+  /** cantidad × precioUnitario − descuento. */
   subtotal: number;
 }
 

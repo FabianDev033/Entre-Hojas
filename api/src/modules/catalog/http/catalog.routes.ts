@@ -7,6 +7,7 @@ import { container } from "../../../main/container.js";
 import type { UploadedImage } from "../application/plant-commands.js";
 import { parseFormData, parsePlantCreate, parsePlantEdit, parseVisible } from "./plant.request.js";
 import { uploadImages } from "./upload-images.js";
+import { parseOffer } from "./offer.request.js";
 
 const uploadedImages = (request: Request): UploadedImage[] =>
   ((request.files as Express.Multer.File[] | undefined) ?? []).map((file) => ({
@@ -28,6 +29,14 @@ storefrontRouter.get(
   }),
 );
 
+/** Oferta destacada para el hero; null si no hay ninguna disponible. */
+storefrontRouter.get(
+  "/ofertas/destacada",
+  asyncHandler(async (_request, response) => {
+    response.json(await container.catalogQueries.featuredOffer());
+  }),
+);
+
 storefrontRouter.get(
   "/:id",
   asyncHandler(async (request, response) => {
@@ -44,6 +53,13 @@ productsRouter.get(
   "/inventario",
   asyncHandler(async (_request, response) => {
     response.json(await container.catalogQueries.inventory());
+  }),
+);
+
+productsRouter.get(
+  "/ofertas",
+  asyncHandler(async (_request, response) => {
+    response.json(await container.catalogQueries.offers());
   }),
 );
 
@@ -89,5 +105,19 @@ productsRouter.patch(
   asyncHandler(async (request, response) => {
     const visible = parseVisible((request.body as Record<string, unknown> | undefined)?.visible);
     response.json(await container.setPlantVisibility.execute(parseId(request.params.id), visible));
+  }),
+);
+
+productsRouter.put(
+  "/:id/oferta",
+  asyncHandler(async (request, response) => {
+    response.json(await container.saveOffer.execute(parseId(request.params.id), parseOffer(request.body)));
+  }),
+);
+
+productsRouter.delete(
+  "/:id/oferta",
+  asyncHandler(async (request, response) => {
+    response.json(await container.removeOffer.execute(parseId(request.params.id)));
   }),
 );

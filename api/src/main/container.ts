@@ -18,6 +18,8 @@ import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js
 import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
 import { AddStock, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
+import { RemoveOffer, SaveOffer } from "../modules/catalog/application/offer-commands.js";
+import { createOfferRepositories } from "../modules/catalog/infrastructure/mysql-offer-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
 import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
 import { R2ImageStorage } from "../modules/catalog/infrastructure/r2-image-storage.js";
@@ -44,6 +46,7 @@ const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
 const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
+const offerUnitOfWork = new MySqlUnitOfWork(db, createOfferRepositories);
 const images = imageStorageConfig();
 const imageStorage =
   images.kind === "r2"
@@ -98,6 +101,8 @@ export const container = {
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
   addStock: new AddStock(catalogUnitOfWork, catalogQueries),
   setPlantVisibility: new SetPlantVisibility(catalogUnitOfWork),
+  saveOffer: new SaveOffer(offerUnitOfWork, catalogQueries),
+  removeOffer: new RemoveOffer(offerUnitOfWork, catalogQueries),
   getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),
   monthlyStatistics: new MonthlyStatisticsScheduler(captureCompletedMonths),
 };

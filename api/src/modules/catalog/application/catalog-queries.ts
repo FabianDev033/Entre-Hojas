@@ -1,4 +1,23 @@
+import { todayInStore } from "../../../shared/domain/store-date.js";
 import { catalogErrors } from "../domain/plant.js";
+
+/** Oferta por cantidad tal como la ve la tienda: solo si se puede usar hoy. */
+export interface OfferView {
+  cantidad: number;
+  /** Precio del pack. */
+  precio: number;
+  hasta: string | null;
+  /** Packs que quedan; null = sin límite propio. */
+  cupo: number | null;
+}
+
+/** Oferta completa para el panel, esté disponible o no. */
+export interface OfferConfigView extends OfferView {
+  activa: boolean;
+  destacada: boolean;
+  /** Prendida, sin vencer y con cupo: la tienda la muestra y el checkout la aplica. */
+  disponible: boolean;
+}
 
 export interface PlantImageView {
   id: number;
@@ -28,10 +47,11 @@ export interface PlantView {
   petFriendly: boolean | null;
   descripcion: string | null;
   imagenes: PlantImageView[];
+  oferta: OfferView | null;
 }
 
-/** Ficha para el editor del panel: suma las unidades vendidas. */
-export type PlantEditView = PlantView & { ventas: number };
+/** Ficha para el editor del panel: suma las unidades vendidas y la oferta completa. */
+export type PlantEditView = PlantView & { ventas: number; ofertaConfig: OfferConfigView | null };
 
 /** Tarjeta de la tienda. */
 export interface PlantCardView {
@@ -45,6 +65,33 @@ export interface PlantCardView {
   discount: number;
   label: string;
   labels: string[];
+  /** Oferta por cantidad disponible hoy ("3 por $18.000"). */
+  offer: { quantity: number; price: number } | null;
+}
+
+/** Oferta destacada para el hero de la tienda. */
+export interface FeaturedOfferView {
+  plantId: number;
+  nombre: string;
+  familia: string | null;
+  imagen: string | null;
+  /** Precio unitario de lista y su %, para mostrar cuánto se ahorra. */
+  precio: number;
+  discount: number;
+  oferta: OfferView;
+}
+
+/** Fila de la pantalla de ofertas del panel. */
+export interface OfferRowView {
+  plantId: number;
+  nombre: string;
+  familia: string | null;
+  precio: number;
+  discount: number;
+  stock: number;
+  habilitado: boolean;
+  visible: boolean;
+  oferta: OfferConfigView;
 }
 
 /** Fila del inventario del panel. */
@@ -58,32 +105,45 @@ export interface InventoryRowView {
   precio: number;
   discount: number;
   ventas: number;
+  oferta: { cantidad: number; precio: number; disponible: boolean } | null;
 }
 
 /** Familia especial que la tienda usa para pedir todo el catálogo. */
 export const allFamilies = "AllPlants";
 
-/** Puerto de lectura: el adaptador arma las vistas directamente desde SQL. */
+/**
+ * Puerto de lectura: el adaptador arma las vistas directamente desde SQL.
+ * `today` ("AAAA-MM-DD", Argentina) decide qué ofertas están disponibles.
+ */
 export interface CatalogReadModel {
   /** Solo plantas visibles. */
-  cards(family: string | null): Promise<PlantCardView[]>;
-  findById(id: number): Promise<PlantView | null>;
+  cards(family: string | null, today: string): Promise<PlantCardView[]>;
+  findById(id: number, today: string): Promise<(PlantView & { ofertaConfig: OfferConfigView | null }) | null>;
   /** Unidades vendidas de una planta, según qué estados cuentan como venta. */
   unitsSold(id: number): Promise<number>;
-  inventory(): Promise<InventoryRowView[]>;
+  inventory(today: string): Promise<InventoryRowView[]>;
+  /** La oferta destacada si está disponible y su planta se puede comprar (visible, habilitada, con stock para un pack). */
+  featuredOffer(today: string): Promise<FeaturedOfferView | null>;
+  offers(today: string): Promise<OfferRowView[]>;
 }
 
 export class CatalogQueries {
-  constructor(private readonly readModel: CatalogReadModel) {}
+  constructor(
+    private readonly readModel: CatalogReadModel,
+    private readonly today: () => string = todayInStore,
+  ) {}
 
   cardsByFamily(family: string): Promise<PlantCardView[]> {
-    return this.readModel.cards(family === allFamilies ? null : family);
+    return this.readModel.cards(family === allFamilies ? null : family, this.today());
   }
 
   async getById(id: number): Promise<PlantView> {
-    const plant = await this.readModel.findById(id);
+    const plant = await this.readModel.findById(id, this.today());
     if (!plant) throw catalogErrors.plantNotFound();
-    return plant;
+    // La configuración completa de la oferta es solo para el panel.
+    const view: PlantView & { ofertaConfig?: OfferConfigView | null } = { ...plant };
+    delete view.ofertaConfig;
+    return view;
   }
 
   /** Ficha de la tienda: una planta oculta no existe para el público. */
@@ -94,11 +154,20 @@ export class CatalogQueries {
   }
 
   async getForEdit(id: number): Promise<PlantEditView> {
-    const plant = await this.getById(id);
+    const plant = await this.readModel.findById(id, this.today());
+    if (!plant) throw catalogErrors.plantNotFound();
     return { ...plant, ventas: await this.readModel.unitsSold(id) };
   }
 
   inventory(): Promise<InventoryRowView[]> {
-    return this.readModel.inventory();
+    return this.readModel.inventory(this.today());
+  }
+
+  featuredOffer(): Promise<FeaturedOfferView | null> {
+    return this.readModel.featuredOffer(this.today());
+  }
+
+  offers(): Promise<OfferRowView[]> {
+    return this.readModel.offers(this.today());
   }
 }

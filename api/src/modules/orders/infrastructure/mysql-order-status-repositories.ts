@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
-import { ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
+import { ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { OrderStatusRepositories } from "../application/change-order-status.js";
 import { createOrderEventLog } from "./mysql-order-events.js";
 
@@ -25,7 +25,12 @@ export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepos
   stock: {
     async restoreForOrder(orderId) {
       const items = await tx
-        .select({ plantId: ordenDetalle.plantasId, quantity: ordenDetalle.cantidad })
+        .select({
+          plantId: ordenDetalle.plantasId,
+          quantity: ordenDetalle.cantidad,
+          offerId: ordenDetalle.ofertaId,
+          packs: ordenDetalle.packs,
+        })
         .from(ordenDetalle)
         .where(eq(ordenDetalle.ordenesId, orderId))
         .orderBy(ordenDetalle.plantasId);
@@ -34,6 +39,13 @@ export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepos
           .update(plantas)
           .set({ stock: sql`${plantas.stock} + ${item.quantity}`, actualizado: sql`NOW()` })
           .where(eq(plantas.id, item.plantId));
+        // El cupo de la oferta vuelve junto con el stock (si la oferta sigue existiendo y tiene cupo).
+        if (item.offerId !== null && item.packs > 0) {
+          await tx
+            .update(ofertas)
+            .set({ cupo: sql`${ofertas.cupo} + ${item.packs}` })
+            .where(and(eq(ofertas.id, item.offerId), isNotNull(ofertas.cupo)));
+        }
       }
     },
   },

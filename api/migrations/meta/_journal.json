@@ -29,6 +29,13 @@
       "when": 1797035679487,
       "tag": "0003_plantas_visible",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797036174390,
+      "tag": "0004_ofertas",
+      "breakpoints": true
     }
   ]
 }
