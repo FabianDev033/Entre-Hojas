@@ -197,6 +197,24 @@ export default function DashboardCharts({
   }
 
   if (metric === "comparison") {
+    // Sin ventas en ninguno de los dos meses no hay nada que comparar: recharts inventaría
+    // un eje de $0 a $3 con las dos líneas pisadas abajo de todo.
+    const hasSales = performanceComparisonChart.some(
+      ({ current, previous }) => current > 0 || previous > 0,
+    );
+    if (performanceComparisonStats && !hasSales) {
+      return (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-black/15 px-4 text-center">
+          <span className="font-Outfit text-base text-black/70">
+            Todavía no hay ventas para comparar
+          </span>
+          <span className="font-Manrope text-sm text-black/50">
+            Acá vas a ver este mes contra el anterior cuando haya ventas.
+          </span>
+        </div>
+      );
+    }
+
     return (
       <div className="h-full w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -205,6 +223,8 @@ export default function DashboardCharts({
             <YAxis
               axisLine={false}
               tickLine={!compact}
+              domain={[0, "auto"]}
+              allowDecimals={false}
               tickCount={compact ? 4 : 8}
               width={compact ? 44 : 60}
               tickFormatter={formatCompactCurrency}

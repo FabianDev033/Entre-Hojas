@@ -185,7 +185,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   };
 
   return (
-    <main className="pb-24 bg-bg-light lg:pt-8 lg:pb-16">
+    <main className="pb-24 bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
       {isLoading && (
         <p className="mt-6 font-Manrope text-black">Cargando planta...</p>
       )}

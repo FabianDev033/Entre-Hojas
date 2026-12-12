@@ -228,7 +228,7 @@ export default function Cart() {
   };
 
   return (
-    <main className="min-h-svh bg-bg-light pb-40 font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
+    <main className="min-h-svh bg-bg-light pb-40 lg:bg-transparent font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
       <section>
         <h1 className="mb-4 hidden font-Outfit text-3xl text-primary-darkest lg:block">
           Carrito

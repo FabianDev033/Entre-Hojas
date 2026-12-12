@@ -1,45 +1,11 @@
-import axios from "axios";
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Plant } from "../../Components/mainLayout/ProductList";
 import { LeafCategory } from "../../assets/icons";
-import { API_BASE_URL } from "../../utils/apiBaseUrl";
-
-const families = [
-  "Anturio",
-  "Calathea",
-  "Maranta",
-  "Monstera",
-  "Philodendro",
-  "Potus",
-  "Singonio",
-];
+import { usePlantFamilies } from "../../hooks/usePlantFamilies";
+import { familyIcon } from "../../utils/familyIcon";
 
 export default function Category() {
   const navigate = useNavigate();
-  const [plants, setPlants] = useState<Plant[] | null>(null);
-  const [countsError, setCountsError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    axios
-      .get<Plant[]>(`${API_BASE_URL}/api/plantas/familia/AllPlants`, {
-        signal: controller.signal,
-      })
-      .then(({ data }) => setPlants(data))
-      .catch((error: unknown) => {
-        if (!axios.isCancel(error)) setCountsError(true);
-      });
-
-    return () => controller.abort();
-  }, []);
-
-  const countFamily = (family: string) =>
-    plants?.filter((plant) => plant.family === family).length;
-  const offerCount = plants?.filter((plant) =>
-    (plant.labels ?? [plant.label]).includes("oferta"),
-  ).length;
+  const { families, offerCount, total, error: countsError } = usePlantFamilies();
 
   const handleNavigate = (name: string) => navigate(`/categories/${name}`);
   const formatCount = (amount: number | undefined) => {
@@ -72,8 +38,17 @@ export default function Category() {
             </span>
           </button>
 
-          {families.map((name) => {
-            const amount = countFamily(name);
+          {families === null &&
+            Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                aria-hidden="true"
+                className="min-h-28 animate-pulse rounded-2xl bg-bg-dark sm:min-h-32"
+              />
+            ))}
+
+          {families?.map(({ name, count: amount }) => {
+            const image = familyIcon(name);
             return (
               <button
                 type="button"
@@ -82,10 +57,19 @@ export default function Category() {
                 aria-label={`${name}, ${formatCount(amount)}`}
                 className="flex min-h-28 flex-col items-start justify-end gap-1 rounded-2xl bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_25%,#D8CAB8_100%)] p-3 text-left shadow-md transition hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark sm:min-h-32 sm:p-4">
                 <span className="mb-auto self-end">
-                  <LeafCategory
-                    aria-hidden="true"
-                    className="h-6 w-6 text-primary-dark/70"
-                  />
+                  {image ? (
+                    <img
+                      src={image}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-12 w-12 object-contain"
+                    />
+                  ) : (
+                    <LeafCategory
+                      aria-hidden="true"
+                      className="h-6 w-6 text-primary-dark/70"
+                    />
+                  )}
                 </span>
                 <span className="text-lg font-semibold leading-tight sm:text-lg">
                   {name}
@@ -100,13 +84,13 @@ export default function Category() {
           <button
             type="button"
             onClick={() => handleNavigate("Todo")}
-            aria-label={`Todo, ${formatCount(plants?.length)}`}
+            aria-label={`Todo, ${formatCount(total)}`}
             className="flex min-h-28 flex-col justify-end gap-1 rounded-2xl bg-[linear-gradient(to_top,#F2EBE3_0%,#F2EBE3_25%,#D8CAB8_100%)] p-3 text-left text-black shadow-md transition hover:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark sm:min-h-32 sm:p-4">
             <span className="text-base font-semibold leading-tight sm:text-lg">
               Todo
             </span>
-            <span className="font-Manrope text-xs text-bg-light/85 sm:text-sm">
-              {formatCount(plants?.length)}
+            <span className="font-Manrope text-xs text-black sm:text-sm">
+              {formatCount(total)}
             </span>
           </button>
         </div>

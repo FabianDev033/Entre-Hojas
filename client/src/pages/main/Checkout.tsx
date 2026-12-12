@@ -3,6 +3,7 @@ import axios from "axios";
 import { User, Phone } from "../../assets/icons";
 import { Bank, Wallet, CardCheckout, BgLocation } from "../../assets/icons";
 import LocationModal from "../../Components/checkout/LocationModal";
+import { Logo } from "../../assets/images";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
 import { isProductAvailable } from "../../utils/productAvailability";
@@ -189,18 +190,42 @@ export default function Checkout() {
   ];
 
   return (
-    <main className="min-h-svh bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
-      <section className="relative h-64 overflow-hidden bg-primary sm:h-72">
-        <div className="absolute inset-0 bg-primary h-64" aria-hidden="true">
+    <main className="relative isolate min-h-svh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
+      {/* Desktop: el mapa ocupa toda la página y las tarjetas flotan encima. */}
+      <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
+        <BgLocation className="h-full w-full opacity-80" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(42,66,38,0.16)_100%)]" />
+      </div>
+
+      <section className="relative h-64 overflow-hidden bg-primary sm:h-72 lg:h-80 lg:bg-transparent">
+        <div className="absolute inset-0 bg-primary h-64 lg:hidden" aria-hidden="true">
           <BgLocation className="h-full w-full" />
         </div>
+        {/* Desktop: recorrido punteado desde el vivero hasta la ubicación del cliente. */}
         <div
-          className="absolute left-1/2 top-8 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary-dark/20"
+          className="absolute left-1/2 top-0 hidden h-80 w-[1440px] -translate-x-1/2 lg:block"
           aria-hidden="true">
-          <div className="flex size-12 items-center justify-center rounded-full bg-primary-dark text-bg-light shadow-md">
+          <svg viewBox="0 0 1440 320" className="absolute inset-0 h-full w-full" fill="none">
+            <path
+              d="M492 148 C 540 56, 620 40, 668 88"
+              className="stroke-bg-light"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray="1 12"
+            />
+          </svg>
+          <div className="absolute left-[464px] top-[120px] flex size-14 items-center justify-center rounded-full bg-bg-light shadow-md">
+            <img src={Logo} alt="" className="size-10 object-contain" />
+          </div>
+        </div>
+        <div
+          className="absolute left-1/2 top-8 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary-dark/20 lg:top-12 lg:size-24"
+          aria-hidden="true">
+          <span className="absolute inset-0 hidden animate-ping rounded-full bg-primary-dark/20 [animation-duration:2.4s] motion-reduce:animate-none lg:block" />
+          <div className="relative flex size-12 items-center justify-center rounded-full bg-primary-dark text-bg-light shadow-md lg:size-16">
             <svg
               viewBox="0 0 24 24"
-              className="size-6 fill-none stroke-current stroke-2"
+              className="size-6 fill-none stroke-current stroke-2 lg:size-8"
               aria-hidden="true">
               <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
               <circle cx="12" cy="10" r="2.5" />

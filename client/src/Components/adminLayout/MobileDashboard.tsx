@@ -46,6 +46,9 @@ function MetricCard({
 }
 
 /** Dashboard del panel en celular y tablet, según el diseño mobile. */
+const footerButton =
+  "flex h-12 items-center justify-center gap-2 rounded-full border border-plum/30 px-4 font-Manrope text-base text-plum transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum";
+
 export default function MobileDashboard() {
   const navigate = useNavigate();
   // En la app instalada (PWA) el panel no sale a la tienda.
@@ -223,19 +226,15 @@ export default function MobileDashboard() {
         </article>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2">
+      {/* Mismo estilo para los dos: son las dos salidas del panel. */}
+      <div className={`grid gap-4 ${installed ? "grid-cols-1" : "grid-cols-2"}`}>
         {!installed && (
-          <Link
-            to="/"
-            className="flex h-12 items-center gap-2 rounded-full border border-plum/30 px-6 font-Manrope text-base text-plum transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+          <Link to="/" className={footerButton}>
             <Plant aria-hidden="true" className="h-5 w-5" />
             Ver tienda
           </Link>
         )}
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex h-12 cursor-pointer items-center gap-2 rounded-full px-6 font-Manrope text-base text-black/70 transition hover:bg-mauve/40 focus-visible:outline-2 focus-visible:outline-plum">
+        <button type="button" onClick={handleLogout} className={`cursor-pointer ${footerButton}`}>
           <LogOut aria-hidden="true" className="h-5 w-5" />
           Cerrar sesión
         </button>
