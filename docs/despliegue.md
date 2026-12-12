@@ -1,0 +1,51 @@
+# Despliegue
+
+[Índice de documentación](README.md)
+
+```text
+ Navegador ──► Vercel (client/dist) ──/api/*──► Railway: API (api/Dockerfile) ──► Railway: MySQL
+                                                         │
+                                                         └──► Cloudflare R2 (fotos)
+```
+
+## Cliente en Vercel
+
+- Root Directory: `client`. Todo lo demás lo define `client/vercel.json`: instala pnpm 11.11.0 fuera del proyecto, corre `pnpm build` y publica `dist/`.
+- `vercel.json` reenvía `/api/*` a la API de Railway y el resto a `index.html` (rutas de React Router).
+- Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY`. Son de build: si cambian, hay que redeployar.
+
+Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
+
+## API en Railway
+
+- Root Directory: `api`. Railway detecta `api/Dockerfile`.
+- Al arrancar, el contenedor aplica las migraciones pendientes y después levanta el servidor. Con una sola instancia alcanza; con varias habría que mover la migración a un paso aparte.
+- Health check: `GET /health`.
+
+| Variable | Valor en producción |
+| --- | --- |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los del MySQL de Railway (referencias a sus variables) |
+| `JWT_SECRET` | Secreto largo y aleatorio, distinto del de desarrollo |
+| `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
+| `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
+| `NODE_ENV` | `production` |
+| `IMAGE_STORAGE` | `r2` |
+| `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Del bucket de R2 y su token "Object Read & Write" |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | De `pnpm push:keys`; no cambiarlas después |
+
+No uses `IMAGE_STORAGE=local` en Railway: el disco del contenedor se borra en cada deploy.
+
+El primer usuario del panel se crea con `pnpm create-user` apuntando a la base de producción (por ejemplo con un `.env.produccion` local y el proxy TCP de Railway). No corras `db:seed` en producción.
+
+## Fotos en Cloudflare R2
+
+- Bucket con acceso público. Hoy se usa la URL `r2.dev`, que Cloudflare limita y recomienda solo para desarrollo.
+- Con dominio propio: conectarlo al bucket y actualizar `R2_PUBLIC_URL`. Las fotos ya subidas guardan la URL completa con la que se subieron: siguen funcionando mientras `r2.dev` esté activo, pero la API ya no las borra del bucket al eliminarlas (no coinciden con el prefijo nuevo).
+- `IMAGE_STORAGE=cloudflare` usa Cloudflare Images (pago) en lugar de R2, si algún día hacen falta variantes automáticas.
+
+## Checklist de una versión
+
+1. PR con la CI en verde y mergeado a `main`.
+2. Si hay migración nueva, backup de la base de Railway antes del deploy.
+3. Deploy desde `main` en Vercel y Railway (automático si está conectado el repo).
+4. Probar en el celu: tienda, una compra de prueba, que llegue el push y cancelar esa orden (devuelve el stock).
