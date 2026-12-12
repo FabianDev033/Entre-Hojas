@@ -9,6 +9,8 @@ interface OrderItem {
   nombre: string;
   familia: string | null;
   cantidad: number;
+  /** Ahorro por oferta por cantidad. */
+  descuento?: number;
   subtotal: number;
 }
 
@@ -132,6 +134,11 @@ export default function Order() {
                     {item.cantidad}{" "}
                     {item.cantidad === 1 ? "unidad" : "unidades"}
                   </p>
+                  {(item.descuento ?? 0) > 0 && (
+                    <p className="font-Manrope text-sm text-alt-dark">
+                      Oferta por cantidad: ahorrás {formatMoney(item.descuento ?? 0)}
+                    </p>
+                  )}
                 </div>
                 <p className="shrink-0 font-Outfit text-lg font-semibold text-primary-darkest sm:text-base">
                   {formatMoney(item.subtotal)}

@@ -26,6 +26,10 @@ export type OrderItem = {
   familia: string | null;
   cantidad: number;
   precioUnitario: number;
+  /** Packs cobrados a precio de oferta por cantidad (0 = sin oferta). */
+  packs?: number;
+  /** Lo que se descontó por la oferta. */
+  descuento?: number;
   subtotal: number;
 };
 export type OrderCustomer = { nombre: string; telefono: string | null };

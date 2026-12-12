@@ -8,6 +8,7 @@ import { useCart } from "../../contexts/CartContext";
 import type { CartStorageItem } from "../../utils/cart";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { priceWithOffer, storeMoney, type StoreOffer } from "../../utils/quantityOffer";
 
 interface PlantImage {
   id: number;
@@ -24,6 +25,8 @@ interface CartPlant {
   stock: number;
   habilitado: boolean;
   imagenes: PlantImage[];
+  /** Oferta por cantidad disponible hoy, si tiene. */
+  oferta?: StoreOffer | null;
 }
 
 interface CartProduct extends CartStorageItem {
@@ -37,6 +40,11 @@ function formatMoney(value: number) {
 
 function discountedPrice(price: number, discount: number) {
   return price * (1 - Math.max(0, discount) / 100);
+}
+
+/** Total de la línea con el % y la oferta por cantidad (el servidor cobra lo mismo). */
+function linePricing(plant: CartPlant, quantity: number) {
+  return priceWithOffer(discountedPrice(plant.precio, plant.discount), quantity, plant.oferta);
 }
 
 function SelectionBox({ selected }: { selected: boolean }) {
@@ -165,7 +173,7 @@ export default function Cart() {
   );
   const total = selectedProducts.reduce(
     (sum, { plant, quantity }) =>
-      sum + discountedPrice(plant.precio, plant.discount) * quantity,
+      sum + linePricing(plant, quantity).total,
     0,
   );
   const allSelected =
@@ -292,10 +300,8 @@ export default function Cart() {
                 const image = detailImage
                   ? productImageUrl(detailImage.url)
                   : undefined;
-                const discountedUnitPrice = discountedPrice(
-                  plant.precio,
-                  plant.discount,
-                );
+                const pricing = linePricing(plant, quantity);
+                const offer = plant.oferta;
                 const quantityOptions = Array.from(
                   {
                     length: Math.max(
@@ -355,6 +361,25 @@ export default function Cart() {
                             Sin stock · No disponible para comprar
                           </span>
                         )}
+                        {isProductAvailable(plant) && offer && (
+                          pricing.packs > 0 ? (
+                            <span className="mt-2 font-Manrope text-xs text-alt-dark">
+                              Oferta {offer.cantidad} x {storeMoney.format(offer.precio)} aplicada · ahorrás{" "}
+                              {storeMoney.format(pricing.discount)}
+                            </span>
+                          ) : (
+                            quantity < offer.cantidad &&
+                            plant.stock >= offer.cantidad && (
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(plant.id, offer.cantidad)}
+                                className="mt-2 w-fit cursor-pointer text-left font-Manrope text-xs text-alt-dark underline">
+                                Sumá {offer.cantidad - quantity} más y pagás {offer.cantidad} x{" "}
+                                {storeMoney.format(offer.precio)}
+                              </button>
+                            )
+                          )
+                        )}
                         <div className="flex items-end justify-between pt-5 ">
                           <label className="relative">
                             <span className="sr-only">
@@ -380,7 +405,7 @@ export default function Cart() {
                           </label>
 
                           <div className="flex flex-col items-end gap-0 whitespace-nowrap">
-                            {plant.discount > 0 && (
+                            {(plant.discount > 0 || pricing.discount > 0) && (
                               <div className="flex items-center gap-2">
                                 <span className="text-sm text-black/50 line-through">
                                   {formatMoney(plant.precio * quantity)}
@@ -393,7 +418,7 @@ export default function Cart() {
                                 size={"mini"}
                               />
                               <span className="font-Outfit font-base text-black text-xl">
-                                {formatMoney(discountedUnitPrice * quantity)}
+                                {formatMoney(pricing.total)}
                               </span>
                             </div>
                           </div>

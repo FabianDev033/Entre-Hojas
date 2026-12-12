@@ -13,7 +13,7 @@ export type PlantFamilies = {
   error: boolean;
 };
 
-const isOffer = (plant: Plant) => (plant.labels ?? [plant.label]).includes("oferta");
+const isOffer = (plant: Plant) => Boolean(plant.offer) || (plant.labels ?? [plant.label]).includes("oferta");
 
 /** Arma las categorías de la tienda con las familias que hay cargadas en la base. */
 export function usePlantFamilies(): PlantFamilies {

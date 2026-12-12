@@ -112,6 +112,7 @@ function OrderCard({
             {order.items.map((item) => (
               <li key={item.plantId}>
                 x{item.cantidad} {[item.familia, item.nombre].filter(Boolean).join(" ")}
+                {(item.packs ?? 0) > 0 && <span className="ml-2 text-sm text-alt-dark">oferta</span>}
               </li>
             ))}
           </ul>
