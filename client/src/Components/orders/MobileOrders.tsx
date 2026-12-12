@@ -20,6 +20,7 @@ import {
   whatsappUrl,
   orderAddress,
 } from "./orderDisplay";
+import Notice from "../common/Notice";
 
 type Tab = "pending" | "ready" | "shipped" | "history";
 
@@ -152,7 +153,7 @@ function OrderCard({
                 type="button"
                 disabled={isSaving}
                 onClick={() => changeStatus(step.status)}
-                className={`${outlineButton} cursor-pointer border-primary-dark bg-primary text-black disabled:opacity-60`}>
+                className={`${outlineButton} cursor-pointer border-primary-dark bg-primary text-ink disabled:opacity-60`}>
                 {isSaving ? "Guardando..." : step.label}
               </button>
               <button
@@ -286,7 +287,7 @@ export default function MobileOrders() {
       )}
 
       {isLoading && <AdminListSkeleton label="Cargando órdenes..." rows={5} />}
-      {error && <p className="font-Manrope text-cancel" role="alert">{error}</p>}
+      {error && <Notice>{error}</Notice>}
 
       {!isLoading && !error && (
         <ul className="flex flex-col gap-4">

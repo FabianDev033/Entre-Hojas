@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FormSkeleton } from "../../Components/common";
+import { FormSkeleton, Notice } from "../../Components/common";
 import { Link, useParams } from "react-router-dom";
 import PurchaseForm from "../../Components/admin/PurchaseForm";
 import type { Product } from "../../contexts/ProductsContext";
@@ -53,22 +53,25 @@ export default function PurchaseEditor() {
     <main className="min-h-svh bg-bg-dark px-4 pb-8 pt-4 font-Manrope text-black sm:px-6 lg:h-svh lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain lg:px-6 lg:py-5">
       <div className="w-full max-w-[86.4rem]">
         {error ? (
-          <div role="alert">
-            <p className="text-cancel">{error}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setAttempt((value) => value + 1);
-              }}
-              className="mt-3 text-alt-dark underline cursor-pointer"
-            >
-              Reintentar
-            </button>
-            <Link to="/admin/Compras" className="ml-4 text-alt-dark underline">
-              Volver a compras
-            </Link>
-          </div>
+          <Notice
+            action={
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setAttempt((value) => value + 1);
+                  }}
+                  className="cursor-pointer underline">
+                  Reintentar
+                </button>
+                <Link to="/admin/Compras" className="underline">
+                  Volver a compras
+                </Link>
+              </>
+            }>
+            {error}
+          </Notice>
         ) : !data || data.id !== id ? (
           <FormSkeleton label="Cargando compra..." fields={4} />
         ) : data.purchase?.anulada ? (

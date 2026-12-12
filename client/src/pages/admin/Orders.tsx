@@ -91,7 +91,7 @@ export default function Orders() {
 
   if (error) {
     return (
-      <main className="min-h-svh bg-bg-dark p-6 font-Manrope text-red-700">
+      <main className="min-h-svh bg-bg-dark p-6 font-Manrope text-cancel">
         {error}
       </main>
     );

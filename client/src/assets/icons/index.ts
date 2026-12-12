@@ -59,3 +59,5 @@ export { default as Eye } from "./Eye";
 export { default as EyeOff } from "./EyeOff";
 export { default as Tag } from "./Tag";
 export { default as Star } from "./Star";
+export { default as Sun } from "./Sun";
+export { default as Moon } from "./Moon";

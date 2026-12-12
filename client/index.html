@@ -13,6 +13,15 @@
     <title>Entre Hojas</title>
   </head>
   <body>
+    <script>
+      // Tema oscuro del panel: se aplica antes de que cargue React para que no parpadee en claro.
+      // La clave es la misma que usa src/utils/adminTheme.ts.
+      try {
+        if (location.pathname.startsWith("/admin") && localStorage.getItem("entre-hojas:admin-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

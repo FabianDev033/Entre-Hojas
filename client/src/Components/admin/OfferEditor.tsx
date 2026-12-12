@@ -9,6 +9,7 @@ import {
   type OfferConfig,
   type OfferInput,
 } from "../../utils/offers";
+import Notice from "../common/Notice";
 
 const inputClass =
   "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -165,7 +166,7 @@ export default function OfferEditor({
           Mostrar en el inicio de la tienda
         </label>
       </div>
-      {error && <p role="alert" className="text-sm text-cancel">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" onClick={() => void save()} disabled={saving}
           className="min-h-12 cursor-pointer rounded-lg bg-primary-dark px-5 font-Outfit text-lg font-light text-bg-light shadow-sm transition hover:bg-primary-darkest disabled:opacity-50 lg:min-h-10 lg:rounded-sm">

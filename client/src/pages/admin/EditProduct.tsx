@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
-import { FormSkeleton } from "../../Components/common";
+import { FormSkeleton, Notice } from "../../Components/common";
 import { useParams } from "react-router-dom";
 import ProductForm, { type Plant } from "../../Components/admin/ProductForm";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
@@ -47,9 +47,7 @@ function ProductEditor({ id }: { id: string }) {
       <div className="mx-auto w-full max-w-2xl lg:mx-0 lg:max-w-[86.4rem]">
         {loading && <FormSkeleton label="Cargando producto..." />}
         {error && (
-          <p role="alert" className="text-cancel">
-            {error}
-          </p>
+          <Notice>{error}</Notice>
         )}
         {!loading && plant && (
           <ProductForm key={plant.id} initialPlant={plant} />

@@ -5,6 +5,8 @@ import { Logo } from "../../assets/images";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAdminPwa } from "../../hooks/useAdminPwa";
+import { useApplyAdminTheme } from "../../hooks/useAdminTheme";
+import { Notice } from "../../Components/common";
 
 const inputClass =
   "h-12 w-full rounded-xl border border-plum/40 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black shadow-sm placeholder:text-black/50 focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum/20";
@@ -13,6 +15,7 @@ export default function LogIn() {
   useAdminPwa();
   const navigate = useNavigate();
   const { login } = useAuth();
+  useApplyAdminTheme();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -108,9 +111,7 @@ export default function LogIn() {
           </label>
 
           {errorMessage && (
-            <p className="font-Manrope text-sm text-cancel" role="alert">
-              {errorMessage}
-            </p>
+            <Notice>{errorMessage}</Notice>
           )}
 
           <button
