@@ -15,7 +15,7 @@ export default function Footer() {
   const isOrderPage = pathname.startsWith("/orden/");
 
   return (
-    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-8 pb-3 transform-gpu will-change-transform lg:hidden">
+    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-3 min-[400px]:px-8 transform-gpu will-change-transform lg:hidden">
       <nav
         aria-label="Navegación principal"
         className={`pointer-events-auto mx-auto flex h-15 w-full max-w-160 items-center justify-around rounded-full px-2 shadow-md ${
@@ -30,7 +30,7 @@ export default function Footer() {
             className={({ isActive }) => {
               const active = isActive || (path === "/cart" && isOrderPage);
               return `relative flex h-12 shrink-0 items-center justify-center rounded-full text-black transition-all ${
-                active ? "gap-2 bg-primary/45 px-4" : "w-12 hover:bg-black/5"
+                active ? "gap-2 bg-primary/45 px-3 min-[400px]:px-4" : "w-[min(3rem,13vw)] hover:bg-black/5"
               }`;
             }}>
             {(navLink) => {

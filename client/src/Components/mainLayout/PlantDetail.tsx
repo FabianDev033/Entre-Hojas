@@ -385,14 +385,14 @@ export default function PlantDetail({ id }: { id?: number }) {
                 Stock Disponible
               </span>
               <div
-                className="grid grid-cols-3 place-items-center font-Manrope font-light text-black text-sm bg-bg-darker/40 h-10 lg:h-12 px-2 shadow-md rounded-sm cursor-pointer"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 sm:grid-cols-3 sm:gap-0 place-items-center font-Manrope font-light text-black text-sm bg-bg-darker/40 h-10 lg:h-12 px-2 shadow-md rounded-sm cursor-pointer"
                 onClick={() => {
                   setShowQuantityModal(true);
                 }}>
-                <span className="justify-self-start">
+                <span className="justify-self-start whitespace-nowrap">
                   Cantidad: {selectedQuantity}
                 </span>
-                <span className="text-black/50">
+                <span className="truncate text-black/50">
                   (+{plant.stock} disponible)
                 </span>
                 <Arrow2 className="text-alt justify-self-end self-center h-5 w-5" />

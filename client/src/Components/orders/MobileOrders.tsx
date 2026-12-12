@@ -230,7 +230,7 @@ export default function MobileOrders() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 sm:px-6">
       <header className="flex items-center gap-3">
         <Link to="/admin" aria-label="Ir al inicio del panel" className="shrink-0">
-          <img src={Logo} alt="" className="h-16 w-16" />
+          <img src={Logo} alt="" className="size-12 min-[400px]:size-16" />
         </Link>
         {header === "search" ? (
           <label className="relative flex min-w-0 flex-1 items-center">

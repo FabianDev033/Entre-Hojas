@@ -426,11 +426,13 @@ export default function Checkout() {
         </form>
       </div>
 
-      <section className="fixed bottom-5 left-1/2 z-20 flex w-11/12 max-w-2xl lg:hidden -translate-x-1/2 rounded-full border bg-primary-dark py-3 pl-6 pr-3 text-white">
-        <div className="grid w-full grid-cols-2 items-center">
-          <div className="flex flex-col font-Outfit text-lg font-base">
+      <section className="fixed bottom-5 left-1/2 z-20 flex w-11/12 max-w-2xl lg:hidden -translate-x-1/2 rounded-full border bg-primary-dark py-3 pl-6 pr-3 text-white max-[359px]:pl-4 max-[359px]:pr-2">
+        {/* En celus angostos (o con la letra agrandada) el total y el botón no entraban
+            en dos columnas iguales: el total ocupa lo que necesita y el botón el resto. */}
+        <div className="flex w-full items-center gap-3 max-[359px]:gap-2 sm:grid sm:grid-cols-2 sm:gap-0">
+          <div className="flex shrink-0 flex-col font-Outfit text-lg font-base max-sm:leading-tight max-[359px]:text-base">
             <span>Total</span>
-            <span className="font-Manrope font-bold text-3xl">
+            <span className="whitespace-nowrap font-Manrope font-bold text-3xl max-[399px]:text-2xl">
               {formatMoney(total)}
             </span>
           </div>
@@ -441,12 +443,12 @@ export default function Checkout() {
               {submitError}
             </p>
           )}
-          <div className="w-full h-full flex justify-center items-center">
+          <div className="flex h-full min-w-0 flex-1 items-center justify-center sm:w-full">
             <button
               form="checkout-form"
               type="submit"
               disabled={isSubmitting || isLoadingPlants || !!loadError}
-              className="min-h-11/12 w-full rounded-full bg-bg-light px-2 font-Outfit text-base font-medium sm:text-lg text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
+              className="min-h-11/12 w-full rounded-full bg-bg-light px-2 font-Outfit max-sm:min-h-12 max-sm:px-3 max-sm:py-2 max-sm:leading-tight text-base font-medium sm:text-lg text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
               {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
             </button>
           </div>

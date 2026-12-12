@@ -410,8 +410,8 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
       </header>
 
       {showTopCard && (
-        <div className="mb-4 flex items-center gap-4 rounded-2xl bg-bg-light p-4 shadow-sm">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-bg-order">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl bg-bg-light p-4 shadow-sm min-[400px]:gap-4">
+          <div className="flex size-[min(4rem,18vw)] shrink-0 min-[400px]:size-20 items-center justify-center overflow-hidden rounded-2xl bg-bg-order">
             {thumbnailPreview ? (
               <img src={thumbnailPreview} alt="" className="h-full w-full object-contain" />
             ) : (
@@ -419,14 +419,14 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-Outfit text-xl">
+            <p className="line-clamp-2 break-words font-Outfit text-base max-[399px]:leading-tight min-[400px]:text-xl">
               {[form.familia, form.nombre].filter(Boolean).join(" ")}
             </p>
             <p className="text-sm text-black/70">
               ${Number(form.precio || 0).toLocaleString("es-AR")} · {plant.stock} en stock
             </p>
           </div>
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex shrink-0 flex-col items-center gap-1">
             <span id="availability-label" className="sr-only">Producto habilitado</span>
             {availabilitySwitch}
             <span aria-live="polite" className={`text-xs ${form.habilitado ? "text-primary-dark" : "text-cancel"}`}>
@@ -833,19 +833,19 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
           )}
         </div>
       ) : (
-        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-4">
-          <div className="mx-auto flex max-w-2xl gap-4 rounded-full bg-nav p-2 shadow-md">
+        <div className="fixed inset-x-0 bottom-0 z-40 px-2 pb-4 min-[360px]:px-4">
+          <div className="mx-auto flex max-w-2xl gap-2 rounded-full bg-nav p-2 shadow-md min-[400px]:gap-4">
             <button
               type="button"
               disabled={saving}
               onClick={() => navigate("/admin/productos")}
-              className="h-12 flex-1 cursor-pointer rounded-full border border-plum font-Outfit text-lg text-plum disabled:opacity-50">
+              className="h-12 min-w-0 flex-[1_1_auto] min-[400px]:flex-1 cursor-pointer truncate whitespace-nowrap rounded-full border border-plum max-[399px]:px-2 font-Outfit text-sm text-plum disabled:opacity-50 min-[400px]:text-lg">
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-12 flex-2 cursor-pointer rounded-full bg-plum font-Outfit text-lg text-bg-light shadow-sm disabled:opacity-60">
+              className="h-12 min-w-0 flex-[2_1_auto] min-[400px]:flex-2 cursor-pointer truncate whitespace-nowrap rounded-full bg-plum max-[399px]:px-2 font-Outfit text-sm text-bg-light shadow-sm disabled:opacity-60 min-[400px]:text-lg">
               {saving ? "Guardando..." : isCreating ? "Crear producto" : "Guardar cambios"}
             </button>
           </div>

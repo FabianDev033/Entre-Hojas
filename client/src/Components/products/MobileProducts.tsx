@@ -140,7 +140,7 @@ export default function MobileProducts() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 sm:px-6">
       <header className="flex items-center gap-4">
         <Link to="/admin" aria-label="Ir al inicio del panel" className="shrink-0">
-          <img src={Logo} alt="" className="h-16 w-16" />
+          <img src={Logo} alt="" className="size-12 min-[400px]:size-16" />
         </Link>
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">Buscar productos</span>
@@ -223,13 +223,19 @@ export default function MobileProducts() {
                 type="button"
                 onClick={() => setEditingId(product.id)}
                 aria-label={`Sumar stock a ${product.nombre}`}
-                className="grid min-w-0 flex-1 cursor-pointer grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 text-left">
-                <span className="row-span-2 font-Manrope text-base text-black/80">{product.id}</span>
-                <span className="truncate font-Outfit text-xl text-black">{product.nombre}</span>
-                <span className="text-right font-Manrope text-xl text-black">
+                className="grid min-w-0 flex-1 cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 text-left min-[400px]:grid-cols-[2rem_minmax(0,1fr)_auto] min-[400px]:gap-x-4">
+                <span className="row-span-3 font-Manrope text-base text-black/80 min-[400px]:row-span-2">{product.id}</span>
+                <span className="truncate font-Outfit text-lg text-black min-[400px]:text-xl">{product.nombre}</span>
+                {/* Debajo de 400px el precio va en su propia línea, bajo el nombre, para que el nombre no quede en una letra. */}
+                <span className="flex items-baseline gap-2 whitespace-nowrap font-Manrope text-lg text-black min-[400px]:block min-[400px]:text-right min-[400px]:text-xl">
                   {money.format(finalPrice(product))}
+                  {product.discount > 0 && (
+                    <span className="text-sm text-black/50 line-through min-[400px]:hidden">
+                      {money.format(product.precio)}
+                    </span>
+                  )}
                 </span>
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80">
+                <span className={`flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80 ${product.discount > 0 ? "" : "min-[400px]:col-span-2"}`}>
                   <span>
                     {product.categoria ?? "Sin categoría"} · Stock {product.stock} · {product.ventas} ventas
                   </span>
@@ -241,15 +247,17 @@ export default function MobileProducts() {
                   {!product.visible && <span className="text-cancel">Oculto</span>}
                   {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
                 </span>
-                <span className="text-right font-Manrope text-base text-black/50 line-through">
-                  {product.discount > 0 ? money.format(product.precio) : ""}
-                </span>
+                {product.discount > 0 && (
+                  <span className="hidden self-start whitespace-nowrap text-right font-Manrope min-[400px]:block text-base text-black/50 line-through">
+                    {money.format(product.precio)}
+                  </span>
+                )}
               </button>
-              <VisibilityToggle product={product} className="h-12 w-12" />
+              <VisibilityToggle product={product} className="size-10 min-[400px]:size-12" />
               <Link
                 to={`/admin/productos/${product.id}/editar`}
                 aria-label={`Editar ${product.nombre}`}
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-plum transition hover:bg-mauve/40">
+                className="flex size-10 shrink-0 items-center justify-center rounded-full text-plum transition hover:bg-mauve/40 min-[400px]:size-12">
                 <Pen aria-hidden="true" className="h-5 w-5" />
               </Link>
             </li>

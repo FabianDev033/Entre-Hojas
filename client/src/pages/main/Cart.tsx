@@ -330,7 +330,7 @@ export default function Cart() {
                       />
                     </button>
 
-                    <div className="grid grid-cols-[minmax(112px,0.8fr)_minmax(0,1.35fr)] gap-2 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4">
+                    <div className="grid grid-cols-[minmax(96px,0.8fr)_minmax(0,1.35fr)] gap-2 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4">
                       {image ? (
                         <img
                           src={image}
@@ -381,7 +381,7 @@ export default function Cart() {
                             )
                           )
                         )}
-                        <div className="flex items-end justify-between pt-5 ">
+                        <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-2 pt-5">
                           <label className="relative">
                             <span className="sr-only">
                               Cantidad de {plant.nombre}
@@ -405,19 +405,28 @@ export default function Cart() {
                             <Arrow2 className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-secondary rotate-90" />
                           </label>
 
-                          <div className="flex flex-col items-end gap-0 whitespace-nowrap">
+                          <div className="ml-auto flex flex-col items-end gap-0 whitespace-nowrap">
                             {(plant.discount > 0 || pricing.discount > 0) && (
                               <div className="flex items-center gap-2">
+                                {/* En celu el badge va arriba, junto al precio tachado, para que el total entre al lado del selector. */}
+                                <span className="sm:hidden">
+                                  <DiscountBadge
+                                    discount={plant.discount}
+                                    size={"mini"}
+                                  />
+                                </span>
                                 <span className="text-sm text-black/50 line-through">
                                   {formatMoney(plant.precio * quantity)}
                                 </span>
                               </div>
                             )}
-                            <div className="flex gap-3 w-full">
-                              <DiscountBadge
-                                discount={plant.discount}
-                                size={"mini"}
-                              />
+                            <div className="flex gap-3 w-full justify-end">
+                              <span className="hidden sm:flex">
+                                <DiscountBadge
+                                  discount={plant.discount}
+                                  size={"mini"}
+                                />
+                              </span>
                               <span className="font-Outfit font-base text-black text-xl">
                                 {formatMoney(pricing.total)}
                               </span>
