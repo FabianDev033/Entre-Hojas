@@ -5,10 +5,11 @@ export const sessionCookie = "auth_token";
 type SameSite = "lax" | "strict" | "none";
 
 /**
- * SESSION_COOKIE_SAMESITE (por defecto "lax"). Con client y API en dominios
- * distintos (vercel.app y up.railway.app) hace falta "none", que el navegador
- * solo acepta con Secure. Con un dominio propio (tienda.com y api.tienda.com)
- * alcanza "lax".
+ * SESSION_COOKIE_SAMESITE (por defecto "lax"). Alcanza "lax" cuando el navegador
+ * ve client y API en el mismo sitio: Vercel reenvía /api a Railway (vercel.json)
+ * o un dominio propio (tienda.com y api.tienda.com). "none" (que exige Secure)
+ * solo si el client llama directo a otro dominio, y ahí algunos navegadores
+ * bloquean la cookie igual.
  */
 export function sessionCookieSameSite(env: NodeJS.ProcessEnv = process.env): SameSite {
   const value = (env.SESSION_COOKIE_SAMESITE ?? "lax").toLowerCase();
