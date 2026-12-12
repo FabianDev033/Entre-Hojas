@@ -9,6 +9,10 @@ import { useProducts, type Product } from "../../contexts/ProductsContext";
 import VisibilityToggle from "./VisibilityToggle";
 import { useLowStockFilter } from "./useLowStockFilter";
 import Notice from "../common/Notice";
+import StockList from "./StockList";
+import ViewTabs from "./ViewTabs";
+import { useProductsView } from "./useProductsView";
+import type { StockDraft } from "./stock";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -111,8 +115,9 @@ function StockEditor({ product, onClose }: { product: Product; onClose: () => vo
 }
 
 /** Productos del panel en celular y tablet: lista con filtro por categoría y stock rápido. */
-export default function MobileProducts() {
+export default function MobileProducts({ draft }: { draft: StockDraft }) {
   const { products, isLoading, error } = useProducts();
+  const [view, setView] = useProductsView();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("id");
@@ -159,7 +164,7 @@ export default function MobileProducts() {
             className="h-12 w-full rounded-xl border border-black/40 bg-bg-light pl-12 pr-4 font-Manrope text-base text-black placeholder:text-black/50 focus:outline-none focus:ring-2 focus:ring-plum/30"
           />
         </label>
-        <div className="relative">
+        <div className={`relative ${view === "stock" ? "hidden" : ""}`}>
           <button
             type="button"
             aria-label="Ordenar"
@@ -190,6 +195,7 @@ export default function MobileProducts() {
       </header>
 
       <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <ViewTabs view={view} onChange={setView} className="h-12" />
         <button
           type="button"
           aria-pressed={onlyLowStock}
@@ -200,18 +206,22 @@ export default function MobileProducts() {
             {lowStockCount}
           </span>
         </button>
-        <Link
-          to="/admin/ofertas"
-          className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
-          <Tag aria-hidden="true" className="h-5 w-5" />
-          Ofertas
-        </Link>
-        <Link
-          to="/admin/familias"
-          className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
-          <LeafCategory aria-hidden="true" className="h-5 w-5" />
-          Familias
-        </Link>
+        {view === "lista" && (
+          <>
+          <Link
+            to="/admin/ofertas"
+            className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
+            <Tag aria-hidden="true" className="h-5 w-5" />
+            Ofertas
+          </Link>
+          <Link
+            to="/admin/familias"
+            className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
+            <LeafCategory aria-hidden="true" className="h-5 w-5" />
+            Familias
+          </Link>
+          </>
+        )}
         {[null, ...categories].map((value) => (
           <button
             key={value ?? "todos"}
@@ -227,69 +237,73 @@ export default function MobileProducts() {
       {isLoading && <AdminListSkeleton label="Cargando productos..." rows={6} card={false} />}
       {error && <Notice>{error}</Notice>}
 
-      <ul className="flex flex-col">
-        {visible.map((product) =>
-          editingId === product.id ? (
-            <li key={product.id} className="animate-expand py-2">
-              <StockEditor product={product} onClose={() => setEditingId(null)} />
-            </li>
-          ) : (
-            <li key={product.id} className="flex items-center gap-1 border-b border-black/30">
-              <button
-                type="button"
-                onClick={() => setEditingId(product.id)}
-                aria-label={`Sumar stock a ${product.nombre}`}
-                className="grid min-w-0 flex-1 cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 text-left min-[400px]:grid-cols-[2rem_minmax(0,1fr)_auto] min-[400px]:gap-x-4">
-                <span className="row-span-3 font-Manrope text-base text-black/80 min-[400px]:row-span-2">{product.id}</span>
-                <span className="truncate font-Outfit text-lg text-black min-[400px]:text-xl">{product.nombre}</span>
-                {/* Debajo de 400px el precio va en su propia línea, bajo el nombre, para que el nombre no quede en una letra. */}
-                <span className="flex items-baseline gap-2 whitespace-nowrap font-Manrope text-lg text-black min-[400px]:block min-[400px]:text-right min-[400px]:text-xl">
-                  {money.format(finalPrice(product))}
+      {view === "stock" && visible.length > 0 ? (
+        <StockList products={visible} draft={draft} />
+      ) : (
+        <ul className="flex flex-col">
+          {visible.map((product) =>
+            editingId === product.id ? (
+              <li key={product.id} className="animate-expand py-2">
+                <StockEditor product={product} onClose={() => setEditingId(null)} />
+              </li>
+            ) : (
+              <li key={product.id} className="flex items-center gap-1 border-b border-black/30">
+                <button
+                  type="button"
+                  onClick={() => setEditingId(product.id)}
+                  aria-label={`Sumar stock a ${product.nombre}`}
+                  className="grid min-w-0 flex-1 cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-4 text-left min-[400px]:grid-cols-[2rem_minmax(0,1fr)_auto] min-[400px]:gap-x-4">
+                  <span className="row-span-3 font-Manrope text-base text-black/80 min-[400px]:row-span-2">{product.id}</span>
+                  <span className="truncate font-Outfit text-lg text-black min-[400px]:text-xl">{product.nombre}</span>
+                  {/* Debajo de 400px el precio va en su propia línea, bajo el nombre, para que el nombre no quede en una letra. */}
+                  <span className="flex items-baseline gap-2 whitespace-nowrap font-Manrope text-lg text-black min-[400px]:block min-[400px]:text-right min-[400px]:text-xl">
+                    {money.format(finalPrice(product))}
+                    {product.discount > 0 && (
+                      <span className="text-sm text-black/50 line-through min-[400px]:hidden">
+                        {money.format(product.precio)}
+                      </span>
+                    )}
+                  </span>
+                  <span className={`flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80 ${product.discount > 0 ? "" : "min-[400px]:col-span-2"}`}>
+                    <span>
+                      {product.categoria ?? "Sin categoría"} ·{" "}
+                      <span className={product.stockBajo ? "font-medium text-cancel" : undefined}>
+                        Stock {product.stock}
+                      </span>{" "}
+                      · {product.ventas} ventas
+                    </span>
+                    {product.stockBajo && <span className="text-cancel">Stock bajo</span>}
+                    {product.oferta && (
+                      <span className={product.oferta.disponible ? "text-primary-dark" : "text-black/50"}>
+                        Oferta {offerTitle(product.oferta)}
+                      </span>
+                    )}
+                    {!product.visible && <span className="text-cancel">Oculto</span>}
+                    {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
+                  </span>
                   {product.discount > 0 && (
-                    <span className="text-sm text-black/50 line-through min-[400px]:hidden">
+                    <span className="hidden self-start whitespace-nowrap text-right font-Manrope min-[400px]:block text-base text-black/50 line-through">
                       {money.format(product.precio)}
                     </span>
                   )}
-                </span>
-                <span className={`flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80 ${product.discount > 0 ? "" : "min-[400px]:col-span-2"}`}>
-                  <span>
-                    {product.categoria ?? "Sin categoría"} ·{" "}
-                    <span className={product.stockBajo ? "font-medium text-cancel" : undefined}>
-                      Stock {product.stock}
-                    </span>{" "}
-                    · {product.ventas} ventas
-                  </span>
-                  {product.stockBajo && <span className="text-cancel">Stock bajo</span>}
-                  {product.oferta && (
-                    <span className={product.oferta.disponible ? "text-primary-dark" : "text-black/50"}>
-                      Oferta {offerTitle(product.oferta)}
-                    </span>
-                  )}
-                  {!product.visible && <span className="text-cancel">Oculto</span>}
-                  {!product.habilitado && <span className="text-cancel">Deshabilitado</span>}
-                </span>
-                {product.discount > 0 && (
-                  <span className="hidden self-start whitespace-nowrap text-right font-Manrope min-[400px]:block text-base text-black/50 line-through">
-                    {money.format(product.precio)}
-                  </span>
-                )}
-              </button>
-              <VisibilityToggle product={product} className="size-10 min-[400px]:size-12" />
-              <Link
-                to={`/admin/productos/${product.id}/editar`}
-                aria-label={`Editar ${product.nombre}`}
-                className="flex size-10 shrink-0 items-center justify-center rounded-full text-plum transition hover:bg-mauve/40 min-[400px]:size-12">
-                <Pen aria-hidden="true" className="h-5 w-5" />
-              </Link>
+                </button>
+                <VisibilityToggle product={product} className="size-10 min-[400px]:size-12" />
+                <Link
+                  to={`/admin/productos/${product.id}/editar`}
+                  aria-label={`Editar ${product.nombre}`}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-plum transition hover:bg-mauve/40 min-[400px]:size-12">
+                  <Pen aria-hidden="true" className="h-5 w-5" />
+                </Link>
+              </li>
+            ),
+          )}
+          {!isLoading && visible.length === 0 && (
+            <li className="py-8 text-center font-Manrope text-black/60">
+              {onlyLowStock && lowStockCount === 0 ? "Ningún producto tiene stock bajo." : "No encontramos productos."}
             </li>
-          ),
-        )}
-        {!isLoading && visible.length === 0 && (
-          <li className="py-8 text-center font-Manrope text-black/60">
-            {onlyLowStock && lowStockCount === 0 ? "Ningún producto tiene stock bajo." : "No encontramos productos."}
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      )}
     </div>
   );
 }
