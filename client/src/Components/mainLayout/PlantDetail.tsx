@@ -19,6 +19,7 @@ import ProductSearch from "../common/ProductSearch";
 import { productImageUrl } from "../../utils/productImage";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { sharePage } from "../../utils/sharePage";
 import {
   discountedUnit,
   priceWithOffer,
@@ -53,6 +54,12 @@ interface Plant {
   /** Oferta por cantidad disponible hoy, si tiene. */
   oferta?: StoreOffer | null;
 }
+
+const sharePlant = (name: string) =>
+  sharePage({
+    title: `${name} · Entre Hojas`,
+    text: `Mirá esta ${name} en Entre Hojas`,
+  });
 
 export default function PlantDetail({ id }: { id?: number }) {
   const navigate = useNavigate();
@@ -235,8 +242,8 @@ export default function PlantDetail({ id }: { id?: number }) {
         <div
           className={`absolute inset-y-0 left-14 right-3 z-10 flex items-center gap-2 origin-right transition-[opacity,transform] duration-200 ease-out sm:left-16 sm:right-6 ${
             showSearch
-              ? "scale-x-100 opacity-100 w-7/12 ml-auto"
-              : "pointer-events-none scale-x-95 opacity-0 w-7/12 ml-auto"
+              ? "scale-x-100 opacity-100"
+              : "pointer-events-none scale-x-95 opacity-0"
           }`}
           inert={!showSearch}>
           <ProductSearch expanded focusOnOpen={showSearch} />
@@ -266,9 +273,15 @@ export default function PlantDetail({ id }: { id?: number }) {
             onClick={() => setShowSearch(true)}>
             <Search className="h-4 w-4" />
           </button>
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/70">
+          <button
+            type="button"
+            aria-label="Compartir planta"
+            tabIndex={showSearch ? -1 : 0}
+            disabled={!plant}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70 disabled:cursor-default"
+            onClick={() => plant && void sharePlant(`${plant.familia} ${plant.nombre}`)}>
             <Share className="h-4 w-4" />
-          </div>
+          </button>
         </div>
       </header>
 
@@ -326,9 +339,19 @@ export default function PlantDetail({ id }: { id?: number }) {
                 onClick={() => handleNavigate(plant.familia)}>
                 Ver mas plantas {plant.familia}
               </span>
-              <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
-                {plant.familia} {plant.nombre}
-              </h1>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
+                  {plant.familia} {plant.nombre}
+                </h1>
+                <button
+                  type="button"
+                  title="Compartir"
+                  onClick={() => void sharePlant(`${plant.familia} ${plant.nombre}`)}
+                  className="hidden h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg-light/80 px-4 font-Outfit text-sm text-black shadow-sm transition hover:bg-bg-light lg:flex">
+                  <Share aria-hidden="true" className="h-4 w-4" />
+                  Compartir
+                </button>
+              </div>
               <div className="flex flex-wrap gap-4 items-center pt-2">
                 <span className="font-Manrope font-light text-4xl text-black">
                   ${" "}
