@@ -41,6 +41,8 @@ export const plantas = mysqlTable("plantas", {
   nombre: varchar("nombre", { length: 100 }).notNull(),
   familia: varchar("familia", { length: 100 }),
   stock: int("stock").notNull(),
+  // Con stock en este número o menos, el panel la marca y se avisa al celular. 0 = sin aviso.
+  stockMinimo: int("stock_minimo").notNull().default(2),
   habilitado: boolean("habilitado").notNull().default(true),
   // Oculta = no aparece en la tienda. Distinto de habilitado (deshabilitada se ve "sin stock").
   visible: boolean("visible").notNull().default(true),

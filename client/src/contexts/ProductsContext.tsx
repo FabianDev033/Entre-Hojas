@@ -15,6 +15,10 @@ export type Product = {
   nombre: string;
   categoria: string | null;
   stock: number;
+  /** Avisa con este stock o menos (0 = sin aviso). */
+  stockMinimo: number;
+  /** Quedan stockMinimo unidades o menos: lo calcula la API. */
+  stockBajo: boolean;
   habilitado: boolean;
   /** Oculto = no aparece en la tienda. */
   visible: boolean;
@@ -38,6 +42,13 @@ const fetchInventory = () =>
   axios.get<Product[]>(`${API_BASE_URL}/api/productos/inventario`, {
     withCredentials: true,
   });
+
+/** Misma regla que la API (stock bajo = stockMinimo o menos, 0 apaga el aviso), para no recargar todo el inventario. */
+const withStock = (product: Product, stock: number): Product => ({
+  ...product,
+  stock,
+  stockBajo: product.stockMinimo > 0 && stock <= product.stockMinimo,
+});
 
 const ProductsContext = createContext<ProductsContextValue | null>(null);
 
@@ -86,7 +97,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       { withCredentials: true },
     );
     setProducts((current) => current.map((product) =>
-      product.id === id ? { ...product, stock: Number(response.data.stock) } : product,
+      product.id === id ? withStock(product, Number(response.data.stock)) : product,
     ));
   }, []);
 

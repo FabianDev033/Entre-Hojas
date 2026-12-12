@@ -30,7 +30,7 @@ export default function PushPrompt() {
           <p className="text-sm text-black/70">
             {needsInstall
               ? "En iPhone los avisos llegan con el panel instalado: tocá Compartir y después “Agregar a inicio”."
-              : "Te llega un aviso a este celular aunque tengas el panel cerrado."}
+              : "Te llega un aviso a este celular, aunque tengas el panel cerrado, con cada orden nueva y cuando una planta queda con poco stock."}
           </p>
         </div>
       </div>

@@ -43,6 +43,13 @@
       "when": 1797038662048,
       "tag": "0005_familias",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797090770960,
+      "tag": "0006_plantas_stock_minimo",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ type NewPlant = {
   discount?: number;
   etiqueta?: string;
   habilitado?: boolean;
+  stockMinimo?: number;
 };
 
 export async function loadCatalog() {

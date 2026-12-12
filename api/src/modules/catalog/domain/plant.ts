@@ -16,6 +16,19 @@ type Attribute = keyof typeof attributeOptions;
 /** Límite de la columna INT del stock. */
 export const maxStock = 2_147_483_647;
 
+/** Umbral de stock bajo de una planta nueva (el default de la columna plantas.stock_minimo). */
+export const defaultLowStockThreshold = 2;
+
+/** Stock bajo: quedan `threshold` unidades o menos. Un umbral 0 apaga el aviso de esa planta. */
+export const isLowStock = (stock: number, threshold: number): boolean => threshold > 0 && stock <= threshold;
+
+/**
+ * Si una venta de `sold` unidades fue la que dejó la planta con stock bajo.
+ * Solo avisa al cruzar el umbral: si ya estaba baja antes de la venta, no repite.
+ */
+export const crossedLowStock = (stockAfter: number, sold: number, threshold: number): boolean =>
+  isLowStock(stockAfter, threshold) && !isLowStock(stockAfter + sold, threshold);
+
 /** Ficha editable de una planta. El stock y las ventas no se editan desde acá. */
 export interface PlantDetails {
   nombre: string;
@@ -37,6 +50,8 @@ export interface PlantDetails {
   habilitado?: boolean;
   /** undefined = no informado: se conserva lo guardado. */
   visible?: boolean;
+  /** Umbral de stock bajo (0 = sin aviso). undefined = no informado: se conserva lo guardado. */
+  stockMinimo?: number;
 }
 
 export const catalogErrors = {
@@ -74,6 +89,12 @@ export const catalogErrors = {
       "plant_invalid_image",
       "Una de las imágenes no es un archivo JPG, PNG o WebP válido.",
     ),
+  invalidLowStockThreshold: () =>
+    new DomainError(
+      "invalid",
+      "plant_invalid_low_stock",
+      "El aviso de stock bajo debe ser un número entero de 0 en adelante.",
+    ),
   stockOverflow: () => new DomainError("invalid", "plant_stock_overflow", "El stock supera el máximo permitido."),
 };
 
@@ -93,7 +114,7 @@ function attribute(name: Attribute, value: string | null): string | null {
 /**
  * Arma una ficha válida. Reglas: nombre obligatorio, atributos de la lista,
  * etiquetas conocidas y sin repetir, la visible tiene que estar asignada (o no
- * haber ninguna) y "oferta" exige descuento.
+ * haber ninguna), "oferta" exige descuento y el umbral de stock bajo es un entero >= 0.
  */
 export function plantDetails(
   input: Omit<PlantDetails, "etiqueta" | "etiquetas"> & { etiqueta: string | null; etiquetas: unknown[] },
@@ -110,6 +131,12 @@ export function plantDetails(
     throw catalogErrors.invalidDiscount();
   }
   if (etiquetas.includes("oferta") && input.discount === 0) throw catalogErrors.offerWithoutDiscount();
+  if (
+    input.stockMinimo !== undefined &&
+    (!Number.isInteger(input.stockMinimo) || input.stockMinimo < 0 || input.stockMinimo > maxStock)
+  ) {
+    throw catalogErrors.invalidLowStockThreshold();
+  }
   return {
     ...input,
     etiqueta,

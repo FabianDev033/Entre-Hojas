@@ -60,6 +60,8 @@ export type Plant = {
   precio: number;
   discount: number;
   stock: number;
+  /** Avisa con este stock o menos (0 = sin aviso). */
+  stockMinimo: number;
   habilitado: boolean;
   visible: boolean;
   ventas: number;
@@ -101,6 +103,7 @@ function formValues(plant: Plant | null) {
     nombre: plant?.nombre ?? "",
     precio: plant ? String(plant.precio) : "",
     stock: String(plant?.stock ?? 0),
+    stockMinimo: String(plant?.stockMinimo ?? 2),
     habilitado: plant?.habilitado ?? true,
     visible: plant?.visible ?? true,
     discount: String(plant?.discount ?? 0),
@@ -269,6 +272,10 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
       setError("El stock inicial debe ser un entero entre 0 y 2147483647.");
       return;
     }
+    if (!/^\d+$/.test(form.stockMinimo.trim()) || Number(form.stockMinimo) > 2_147_483_647) {
+      setError("El aviso de stock bajo debe ser un número entero de 0 en adelante.");
+      return;
+    }
     const { stock, ...productData } = form;
     const body = new FormData();
     body.append(
@@ -278,6 +285,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
         ...(isCreating ? { stock: Number(stock) } : {}),
         precio: Number(form.precio),
         discount: Number(form.discount),
+        stockMinimo: Number(form.stockMinimo),
         petFriendly: form.petFriendly === "" ? null : form.petFriendly === "Sí",
         imagenesEliminadas: removedIds,
       }),
@@ -571,6 +579,41 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 <dd className="mt-1">{plant?.ventas ?? 0}</dd>
               </div>
             </dl>
+            <div className="rounded-sm bg-bg-light p-3">
+              <label htmlFor="stock-minimo" className="text-sm font-medium">
+                Avisar con stock bajo
+              </label>
+              <div className="mt-2 flex items-center gap-3 text-sm">
+                <span className="text-black/60">Con</span>
+                <div className="w-20 shrink-0 lg:w-16">
+                <input
+                  id="stock-minimo"
+                  name="stockMinimo"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  max="2147483647"
+                  step="1"
+                  required
+                  value={form.stockMinimo}
+                  onChange={change}
+                  aria-describedby="stock-minimo-help"
+                  className={`${inputClass} text-center`}
+                />
+                </div>
+                <span className="text-black/60">unidades o menos</span>
+              </div>
+              <p id="stock-minimo-help" className="mt-2 text-xs text-black/60">
+                {Number(form.stockMinimo) === 0
+                  ? "Sin aviso para este producto."
+                  : "Se marca en Productos y, si activaste las notificaciones, te llega un aviso al celular cuando una venta lo deja así. Poné 0 para no avisar."}
+              </p>
+              {!isCreating &&
+                Number(form.stockMinimo) > 0 &&
+                plant.stock <= Number(form.stockMinimo) && (
+                  <p className="mt-2 text-xs text-cancel">Ahora tiene stock bajo.</p>
+                )}
+            </div>
             {showTopCard ? (
               availabilityHelp
             ) : (

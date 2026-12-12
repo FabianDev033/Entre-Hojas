@@ -4,7 +4,7 @@ import { familias, imagenes, plantas } from "../../../db/schema.js";
 import type { PlantDetails } from "../domain/plant.js";
 import type { CatalogRepositories } from "../application/plant-commands.js";
 
-/** Columnas de la ficha. petFriendly, habilitado y visible solo se escriben si vinieron. */
+/** Columnas de la ficha. petFriendly, habilitado, visible y stockMinimo solo se escriben si vinieron. */
 const columns = (details: PlantDetails) => ({
   nombre: details.nombre,
   familia: details.familia,
@@ -22,6 +22,7 @@ const columns = (details: PlantDetails) => ({
   ...(details.petFriendly !== undefined && { petFriendly: details.petFriendly }),
   ...(details.habilitado !== undefined && { habilitado: details.habilitado }),
   ...(details.visible !== undefined && { visible: details.visible }),
+  ...(details.stockMinimo !== undefined && { stockMinimo: details.stockMinimo }),
 });
 
 export const createCatalogRepositories = (tx: Transaction): CatalogRepositories => ({

@@ -7,6 +7,7 @@ import { offerTitle } from "../../utils/offers";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
 import VisibilityToggle from "./VisibilityToggle";
+import { useLowStockFilter } from "./useLowStockFilter";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -116,6 +117,8 @@ export default function MobileProducts() {
   const [sort, setSort] = useState<Sort>("id");
   const [showSort, setShowSort] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [onlyLowStock, setOnlyLowStock] = useLowStockFilter();
+  const lowStockCount = products.filter((product) => product.stockBajo).length;
 
   const categories = useMemo(
     () =>
@@ -126,6 +129,7 @@ export default function MobileProducts() {
   const visible = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("es");
     return products
+      .filter((product) => !onlyLowStock || product.stockBajo)
       .filter((product) => !category || product.categoria === category)
       .filter(
         (product) =>
@@ -135,7 +139,7 @@ export default function MobileProducts() {
             .includes(query),
       )
       .sort(compare[sort]);
-  }, [products, search, category, sort]);
+  }, [products, search, category, sort, onlyLowStock]);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 sm:px-6">
@@ -185,6 +189,16 @@ export default function MobileProducts() {
       </header>
 
       <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <button
+          type="button"
+          aria-pressed={onlyLowStock}
+          onClick={() => setOnlyLowStock(!onlyLowStock)}
+          className={`flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-cancel px-6 font-Outfit text-lg text-cancel transition ${onlyLowStock ? "bg-cancel/15" : "hover:bg-cancel/10"}`}>
+          Stock bajo
+          <span className="min-w-6 rounded-full bg-cancel px-2 text-center font-Manrope text-sm text-white">
+            {lowStockCount}
+          </span>
+        </button>
         <Link
           to="/admin/ofertas"
           className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
@@ -238,8 +252,13 @@ export default function MobileProducts() {
                 </span>
                 <span className={`flex min-w-0 flex-wrap items-center gap-x-2 font-Manrope text-sm text-black/80 ${product.discount > 0 ? "" : "min-[400px]:col-span-2"}`}>
                   <span>
-                    {product.categoria ?? "Sin categoría"} · Stock {product.stock} · {product.ventas} ventas
+                    {product.categoria ?? "Sin categoría"} ·{" "}
+                    <span className={product.stockBajo ? "font-medium text-cancel" : undefined}>
+                      Stock {product.stock}
+                    </span>{" "}
+                    · {product.ventas} ventas
                   </span>
+                  {product.stockBajo && <span className="text-cancel">Stock bajo</span>}
                   {product.oferta && (
                     <span className={product.oferta.disponible ? "text-primary-dark" : "text-black/50"}>
                       Oferta {offerTitle(product.oferta)}
@@ -265,7 +284,9 @@ export default function MobileProducts() {
           ),
         )}
         {!isLoading && visible.length === 0 && (
-          <li className="py-8 text-center font-Manrope text-black/60">No encontramos productos.</li>
+          <li className="py-8 text-center font-Manrope text-black/60">
+            {onlyLowStock && lowStockCount === 0 ? "Ningún producto tiene stock bajo." : "No encontramos productos."}
+          </li>
         )}
       </ul>
     </div>

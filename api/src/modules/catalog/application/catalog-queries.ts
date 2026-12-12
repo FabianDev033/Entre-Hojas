@@ -50,8 +50,15 @@ export interface PlantView {
   oferta: OfferView | null;
 }
 
+/** Lo que solo ve el panel: la oferta completa y el umbral de stock bajo. */
+export interface PlantAdminFields {
+  ofertaConfig: OfferConfigView | null;
+  /** Avisa con este stock o menos (0 = sin aviso). */
+  stockMinimo: number;
+}
+
 /** Ficha para el editor del panel: suma las unidades vendidas y la oferta completa. */
-export type PlantEditView = PlantView & { ventas: number; ofertaConfig: OfferConfigView | null };
+export type PlantEditView = PlantView & PlantAdminFields & { ventas: number };
 
 /** Tarjeta de la tienda. */
 export interface PlantCardView {
@@ -106,6 +113,9 @@ export interface InventoryRowView {
   discount: number;
   ventas: number;
   oferta: { cantidad: number; precio: number; disponible: boolean } | null;
+  stockMinimo: number;
+  /** Quedan stockMinimo unidades o menos (y el aviso está prendido). */
+  stockBajo: boolean;
 }
 
 /** Familia de plantas con su imagen para las categorías (null = la tienda usa su ícono). */
@@ -126,7 +136,7 @@ export const allFamilies = "AllPlants";
 export interface CatalogReadModel {
   /** Solo plantas visibles. */
   cards(family: string | null, today: string): Promise<PlantCardView[]>;
-  findById(id: number, today: string): Promise<(PlantView & { ofertaConfig: OfferConfigView | null }) | null>;
+  findById(id: number, today: string): Promise<(PlantView & PlantAdminFields) | null>;
   /** Unidades vendidas de una planta, según qué estados cuentan como venta. */
   unitsSold(id: number): Promise<number>;
   inventory(today: string): Promise<InventoryRowView[]>;
@@ -150,9 +160,10 @@ export class CatalogQueries {
   async getById(id: number): Promise<PlantView> {
     const plant = await this.readModel.findById(id, this.today());
     if (!plant) throw catalogErrors.plantNotFound();
-    // La configuración completa de la oferta es solo para el panel.
-    const view: PlantView & { ofertaConfig?: OfferConfigView | null } = { ...plant };
+    // La configuración completa de la oferta y el umbral de stock son solo para el panel.
+    const view: PlantView & Partial<PlantAdminFields> = { ...plant };
     delete view.ofertaConfig;
+    delete view.stockMinimo;
     return view;
   }
 
