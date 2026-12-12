@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Cart, LeafCategory, AcceptMini } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { OrderSkeleton } from "../../Components/common";
 
 interface OrderItem {
   plantId: number;
@@ -64,6 +65,14 @@ export default function Order() {
     return () => controller.abort();
   }, [trackingCode]);
 
+  if (trackingCode && isLoading) {
+    return (
+      <main className="flex min-h-[calc(100svh-3rem)] flex-col items-center bg-bg-order px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
+        <OrderSkeleton />
+      </main>
+    );
+  }
+
   if (!trackingCode || isLoading || error || !order) {
     return (
       <main className="flex min-h-[calc(100svh-3rem)] items-center justify-center bg-[color-mix(in_srgb,var(--pri1)_30%,var(--bg1))] px-4 font-Manrope text-black">
@@ -86,7 +95,7 @@ export default function Order() {
 
   return (
     <main className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center bg-bg-order px-4 pb-24 pt-6 text-black sm:px-6 sm:pt-8">
-      <article className="relative z-10 w-full max-w-2xl overflow-visible rounded-3xl bg-[#fff] shadow-md">
+      <article className="relative z-10 w-full max-w-2xl animate-fade-in overflow-visible rounded-3xl bg-[#fff] shadow-md">
         <section className="flex flex-col items-center px-5 pb-6 pt-6 text-center sm:px-7 sm:pt-8">
           <div className="flex size-14 items-center justify-center rounded-full bg-primary-dark text-white">
             <AcceptMini />

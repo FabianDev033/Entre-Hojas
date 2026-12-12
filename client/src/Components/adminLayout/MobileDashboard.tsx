@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useDashboardStats } from "../../contexts/DashboardStatsContext";
 import { isStandalone } from "../../utils/displayMode";
 import DashboardCharts from "./DashboardCharts";
+import { Skeleton } from "../common";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -107,9 +108,13 @@ export default function MobileDashboard() {
 
       <section
         aria-label="Ganancias"
-        className={`flex flex-col gap-4 rounded-3xl bg-linear-to-br from-plum to-plum-dark p-6 text-bg-light shadow-md ${isLoading ? "animate-pulse" : ""}`}>
+        className={`flex flex-col gap-4 rounded-3xl bg-linear-to-br from-plum to-plum-dark p-6 text-bg-light shadow-md`}>
         <h2 className="text-lg">Ganancias</h2>
-        <p className="font-Manrope text-5xl font-medium">{money.format(profit)}</p>
+        {isLoading ? (
+          <Skeleton className="h-12 w-48 rounded-full bg-bg-light/20" />
+        ) : (
+          <p className="animate-fade-in font-Manrope text-5xl font-medium">{money.format(profit)}</p>
+        )}
         {isCurrent && revenueStats && (
           <p className="font-Manrope text-base">
             {variationText(revenueStats.variation)} vs último mes
@@ -118,11 +123,19 @@ export default function MobileDashboard() {
         <div className="mt-4 grid grid-cols-2 border-t border-bg-light/40 pt-4">
           <div className="flex flex-col gap-2 pr-4">
             <span className="text-base">Ventas</span>
-            <span className="font-Manrope text-2xl">{money.format(sales)}</span>
+            {isLoading ? (
+              <Skeleton className="h-8 w-24 rounded-full bg-bg-light/20" />
+            ) : (
+              <span className="animate-fade-in font-Manrope text-2xl">{money.format(sales)}</span>
+            )}
           </div>
           <div className="flex flex-col gap-2 border-l border-bg-light/40 pl-4">
             <span className="text-base">Compras</span>
-            <span className="font-Manrope text-2xl">{money.format(purchases)}</span>
+            {isLoading ? (
+              <Skeleton className="h-8 w-24 rounded-full bg-bg-light/20" />
+            ) : (
+              <span className="animate-fade-in font-Manrope text-2xl">{money.format(purchases)}</span>
+            )}
           </div>
         </div>
       </section>

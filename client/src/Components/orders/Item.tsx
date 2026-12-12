@@ -106,7 +106,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
       </div>
 
       {open && (
-        <div className="mt-3 w-full px-3 font-Manrope text-xs font-light text-black sm:text-sm">
+        <div className="mt-3 w-full animate-expand px-3 font-Manrope text-xs font-light text-black sm:text-sm">
           <div className="border-t border-black/30 pt-3">
             <div className="grid grid-cols-2 gap-3">
             <section className="min-w-0 flex flex-col gap-3">

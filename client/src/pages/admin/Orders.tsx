@@ -6,6 +6,7 @@ import {
   type DragOverEvent,
 } from "@dnd-kit/react";
 import { useMemo, useRef, useState } from "react";
+import { Skeleton, SkeletonStatus } from "../../Components/common";
 import { toast } from "react-toastify";
 
 import { Column, Item, LiveStatus, MobileOrders } from "../../Components/orders";
@@ -73,8 +74,17 @@ export default function Orders() {
 
   if (isLoading) {
     return (
-      <main className="min-h-svh bg-bg-dark p-6 font-Manrope">
-        Cargando órdenes...
+      <main className="h-svh w-full overflow-hidden bg-bg-dark px-6 pt-16 font-Manrope">
+        <SkeletonStatus label="Cargando órdenes..." className="grid grid-cols-4 gap-6">
+          {["En proceso", "Listo para envio", "Enviado", "Confirmado"].map((title) => (
+            <div key={title} className="flex flex-col items-center gap-4">
+              <span className="font-Outfit text-3xl text-black/40">{title}</span>
+              {[0, 1, 2].map((index) => (
+                <Skeleton key={index} className="h-16 w-full rounded-md" />
+              ))}
+            </div>
+          ))}
+        </SkeletonStatus>
       </main>
     );
   }

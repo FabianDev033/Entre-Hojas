@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PotusIcon, PotusPromo10Off, PromoIcon } from "../../assets/images";
 import { Arrow2, LeafCategory, Plant, Truck } from "../../assets/icons";
-import { LeafGradientBackground } from "../../Components/common";
+import { LeafGradientBackground, Skeleton } from "../../Components/common";
 import { ProductList } from "../../Components/mainLayout";
 import { usePlantFamilies } from "../../hooks/usePlantFamilies";
 import { familyImage } from "../../utils/familyIcon";
@@ -149,6 +149,10 @@ export default function Home() {
                 {category.name}
               </button>
             ))}
+            {families === null &&
+              ["w-16", "w-24", "w-20"].map((width) => (
+                <Skeleton key={width} className={`h-9 shrink-0 rounded-full ${width}`} />
+              ))}
           </div>
 
           <div
@@ -180,6 +184,8 @@ export default function Home() {
                 )}
               </button>
             ))}
+            {families === null &&
+              [0, 1, 2].map((index) => <Skeleton key={index} className="h-14 w-40 shrink-0 rounded-xl" />)}
           </div>
         </section>
       </div>

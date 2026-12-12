@@ -48,7 +48,7 @@ export default function FormSection({
         />
       </button>
       {open && (
-        <div id={panelId} className="flex flex-col gap-4 px-4 pb-4">
+        <div id={panelId} className="flex animate-expand flex-col gap-4 px-4 pb-4">
           {children}
         </div>
       )}

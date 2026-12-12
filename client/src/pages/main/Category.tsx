@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { LeafCategory } from "../../assets/icons";
+import { Skeleton } from "../../Components/common";
 import { usePlantFamilies } from "../../hooks/usePlantFamilies";
 import { familyImage } from "../../utils/familyIcon";
 
@@ -40,11 +41,7 @@ export default function Category() {
 
           {families === null &&
             Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={index}
-                aria-hidden="true"
-                className="min-h-28 animate-pulse rounded-2xl bg-bg-dark sm:min-h-32"
-              />
+              <Skeleton key={index} className="min-h-28 rounded-2xl sm:min-h-32" />
             ))}
 
           {families?.map(({ name, count: amount, image: uploaded }) => {
