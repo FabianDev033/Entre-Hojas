@@ -1,16 +1,19 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
-import { imagenes, ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
+import { familias, imagenes, ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import { saleStatuses } from "../../orders/domain/order.js";
 import { isOfferAvailable } from "../domain/offer.js";
+import { imageKinds } from "../domain/plant.js";
 import type { CatalogReadModel, OfferConfigView, OfferView } from "../application/catalog-queries.js";
 
 /** Plantas viejas tienen una sola etiqueta y `etiquetas` vacío. */
 const labelsOf = (row: { etiqueta: string | null; etiquetas: string[] | null }) =>
   row.etiquetas ?? (row.etiqueta ? [row.etiqueta] : []);
 
+/** Imagen de la tarjeta: la miniatura si tiene, si no la primera foto. */
 const firstImage = sql<string | null>`(
-  SELECT i.url FROM ${imagenes} AS i WHERE i.plantas_id = ${plantas.id} ORDER BY i.id LIMIT 1
+  SELECT i.url FROM ${imagenes} AS i WHERE i.plantas_id = ${plantas.id}
+  ORDER BY i.tipo = ${imageKinds.thumbnail} DESC, i.id LIMIT 1
 )`;
 
 /** Ventas: el join con órdenes solo matchea las que cuentan como venta (ver dominio de órdenes). */
@@ -208,5 +211,20 @@ export class MySqlCatalog implements CatalogReadModel {
       precio: Number(row.precio),
       oferta: offerConfig(offer, today)!,
     }));
+  }
+
+  async families(onlyVisible: boolean) {
+    const rows = await this.db
+      .select({
+        nombre: plantas.familia,
+        cantidad: sql<number>`COUNT(*)`,
+        imagen: sql<string | null>`MAX(${familias.imagen})`,
+      })
+      .from(plantas)
+      .leftJoin(familias, eq(familias.nombre, plantas.familia))
+      .where(and(isNotNull(plantas.familia), ne(plantas.familia, ""), onlyVisible ? eq(plantas.visible, true) : undefined))
+      .groupBy(plantas.familia)
+      .orderBy(asc(plantas.familia));
+    return rows.map((row) => ({ nombre: row.nombre!, cantidad: Number(row.cantidad), imagen: row.imagen }));
   }
 }

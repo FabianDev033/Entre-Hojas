@@ -4,16 +4,26 @@ import { HttpError } from "../../../utils/http-error.js";
 import { parseId } from "../../../utils/request.js";
 import { requireAuth } from "../../auth/http/require-auth.js";
 import { container } from "../../../main/container.js";
-import type { UploadedImage } from "../application/plant-commands.js";
+import type { PlantUploads, UploadedImage } from "../application/plant-commands.js";
 import { parseFormData, parsePlantCreate, parsePlantEdit, parseVisible } from "./plant.request.js";
-import { uploadImages } from "./upload-images.js";
+import { uploadFamilyImage, uploadImages } from "./upload-images.js";
 import { parseOffer } from "./offer.request.js";
 
-const uploadedImages = (request: Request): UploadedImage[] =>
-  ((request.files as Express.Multer.File[] | undefined) ?? []).map((file) => ({
-    bytes: file.buffer,
-    type: file.mimetype,
-  }));
+const toUpload = (file: Express.Multer.File): UploadedImage => ({ bytes: file.buffer, type: file.mimetype });
+
+const uploadedImages = (request: Request): PlantUploads => {
+  const files = (request.files as Record<string, Express.Multer.File[]> | undefined) ?? {};
+  const [thumbnail] = files.miniatura ?? [];
+  return { gallery: (files.imagenes ?? []).map(toUpload), thumbnail: thumbnail ? toUpload(thumbnail) : null };
+};
+
+const familyName = (request: Request): string => {
+  const name = request.params.familia;
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+    throw new HttpError(400, "familia must be a non-empty value.");
+  }
+  return name.trim();
+};
 
 /** /api/plantas: lectura pública para la tienda. */
 export const storefrontRouter = Router();
@@ -26,6 +36,14 @@ storefrontRouter.get(
       throw new HttpError(400, "familia must be a non-empty value.");
     }
     response.json(await container.catalogQueries.cardsByFamily(family));
+  }),
+);
+
+/** Categorías de la tienda: familias con plantas visibles y su imagen. */
+storefrontRouter.get(
+  "/familias",
+  asyncHandler(async (_request, response) => {
+    response.json(await container.catalogQueries.storeFamilies());
   }),
 );
 
@@ -60,6 +78,30 @@ productsRouter.get(
   "/ofertas",
   asyncHandler(async (_request, response) => {
     response.json(await container.catalogQueries.offers());
+  }),
+);
+
+productsRouter.get(
+  "/familias",
+  asyncHandler(async (_request, response) => {
+    response.json(await container.catalogQueries.adminFamilies());
+  }),
+);
+
+productsRouter.put(
+  "/familias/:familia/imagen",
+  uploadFamilyImage,
+  asyncHandler(async (request, response) => {
+    const name = familyName(request);
+    if (!request.file) throw new HttpError(400, "Elegí una imagen JPG, PNG o WebP.");
+    response.json(await container.setFamilyImage.execute(name, toUpload(request.file)));
+  }),
+);
+
+productsRouter.delete(
+  "/familias/:familia/imagen",
+  asyncHandler(async (request, response) => {
+    response.json(await container.removeFamilyImage.execute(familyName(request)));
   }),
 );
 

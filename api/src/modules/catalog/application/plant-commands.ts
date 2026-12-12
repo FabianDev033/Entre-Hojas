@@ -2,8 +2,10 @@ import type { UnitOfWork } from "../../../shared/application/unit-of-work.js";
 import {
   catalogErrors,
   detectImageFormat,
+  imageKinds,
   increaseStock,
   type ImageFormat,
+  type ImageKind,
   type PlantDetails,
 } from "../domain/plant.js";
 import type { CatalogQueries, PlantEditView, PlantView } from "./catalog-queries.js";
@@ -12,6 +14,12 @@ import type { CatalogQueries, PlantEditView, PlantView } from "./catalog-queries
 export interface UploadedImage {
   bytes: Uint8Array;
   type: string;
+}
+
+/** Imágenes nuevas del formulario: fotos de la galería y, opcional, una miniatura que reemplaza a la actual. */
+export interface PlantUploads {
+  gallery: readonly UploadedImage[];
+  thumbnail: UploadedImage | null;
 }
 
 /**
@@ -38,11 +46,19 @@ export interface CatalogRepositories {
   };
   images: {
     /** Imágenes de la planta, bloqueadas hasta el fin de la transacción. */
-    lockForPlant(plantId: number): Promise<{ id: number; url: string }[]>;
-    add(plantId: number, urls: string[]): Promise<void>;
+    lockForPlant(plantId: number): Promise<{ id: number; url: string; tipo: string }[]>;
+    add(plantId: number, urls: string[], kind: ImageKind): Promise<void>;
     remove(plantId: number, ids: number[]): Promise<void>;
     /** Si alguna otra fila sigue usando esa url. */
     isReferenced(url: string): Promise<boolean>;
+  };
+  families: {
+    /** Si alguna planta tiene esa familia. */
+    exists(name: string): Promise<boolean>;
+    /** Imagen actual de la familia, bloqueada hasta el fin de la transacción. */
+    lockImage(name: string): Promise<string | null>;
+    setImage(name: string, url: string): Promise<void>;
+    removeImage(name: string): Promise<void>;
   };
 }
 
@@ -68,6 +84,21 @@ async function withStoredImages<T>(
   }
 }
 
+/** Guarda galería y miniatura juntas; `work` recibe las urls separadas. */
+function withStoredUploads<T>(
+  storage: ImageStorage,
+  uploads: PlantUploads,
+  work: (urls: { gallery: string[]; thumbnail: string | null }) => Promise<T>,
+): Promise<T> {
+  const files = uploads.thumbnail ? [...uploads.gallery, uploads.thumbnail] : [...uploads.gallery];
+  return withStoredImages(storage, files, (urls) =>
+    work({
+      gallery: urls.slice(0, uploads.gallery.length),
+      thumbnail: uploads.thumbnail ? urls[uploads.gallery.length] : null,
+    }),
+  );
+}
+
 /** Alta de un producto con su stock inicial y sus imágenes, todo o nada. */
 export class CreatePlant {
   constructor(
@@ -76,12 +107,13 @@ export class CreatePlant {
     private readonly queries: CatalogQueries,
   ) {}
 
-  async execute(details: PlantDetails, stock: number, files: readonly UploadedImage[]): Promise<PlantEditView> {
+  async execute(details: PlantDetails, stock: number, uploads: PlantUploads): Promise<PlantEditView> {
     const complete = { ...details, petFriendly: details.petFriendly ?? null, habilitado: details.habilitado ?? true, visible: details.visible ?? true };
-    const id = await withStoredImages(this.storage, files, (urls) =>
+    const id = await withStoredUploads(this.storage, uploads, (urls) =>
       this.unitOfWork.run(async ({ plants, images }) => {
         const plantId = await plants.insert(complete, stock);
-        await images.add(plantId, urls);
+        await images.add(plantId, urls.gallery, imageKinds.gallery);
+        if (urls.thumbnail) await images.add(plantId, [urls.thumbnail], imageKinds.thumbnail);
         return plantId;
       }),
     );
@@ -90,8 +122,8 @@ export class CreatePlant {
 }
 
 /**
- * Guarda la ficha desde el editor: datos, imágenes nuevas y quitadas. El stock
- * no se toca. Las imágenes quitadas que nadie más usa se borran del storage
+ * Guarda la ficha desde el editor: datos, imágenes nuevas y quitadas. Una
+ * miniatura nueva reemplaza a la anterior. El stock no se toca. Las imágenes quitadas que nadie más usa se borran del storage
  * recién después del commit.
  */
 export class EditPlant {
@@ -105,17 +137,23 @@ export class EditPlant {
     id: number,
     details: PlantDetails,
     removedImageIds: readonly number[],
-    files: readonly UploadedImage[],
+    uploads: PlantUploads,
   ): Promise<PlantEditView> {
-    const unused = await withStoredImages(this.storage, files, (urls) =>
+    const unused = await withStoredUploads(this.storage, uploads, (urls) =>
       this.unitOfWork.run(async ({ plants, images }) => {
         if ((await plants.lockStock(id)) === null) throw catalogErrors.plantNotFound();
         const current = await images.lockForPlant(id);
-        const removed = current.filter((image) => removedImageIds.includes(image.id));
-        if (removed.length !== removedImageIds.length) throw catalogErrors.foreignImage();
+        if (current.filter((image) => removedImageIds.includes(image.id)).length !== removedImageIds.length) {
+          throw catalogErrors.foreignImage();
+        }
+        const removed = current.filter(
+          (image) =>
+            removedImageIds.includes(image.id) || (urls.thumbnail !== null && image.tipo === imageKinds.thumbnail),
+        );
         await plants.update(id, details);
-        await images.remove(id, [...removedImageIds]);
-        await images.add(id, urls);
+        await images.remove(id, removed.map((image) => image.id));
+        await images.add(id, urls.gallery, imageKinds.gallery);
+        if (urls.thumbnail) await images.add(id, [urls.thumbnail], imageKinds.thumbnail);
         const orphans: string[] = [];
         for (const image of removed) if (!(await images.isReferenced(image.url))) orphans.push(image.url);
         return orphans;

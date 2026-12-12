@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
-import { imagenes, plantas } from "../../../db/schema.js";
+import { familias, imagenes, plantas } from "../../../db/schema.js";
 import type { PlantDetails } from "../domain/plant.js";
 import type { CatalogRepositories } from "../application/plant-commands.js";
 
@@ -51,14 +51,14 @@ export const createCatalogRepositories = (tx: Transaction): CatalogRepositories 
   images: {
     lockForPlant(plantId) {
       return tx
-        .select({ id: imagenes.id, url: imagenes.url })
+        .select({ id: imagenes.id, url: imagenes.url, tipo: imagenes.tipo })
         .from(imagenes)
         .where(eq(imagenes.plantasId, plantId))
         .for("update");
     },
-    async add(plantId, urls) {
+    async add(plantId, urls, kind) {
       if (!urls.length) return;
-      await tx.insert(imagenes).values(urls.map((url) => ({ url, plantasId: plantId, tipo: "detail" })));
+      await tx.insert(imagenes).values(urls.map((url) => ({ url, plantasId: plantId, tipo: kind })));
     },
     async remove(plantId, ids) {
       if (!ids.length) return;
@@ -67,6 +67,25 @@ export const createCatalogRepositories = (tx: Transaction): CatalogRepositories 
     async isReferenced(url) {
       const [row] = await tx.select({ id: imagenes.id }).from(imagenes).where(eq(imagenes.url, url)).limit(1);
       return Boolean(row);
+    },
+  },
+  families: {
+    async exists(name) {
+      const [row] = await tx.select({ id: plantas.id }).from(plantas).where(eq(plantas.familia, name)).limit(1);
+      return Boolean(row);
+    },
+    async lockImage(name) {
+      const [row] = await tx.select({ imagen: familias.imagen }).from(familias).where(eq(familias.nombre, name)).for("update");
+      return row?.imagen ?? null;
+    },
+    async setImage(name, url) {
+      await tx
+        .insert(familias)
+        .values({ nombre: name, imagen: url })
+        .onDuplicateKeyUpdate({ set: { imagen: url, actualizado: sql`NOW()` } });
+    },
+    async removeImage(name) {
+      await tx.delete(familias).where(eq(familias.nombre, name));
     },
   },
 });

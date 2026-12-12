@@ -18,6 +18,7 @@ import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js
 import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
 import { AddStock, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
+import { RemoveFamilyImage, SetFamilyImage } from "../modules/catalog/application/family-commands.js";
 import { RemoveOffer, SaveOffer } from "../modules/catalog/application/offer-commands.js";
 import { createOfferRepositories } from "../modules/catalog/infrastructure/mysql-offer-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
@@ -101,6 +102,8 @@ export const container = {
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
   addStock: new AddStock(catalogUnitOfWork, catalogQueries),
   setPlantVisibility: new SetPlantVisibility(catalogUnitOfWork),
+  setFamilyImage: new SetFamilyImage(catalogUnitOfWork, imageStorage),
+  removeFamilyImage: new RemoveFamilyImage(catalogUnitOfWork, imageStorage),
   saveOffer: new SaveOffer(offerUnitOfWork, catalogQueries),
   removeOffer: new RemoveOffer(offerUnitOfWork, catalogQueries),
   getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),

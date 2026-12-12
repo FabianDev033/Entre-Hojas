@@ -60,6 +60,14 @@ export const plantas = mysqlTable("plantas", {
   descripcion: text("descripcion"),
 });
 
+// Imagen propia de cada familia para las categorías de la tienda. La familia
+// sigue siendo el texto de plantas.familia: esta tabla solo guarda su imagen.
+export const familias = mysqlTable("familias", {
+  nombre: varchar("nombre", { length: 100 }).primaryKey(),
+  imagen: varchar("imagen", { length: 255 }).notNull(),
+  actualizado: datetime("actualizado").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 export const imagenes = mysqlTable(
   "imagenes",
   {
@@ -69,6 +77,7 @@ export const imagenes = mysqlTable(
     plantasId: int("plantas_id")
       .notNull()
       .references(() => plantas.id),
+    // "icon" = miniatura de la tarjeta (como mucho una), "detail" = foto de la galería de la ficha.
     tipo: varchar("tipo", { length: 45 }).notNull(),
   },
   (table) => [index("fk_imagenes_plantas_idx").on(table.plantasId)],

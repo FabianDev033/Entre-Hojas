@@ -108,6 +108,14 @@ export interface InventoryRowView {
   oferta: { cantidad: number; precio: number; disponible: boolean } | null;
 }
 
+/** Familia de plantas con su imagen para las categorías (null = la tienda usa su ícono). */
+export interface FamilyView {
+  nombre: string;
+  /** Plantas de la familia (en la tienda, solo las visibles). */
+  cantidad: number;
+  imagen: string | null;
+}
+
 /** Familia especial que la tienda usa para pedir todo el catálogo. */
 export const allFamilies = "AllPlants";
 
@@ -125,6 +133,8 @@ export interface CatalogReadModel {
   /** La oferta destacada si está disponible y su planta se puede comprar (visible, habilitada, con stock para un pack). */
   featuredOffer(today: string): Promise<FeaturedOfferView | null>;
   offers(today: string): Promise<OfferRowView[]>;
+  /** Familias con al menos una planta (visible, si onlyVisible), en orden alfabético. */
+  families(onlyVisible: boolean): Promise<FamilyView[]>;
 }
 
 export class CatalogQueries {
@@ -169,5 +179,15 @@ export class CatalogQueries {
 
   offers(): Promise<OfferRowView[]> {
     return this.readModel.offers(this.today());
+  }
+
+  /** Categorías de la tienda: familias con plantas visibles. */
+  storeFamilies(): Promise<FamilyView[]> {
+    return this.readModel.families(true);
+  }
+
+  /** Todas las familias cargadas, para el panel. */
+  adminFamilies(): Promise<FamilyView[]> {
+    return this.readModel.families(false);
   }
 }
