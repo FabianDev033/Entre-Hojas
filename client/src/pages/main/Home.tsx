@@ -1,38 +1,13 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AnturioIcon,
-  CalatheaIcon,
-  MarantaIcon,
-  MonsteraIcon,
-  PhilodendroIcon,
-  PotusIcon,
-  PotusPromo10Off,
-  PromoIcon,
-  SingonioIcon,
-} from "../../assets/images";
-import { Arrow2, Plant, Truck } from "../../assets/icons";
+import { PotusIcon, PotusPromo10Off, PromoIcon } from "../../assets/images";
+import { Arrow2, LeafCategory, Plant, Truck } from "../../assets/icons";
 import { LeafGradientBackground } from "../../Components/common";
 import { ProductList } from "../../Components/mainLayout";
+import { usePlantFamilies } from "../../hooks/usePlantFamilies";
+import { familyIcon } from "../../utils/familyIcon";
 
-const categories = [
-  { name: "Ofertas", family: "Ofertas", image: PromoIcon },
-  { name: "Singonio", family: "Singonio", image: SingonioIcon },
-  { name: "Potus", family: "Potus", image: PotusIcon },
-  { name: "Monstera", family: "Monstera", image: MonsteraIcon },
-  { name: "Maranta", family: "Maranta", image: MarantaIcon },
-  { name: "Calathea", family: "Calathea", image: CalatheaIcon },
-  { name: "Philodendro", family: "Philodendro", image: PhilodendroIcon },
-  { name: "Anturio", family: "Anturio", image: AnturioIcon },
-];
-const desktopCategories = [
-  { name: "Todas", family: "AllPlants", image: PotusIcon },
-  ...categories,
-];
-const mobileCategories = [
-  { name: "Todo", family: "AllPlants" },
-  ...categories,
-];
+type HomeCategory = { name: string; family: string; image?: string };
 
 const features = [
   { name: "San Luis y Villa Mercedes", icon: Truck },
@@ -48,6 +23,17 @@ export default function Home() {
   const [selectedFamily, setSelectedFamily] = useState("AllPlants");
   const navigate = useNavigate();
   const categoriesRef = useRef<HTMLDivElement>(null);
+  const { families } = usePlantFamilies();
+  // Ofertas y Todas son fijas; el resto sale de las familias cargadas en la base.
+  const categories: HomeCategory[] = [
+    { name: "Ofertas", family: "Ofertas", image: PromoIcon },
+    ...(families ?? []).map(({ name }) => ({ name, family: name, image: familyIcon(name) })),
+  ];
+  const desktopCategories: HomeCategory[] = [
+    { name: "Todas", family: "AllPlants", image: PotusIcon },
+    ...categories,
+  ];
+  const mobileCategories: HomeCategory[] = [{ name: "Todo", family: "AllPlants" }, ...categories];
 
   const scrollCategories = (direction: 1 | -1) => {
     const row = categoriesRef.current;
@@ -160,12 +146,20 @@ export default function Home() {
                 <span className="truncate font-Outfit text-base">
                   {category.name}
                 </span>
-                <img
-                  src={category.image}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-10 w-10 shrink-0 object-contain"
-                />
+                {category.image ? (
+                  <img
+                    src={category.image}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-10 w-10 shrink-0 object-contain"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/40">
+                    <LeafCategory className="h-6 w-6 text-primary-dark" />
+                  </span>
+                )}
               </button>
             ))}
           </div>

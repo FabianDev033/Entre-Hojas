@@ -3,6 +3,7 @@ import { Logo } from "../../assets/images";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import ProductSearch from "./ProductSearch";
 import { useCart } from "../../contexts/CartContext";
+import { leafBackgroundFor } from "../../utils/leafBackground";
 
 type HeaderConfig = {
   showBackButton: boolean;
@@ -81,8 +82,9 @@ export default function Header() {
 
   const isCheckout = header.title === "Finaliza tu orden";
   const isOrder = header.title === "Entre Hojas";
-  const isCategoryLanding = pathname === "/categories";
   const isHome = pathname === "/";
+  // Con el fondo de hojas detrás, el header va transparente y sin sombra.
+  const leafBackground = isHome ? "all" : leafBackgroundFor(pathname);
   const showDesktopNavigation = !isCheckout && !isOrder;
   // En el inicio, el logo es el acceso escondido al panel de admin.
   const logoTarget = isHome ? "/admin" : "/";
@@ -93,8 +95,8 @@ export default function Header() {
       className={`
         ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "relative z-20 grid w-full min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 pt-2 sm:px-6 lg:min-h-20 lg:grid-cols-[auto_minmax(0,1fr)_minmax(13rem,20rem)] lg:gap-6 lg:px-8 lg:py-4 xl:gap-8 xl:px-10"}
         ${header.desktopOnly ? "hidden lg:grid" : ""}
-        ${header.showShadow && !isCategoryLanding && !isCheckout ? "shadow-md border-b border-black/30" : ""}
-        ${isCheckout || isHome || isCategoryLanding ? "bg-transparent" : isOrder ? "bg-bg-order" : "bg-primary"}
+        ${header.showShadow && !leafBackground && !isCheckout ? "shadow-md border-b border-black/30" : ""}
+        ${isCheckout || leafBackground === "all" ? "bg-transparent" : isOrder ? "bg-bg-order" : leafBackground === "desktop" ? "bg-primary lg:bg-transparent" : "bg-primary"}
       `}>
       <div
         className={`flex items-center ${showDesktopNavigation ? "lg:hidden" : ""}`}>
