@@ -15,7 +15,6 @@ import {
   mysqlTable,
   primaryKey,
   text,
-  timestamp,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
@@ -217,21 +216,6 @@ export const comprasDetalle = mysqlTable(
     index("planta_id").on(table.plantaId),
   ],
 );
-
-export const monthlyStatistics = mysqlTable("monthly_statistics", {
-  month: date("month", { mode: "string" }).primaryKey(),
-  sales: decimal("sales", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  orders: int("orders", { unsigned: true }).notNull().default(0),
-  confirmedOrders: int("confirmed_orders", { unsigned: true }).notNull().default(0),
-  averageOrderValue: decimal("average_order_value", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  purchases: decimal("purchases", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  profit: decimal("profit", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  pendingOrders: int("pending_orders", { unsigned: true }).notNull().default(0),
-  readyOrders: int("ready_orders", { unsigned: true }).notNull().default(0),
-  shippedOrders: int("shipped_orders", { unsigned: true }).notNull().default(0),
-  cancelledOrders: int("cancelled_orders", { unsigned: true }).notNull().default(0),
-  createdAt: timestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-});
 
 /** Dispositivos de administradores que reciben avisos push (una fila por navegador suscripto). */
 export const pushSuscripciones = mysqlTable(

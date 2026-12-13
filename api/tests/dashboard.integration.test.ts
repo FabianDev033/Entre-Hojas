@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import type { RowDataPacket, ResultSetHeader } from "mysql2";
+import type { ResultSetHeader } from "mysql2";
 import type { Dashboard } from "../src/modules/statistics/domain/statistics.js";
 
 // Mide diferencias: carga datos propios y compara el dashboard antes y después.
 test(
-  "the dashboard counts only sales, subtracts purchases and snapshots closed months once",
+  "the dashboard counts only sales, subtracts purchases and computes past months live in Argentina time",
   { skip: process.env.RUN_DB_TESTS !== "1" },
   async () => {
     const { default: pool } = await import("../src/config/database.js");
@@ -23,8 +23,6 @@ test(
       return (await response.json()) as Dashboard;
     };
     const name = `Dashboard ${randomUUID()}`;
-    const [existing] = await pool.query<RowDataPacket[]>("SELECT DATE_FORMAT(month, '%Y-%m-%d') AS month FROM monthly_statistics");
-    const savedBefore = new Set(existing.map((row) => row.month));
     let customerId: number | undefined;
     const purchaseIds: number[] = [];
     try {
@@ -35,8 +33,6 @@ test(
         ["confirmado", 1500.5, null],
         ["pendiente", 900, null],
         ["cancelado", 700, null],
-        // Un mes viejo y cerrado: tiene que quedar en su foto mensual.
-        ["confirmado", 400, "1999-01-15 10:00:00"],
       ] as const) {
         await pool.execute(
           "INSERT INTO ordenes (fecha, estado, total, clientes_id, codigo_seguimiento) VALUES (COALESCE(?, NOW()), ?, ?, ?, ?)",
@@ -67,26 +63,27 @@ test(
       const todayBefore = before.performanceComparison.days.at(-1)!;
       assert.equal(Math.round((today.current.sales - todayBefore.current.sales) * 100) / 100, 1500.5);
 
-      const [snapshot] = await pool.query<RowDataPacket[]>(
-        "SELECT sales, orders, confirmed_orders FROM monthly_statistics WHERE month = '1999-01-01'",
+
+      // El último día del mes pasado a las 23:30 de Argentina (ya es día 1 en UTC),
+      // pendiente: no es venta. Se confirma ahora y tiene que contar en el mes pasado.
+      const [late] = await pool.execute<ResultSetHeader>(
+        `INSERT INTO ordenes (fecha, estado, total, clientes_id, codigo_seguimiento)
+         VALUES (CONVERT_TZ(CONCAT(LAST_DAY(? - INTERVAL 1 MONTH), ' 23:30:00'), '-03:00', @@session.time_zone), 'pendiente', 400, ?, ?)`,
+        [`${after.history.at(-1)!.month}-01`, customerId, randomUUID()],
       );
-      assert.deepEqual(
-        { sales: Number(snapshot[0]?.sales), orders: snapshot[0]?.orders, confirmed: snapshot[0]?.confirmed_orders },
-        { sales: 400, orders: 1, confirmed: 1 },
-      );
-      // Un mes cerrado no se reescribe aunque cambien sus órdenes.
-      await pool.execute("UPDATE ordenes SET total = 1 WHERE clientes_id = ? AND fecha < '2000-01-01'", [customerId]);
-      await load();
-      const [unchanged] = await pool.query<RowDataPacket[]>("SELECT sales FROM monthly_statistics WHERE month = '1999-01-01'");
-      assert.equal(Number(unchanged[0].sales), 400);
+      const pending = await load();
+      assert.equal(Math.round((pending.history.at(-2)!.sales - after.history.at(-2)!.sales) * 100) / 100, 0);
+      assert.equal(pending.orderTotal, after.orderTotal, "the order belongs to last month, not to the current one");
+      await pool.execute("UPDATE ordenes SET estado = 'confirmado' WHERE id = ?", [late.insertId]);
+      const confirmed = await load();
+      assert.equal(Math.round((confirmed.history.at(-2)!.sales - after.history.at(-2)!.sales) * 100) / 100, 400);
+      assert.equal(confirmed.salesTotal, after.salesTotal);
     } finally {
       if (customerId) {
         await pool.execute("DELETE FROM ordenes WHERE clientes_id = ?", [customerId]);
         await pool.execute("DELETE FROM clientes WHERE id = ?", [customerId]);
       }
       for (const id of purchaseIds) await pool.execute("DELETE FROM compras WHERE id = ?", [id]);
-      const [rows] = await pool.query<RowDataPacket[]>("SELECT DATE_FORMAT(month, '%Y-%m-%d') AS month FROM monthly_statistics");
-      for (const { month } of rows) if (!savedBefore.has(month)) await pool.execute("DELETE FROM monthly_statistics WHERE month = ?", [month]);
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await pool.end();
     }

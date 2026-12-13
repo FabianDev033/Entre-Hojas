@@ -26,9 +26,8 @@ import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudf
 import { R2ImageStorage } from "../modules/catalog/infrastructure/r2-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
 import { imageStorageConfig } from "../config/images.js";
-import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
-import { CaptureCompletedMonths, GetDashboard } from "../modules/statistics/application/dashboard.js";
-import { MonthlyStatisticsScheduler } from "../modules/statistics/infrastructure/monthly-scheduler.js";
+import { MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
+import { GetDashboard } from "../modules/statistics/application/dashboard.js";
 import { Login, SetPassword } from "../modules/auth/application/auth.js";
 import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
@@ -58,8 +57,6 @@ const imageStorage =
       ? new CloudflareImageStorage(images.config)
       : new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
-const snapshots = new MySqlMonthlySnapshots(db);
-const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);
 const accounts = new MySqlUserAccounts(db);
 const passwordHasher = new ScryptPasswordHasher();
 const sessionTokens = new HmacSessionTokens(() => process.env.JWT_SECRET);
@@ -111,6 +108,5 @@ export const container = {
   removeFamilyImage: new RemoveFamilyImage(catalogUnitOfWork, imageStorage),
   saveOffer: new SaveOffer(offerUnitOfWork, catalogQueries),
   removeOffer: new RemoveOffer(offerUnitOfWork, catalogQueries),
-  getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),
-  monthlyStatistics: new MonthlyStatisticsScheduler(captureCompletedMonths),
+  getDashboard: new GetDashboard(statistics),
 };
