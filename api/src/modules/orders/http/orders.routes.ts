@@ -67,13 +67,6 @@ export function createOrdersRouter({ placeOrder, orderQueries, changeOrderStatus
     }),
   );
 
-  router.get(
-    "/:id/historial",
-    asyncHandler(async (request, response) => {
-      response.json(await orderQueries.getHistory(parseId(request.params.id)));
-    }),
-  );
-
   router.patch(
     "/:id/estado",
     asyncHandler(async (request, response) => {

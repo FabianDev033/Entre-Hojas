@@ -1,8 +1,8 @@
 import { HttpError } from "../../../shared/http/http-error.js";
-import { Money } from "../../../shared/domain/money.js";
+import type { Money } from "../../../shared/domain/money.js";
+import { maxStock } from "../../../shared/domain/limits.js";
+import { parseMoney } from "../../../shared/http/money.request.js";
 import {
-  maxAmount,
-  maxStock,
   purchaseItemTypes,
   type PurchaseDraft,
   type PurchaseItemType,
@@ -39,18 +39,8 @@ function text(value: unknown, name: string, max: number, required = false): stri
   return value.trim();
 }
 
-function parseUnitPrice(value: unknown): Money {
-  if (
-    typeof value !== "number" ||
-    !Number.isFinite(value) ||
-    value < 0 ||
-    value > maxAmount.toNumber() ||
-    Math.abs(value * 100 - Math.round(value * 100)) > 0.00001
-  ) {
-    throw new HttpError(400, "El precio unitario debe ser positivo o cero, con hasta dos decimales.");
-  }
-  return Money.fromCents(Math.round(value * 100));
-}
+const parseUnitPrice = (value: unknown): Money =>
+  parseMoney(value, "El precio unitario debe ser positivo o cero, con hasta dos decimales.");
 
 function parseLine(raw: unknown): PurchaseLine {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new HttpError(400, "Ítem inválido.");

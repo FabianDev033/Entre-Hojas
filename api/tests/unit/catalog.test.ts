@@ -6,7 +6,6 @@ import { detectImageFormat, increaseStock, plantDetails, type PlantDetails } fro
 import { CatalogQueries, type CatalogReadModel, type PlantView } from "../../src/modules/catalog/application/catalog-queries.js";
 import { RemoveFamilyImage, SetFamilyImage } from "../../src/modules/catalog/application/family-commands.js";
 import {
-  AddStock,
   AddStocks,
   CreatePlant,
   EditPlant,
@@ -167,7 +166,6 @@ const setup = () => {
     catalog,
     create: new CreatePlant(catalog, catalog, queries),
     edit: new EditPlant(catalog, catalog, queries),
-    addStock: new AddStock(catalog, queries),
     addStocks: new AddStocks(catalog),
     setFamilyImage: new SetFamilyImage(catalog, catalog),
     removeFamilyImage: new RemoveFamilyImage(catalog, catalog),
@@ -224,11 +222,11 @@ test("editar no toca el stock y borra del storage solo las imágenes que nadie u
 });
 
 test("sumar stock respeta el máximo y responde 404 si no existe", async () => {
-  const { create, addStock } = setup();
+  const { create, addStocks } = setup();
   const plant = await create.execute(details(), 5, gallery());
-  assert.equal((await addStock.execute(plant.id, 3)).stock, 8);
-  await assert.rejects(addStock.execute(plant.id, 2_147_483_647), rejects("plant_stock_overflow"));
-  await assert.rejects(addStock.execute(999, 1), rejects("plant_not_found"));
+  assert.deepEqual(await addStocks.execute([{ id: plant.id, cantidad: 3 }]), [{ id: plant.id, stock: 8 }]);
+  await assert.rejects(addStocks.execute([{ id: plant.id, cantidad: 2_147_483_647 }]), rejects("plant_stock_overflow"));
+  await assert.rejects(addStocks.execute([{ id: 999, cantidad: 1 }]), rejects("plant_not_found"));
 });
 
 test("sumar stock a varias plantas junta repetidos y es todo o nada", async () => {

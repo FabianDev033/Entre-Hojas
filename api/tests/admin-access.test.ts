@@ -42,7 +42,6 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/ordenes/1"],
   ["PATCH", "/ordenes/1/estado", { estado: "listo" }],
   ["GET", "/productos/inventario"],
-  ["PATCH", "/productos/1/stock", { cantidad: 1 }],
   ["PATCH", "/productos/stock", { cambios: [{ id: 1, cantidad: 1 }] }],
   ["PATCH", "/productos/1/visibilidad", { visible: false }],
   ["GET", "/productos/ofertas"],
@@ -62,8 +61,8 @@ test("administrative endpoints reject missing or invalid sessions", async () => 
   }
 });
 
-test("the order history and the live order stream require a session", async () => {
-  for (const path of ["/ordenes/1/historial", "/ordenes/eventos"]) {
+test("the live order stream requires a session", async () => {
+  for (const path of ["/ordenes/eventos"]) {
     for (const cookie of ["", "auth_token=invalid.session.token"]) {
       const response = await fetch(baseUrl + path, { headers: { cookie } });
       assert.equal(response.status, 401, path);

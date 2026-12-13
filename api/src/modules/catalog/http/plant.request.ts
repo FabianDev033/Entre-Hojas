@@ -1,6 +1,7 @@
 import { HttpError } from "../../../shared/http/http-error.js";
-import { Money } from "../../../shared/domain/money.js";
-import { maxStock, plantDetails, type PlantDetails } from "../domain/plant.js";
+import { maxStock } from "../../../shared/domain/limits.js";
+import { parseMoney } from "../../../shared/http/money.request.js";
+import { plantDetails, type PlantDetails } from "../domain/plant.js";
 
 // Validación del formulario del editor (frontera). Las reglas de negocio de la
 // ficha (etiquetas, opciones, oferta) las aplica el dominio en plantDetails().
@@ -75,16 +76,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
     }
     texts[key] = text || null;
   }
-  const price = input.precio;
-  if (
-    typeof price !== "number" ||
-    !Number.isFinite(price) ||
-    price < 0 ||
-    price > 99_999_999.99 ||
-    Math.abs(price * 100 - Math.round(price * 100)) > 0.00001
-  ) {
-    throw new HttpError(400, "El precio debe ser un número no negativo con hasta dos decimales.");
-  }
+  const price = parseMoney(input.precio, "El precio debe ser un número no negativo con hasta dos decimales.");
   if (typeof input.discount !== "number") throw new HttpError(400, "El descuento debe ser un entero entre 0 y 100.");
   if (!Array.isArray(input.etiquetas)) throw new HttpError(400, "Elegí etiquetas válidas.");
   const removed = input.imagenesEliminadas;
@@ -94,7 +86,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
   const details = plantDetails({
     ...texts,
     nombre: texts.nombre ?? "",
-    precio: Money.fromCents(Math.round(price * 100)),
+    precio: price,
     discount: input.discount,
     etiquetas: input.etiquetas,
     // Los editores viejos no mandan estos campos: se conserva lo guardado.

@@ -1,7 +1,8 @@
 import { asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { Money } from "../../../shared/domain/money.js";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
-import { clientes, ordenDetalle, ordenEventos, ordenes, plantas, users } from "../../../db/schema.js";
-import type { OrderHistoryEntry, OrderReadModel, OrderView } from "../application/order-queries.js";
+import { clientes, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
+import type { OrderReadModel, OrderView } from "../application/order-queries.js";
 
 const toNumber = (value: string | number | null) => (value === null ? null : Number(value));
 
@@ -18,23 +19,6 @@ export class MySqlOrders implements OrderReadModel {
 
   async findByTrackingCode(code: string) {
     return (await this.query(eq(ordenes.codigoSeguimiento, code)))[0] ?? null;
-  }
-
-  async findHistory(id: number): Promise<OrderHistoryEntry[] | null> {
-    const [order] = await this.db.select({ id: ordenes.id }).from(ordenes).where(eq(ordenes.id, id));
-    if (!order) return null;
-    return this.db
-      .select({
-        tipo: ordenEventos.tipo,
-        estadoAnterior: ordenEventos.estadoAnterior,
-        estadoNuevo: ordenEventos.estadoNuevo,
-        usuario: users.user,
-        fecha: ordenEventos.fecha,
-      })
-      .from(ordenEventos)
-      .leftJoin(users, eq(users.id, ordenEventos.usuarioId))
-      .where(eq(ordenEventos.ordenId, id))
-      .orderBy(asc(ordenEventos.fecha), asc(ordenEventos.id));
   }
 
   /** Una sola consulta con joins; las filas (una por ítem) se agrupan por orden. */
@@ -90,17 +74,17 @@ export class MySqlOrders implements OrderReadModel {
         };
         orders.set(row.id, order);
       }
-      const precioUnitario = Number(row.precioUnitario);
-      const descuento = Number(row.descuento);
+      const unitPrice = Money.fromDecimal(row.precioUnitario);
+      const discount = Money.fromDecimal(row.descuento);
       order.items.push({
         plantId: row.plantId,
         nombre: row.plantaNombre,
         familia: row.plantaFamilia,
         cantidad: row.cantidad,
-        precioUnitario,
+        precioUnitario: unitPrice.toNumber(),
         packs: row.packs,
-        descuento,
-        subtotal: Math.round((row.cantidad * precioUnitario - descuento) * 100) / 100,
+        descuento: discount.toNumber(),
+        subtotal: unitPrice.times(row.cantidad).subtract(discount).toNumber(),
       });
     }
     return [...orders.values()];

@@ -1,12 +1,10 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
 import { Money } from "../../../shared/domain/money.js";
+import { maxAmount, maxStock } from "../../../shared/domain/limits.js";
 
 export const purchaseItemTypes = ["planta", "maceta", "insumo", "herramienta", "otro"] as const;
 export type PurchaseItemType = (typeof purchaseItemTypes)[number];
 
-/** Límites de las columnas: DECIMAL(10,2) para montos e INT para stock y cantidades. */
-export const maxAmount = Money.fromCents(9_999_999_999);
-export const maxStock = 2_147_483_647;
 
 /** Un renglón de compra. Solo los de tipo planta mueven inventario. */
 export interface PurchaseLine {

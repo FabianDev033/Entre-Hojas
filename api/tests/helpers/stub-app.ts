@@ -19,7 +19,7 @@ const stubUseCase = (name: string, overrides: Record<string, unknown> = {}) =>
 const useCases = [
   "passwordHasher", "login", "setPassword", "pushDevices", "placeOrder", "orderQueries", "changeOrderStatus",
   "purchaseQueries", "registerPurchase", "editPurchase", "voidPurchase", "catalogQueries", "createPlant", "editPlant",
-  "addStock", "addStocks", "setPlantVisibility", "setFamilyImage", "removeFamilyImage", "saveOffer", "removeOffer",
+  "addStocks", "setPlantVisibility", "setFamilyImage", "removeFamilyImage", "saveOffer", "removeOffer",
   "getDashboard",
 ] as const;
 
