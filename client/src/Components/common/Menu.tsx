@@ -10,6 +10,7 @@ import {
   Plant,
   Tag,
   LeafCategory,
+  IdealGift,
 } from "../../assets/icons";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -67,6 +68,14 @@ export default function Menu() {
       path: "/admin/ofertas",
       navigate: () => {
         navigate("ofertas");
+      },
+    },
+    {
+      name: "Combos",
+      icon: <IdealGift className="w-7 h-7 p-0.5" />,
+      path: "/admin/combos",
+      navigate: () => {
+        navigate("combos");
       },
     },
     {

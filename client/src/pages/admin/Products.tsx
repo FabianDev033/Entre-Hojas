@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { LeafCategory, Search, Tag } from "../../assets/icons";
+import { IdealGift, LeafCategory, Search, Tag } from "../../assets/icons";
 import { useProducts } from "../../contexts/ProductsContext";
 import { AdminListSkeleton, Notice } from "../../Components/common";
 import {
@@ -74,6 +74,10 @@ export default function Products() {
             <Link to="/admin/ofertas" className={`${chip} border-plum text-plum hover:bg-mauve/40`}>
               <Tag aria-hidden="true" className="h-5 w-5" />
               Ofertas
+            </Link>
+            <Link to="/admin/combos" className={`${chip} border-plum text-plum hover:bg-mauve/40`}>
+              <IdealGift aria-hidden="true" className="h-5 w-5" />
+              Combos
             </Link>
             <Link to="/admin/familias" className={`${chip} border-plum text-plum hover:bg-mauve/40`}>
               <LeafCategory aria-hidden="true" className="h-5 w-5" />

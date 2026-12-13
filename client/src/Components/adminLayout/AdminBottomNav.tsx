@@ -14,7 +14,7 @@ export default function AdminBottomNav() {
   const { pathname } = useLocation();
   // Los formularios de producto tienen su propia barra de Cancelar / Guardar.
   const isProductForm =
-    pathname.endsWith("/editar") || pathname.startsWith("/admin/agregarProducto");
+    pathname.endsWith("/editar") || pathname.startsWith("/admin/agregarProducto") || pathname === "/admin/combos/nuevo";
   if (isProductForm) return null;
 
   return (
