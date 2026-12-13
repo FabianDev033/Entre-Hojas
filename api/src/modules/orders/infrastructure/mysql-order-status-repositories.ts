@@ -2,7 +2,6 @@ import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
 import { ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { OrderStatusRepositories } from "../application/change-order-status.js";
-import { createOrderEventLog } from "./mysql-order-events.js";
 
 export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepositories => ({
   orders: {
@@ -49,5 +48,4 @@ export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepos
       }
     },
   },
-  events: createOrderEventLog(tx),
 });

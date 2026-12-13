@@ -57,6 +57,13 @@
       "when": 1797120526646,
       "tag": "0007_sin_fotos_mensuales",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797122045778,
+      "tag": "0008_sin_orden_eventos",
+      "breakpoints": true
     }
   ]
 }

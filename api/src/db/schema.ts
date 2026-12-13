@@ -23,7 +23,6 @@ import { purchaseItemTypes } from "../modules/purchases/domain/purchase.js";
 
 export { orderStatuses, paymentMethods };
 
-export const orderEventTypes = ["creada", "estado_cambiado"] as const;
 
 export const users = mysqlTable(
   "users",
@@ -118,25 +117,6 @@ export const ordenes = mysqlTable(
   ],
 );
 
-// Historial de cada orden: una fila por evento (creada, cambio de estado).
-// usuario_id es null cuando el cambio no lo hizo un administrador (el checkout).
-export const ordenEventos = mysqlTable(
-  "orden_eventos",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    ordenId: int("orden_id")
-      .notNull()
-      .references(() => ordenes.id),
-    tipo: mysqlEnum("tipo", orderEventTypes).notNull(),
-    estadoAnterior: mysqlEnum("estado_anterior", orderStatuses),
-    estadoNuevo: mysqlEnum("estado_nuevo", orderStatuses).notNull(),
-    // Sin foreign key: si se borra el usuario, el historial queda y el nombre sale null.
-    usuarioId: int("usuario_id"),
-    fecha: datetime("fecha").notNull().default(sql`CURRENT_TIMESTAMP`),
-  },
-  (table) => [index("idx_orden_eventos_orden_fecha").on(table.ordenId, table.fecha)],
-);
-
 // Oferta por cantidad: como mucho una por planta ("3 por $18.000").
 // cupo = packs que quedan; null = sin límite propio. hasta = último día (Argentina).
 export const ofertas = mysqlTable(
@@ -226,7 +206,7 @@ export const pushSuscripciones = mysqlTable(
     endpoint: varchar("endpoint", { length: 500 }).notNull(),
     p256dh: varchar("p256dh", { length: 255 }).notNull(),
     auth: varchar("auth", { length: 255 }).notNull(),
-    // Sin foreign key, igual que en orden_eventos: es solo para saber de quién es el dispositivo.
+    // Sin foreign key: es solo para saber de quién es el dispositivo.
     usuarioId: int("usuario_id"),
     creada: datetime("creada").notNull().default(sql`CURRENT_TIMESTAMP`),
   },

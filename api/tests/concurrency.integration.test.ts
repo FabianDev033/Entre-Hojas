@@ -32,7 +32,6 @@ test("two buyers race for the last unit and a double cancel restores stock once"
     assert.ok(cancels.every((result) => result.status === "fulfilled"), "cancelling twice is not an error");
     assert.equal((await plants.findById(plant.id))?.stock, 1, "the unit comes back once");
   } finally {
-    await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);
