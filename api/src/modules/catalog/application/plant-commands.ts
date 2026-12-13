@@ -6,7 +6,7 @@ import {
   type PlantDetails,
 } from "../domain/plant.js";
 import type { CatalogUnitOfWork, ImageStorage, PlantUploads, UploadedImage } from "./ports.js";
-import type { CatalogQueries, PlantEditView, PlantView } from "./catalog-queries.js";
+import type { CatalogQueries, PlantEditView } from "./catalog-queries.js";
 
 /**
  * Valida y guarda los archivos antes de la transacción. Si el trabajo falla,
@@ -108,23 +108,6 @@ export class EditPlant {
   }
 }
 
-/** Suma unidades al stock desde el inventario del panel. */
-export class AddStock {
-  constructor(
-    private readonly unitOfWork: CatalogUnitOfWork,
-    private readonly queries: CatalogQueries,
-  ) {}
-
-  async execute(id: number, amount: number): Promise<PlantView> {
-    await this.unitOfWork.run(async ({ plants }) => {
-      const current = await plants.lockStock(id);
-      if (current === null) throw catalogErrors.plantNotFound();
-      await plants.setStock(id, increaseStock(current, amount));
-    });
-    return this.queries.getById(id);
-  }
-}
-
 /** Un cambio de la pantalla de stock: sumar `cantidad` unidades a la planta `id`. */
 export interface StockAddition {
   id: number;
@@ -132,7 +115,7 @@ export interface StockAddition {
 }
 
 /**
- * Suma stock a varias plantas de una vez (pantalla de stock del panel). Todo o
+ * Suma stock a una o varias plantas de una vez (pantalla de stock del panel). Todo o
  * nada: si una planta no existe o se pasa del máximo, no se guarda ningún cambio.
  * Los ids repetidos se juntan y se bloquean en orden para no cruzarse con otra
  * transacción que toque las mismas plantas.

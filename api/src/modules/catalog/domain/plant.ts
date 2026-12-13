@@ -1,5 +1,6 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
 import type { Money } from "../../../shared/domain/money.js";
+import { maxStock } from "../../../shared/domain/limits.js";
 
 export const plantLabels = ["promo", "oferta", "ultimo", "top", "nuevo", "volvio", "elegido", "limitada", "regalo"] as const;
 export type PlantLabel = (typeof plantLabels)[number];
@@ -12,12 +13,6 @@ export const attributeOptions = {
   cuidado: ["Fácil", "Medio", "Difícil"],
 } as const;
 type Attribute = keyof typeof attributeOptions;
-
-/** Límite de la columna INT del stock. */
-export const maxStock = 2_147_483_647;
-
-/** Umbral de stock bajo de una planta nueva (el default de la columna plantas.stock_minimo). */
-export const defaultLowStockThreshold = 2;
 
 /** Stock bajo: quedan `threshold` unidades o menos. Un umbral 0 apaga el aviso de esa planta. */
 export const isLowStock = (stock: number, threshold: number): boolean => threshold > 0 && stock <= threshold;

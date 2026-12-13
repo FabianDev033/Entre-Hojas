@@ -94,20 +94,6 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const addStock = useCallback(async (id: number, amount: number) => {
-    if (!Number.isSafeInteger(amount) || amount < 1) {
-      throw new Error("La cantidad a agregar debe ser un entero positivo.");
-    }
-    const response = await axios.patch<{ stock: number }>(
-      `${API_BASE_URL}/api/productos/${id}/stock`,
-      { cantidad: amount },
-      { withCredentials: true },
-    );
-    setProducts((current) => current.map((product) =>
-      product.id === id ? withStock(product, Number(response.data.stock)) : product,
-    ));
-  }, []);
-
   const addStocks = useCallback(async (additions: StockAddition[]) => {
     const response = await axios.patch<{ id: number; stock: number }[]>(
       `${API_BASE_URL}/api/productos/stock`,
@@ -119,6 +105,14 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       saved.has(product.id) ? withStock(product, saved.get(product.id)!) : product,
     ));
   }, []);
+
+  /** Suma stock a una planta: es la pantalla de stock con un solo cambio. */
+  const addStock = useCallback(async (id: number, amount: number) => {
+    if (!Number.isSafeInteger(amount) || amount < 1) {
+      throw new Error("La cantidad a agregar debe ser un entero positivo.");
+    }
+    await addStocks([{ id, cantidad: amount }]);
+  }, [addStocks]);
 
   const setVisible = useCallback(async (id: number, visible: boolean) => {
     const response = await axios.patch<{ visible: boolean }>(

@@ -4,7 +4,7 @@ import { HttpError } from "../../../shared/http/http-error.js";
 import { parseId } from "../../../shared/http/request.js";
 import type { CatalogQueries } from "../application/catalog-queries.js";
 import type { PlantUploads, UploadedImage } from "../application/ports.js";
-import type { AddStock, AddStocks, CreatePlant, EditPlant, SetPlantVisibility } from "../application/plant-commands.js";
+import type { AddStocks, CreatePlant, EditPlant, SetPlantVisibility } from "../application/plant-commands.js";
 import type { RemoveFamilyImage, SetFamilyImage } from "../application/family-commands.js";
 import type { RemoveOffer, SaveOffer } from "../application/offer-commands.js";
 import { parseFormData, parsePlantCreate, parsePlantEdit, parseStockAdditions, parseVisible } from "./plant.request.js";
@@ -15,7 +15,6 @@ export interface CatalogRouterDependencies {
   catalogQueries: CatalogQueries;
   createPlant: CreatePlant;
   editPlant: EditPlant;
-  addStock: AddStock;
   addStocks: AddStocks;
   setPlantVisibility: SetPlantVisibility;
   setFamilyImage: SetFamilyImage;
@@ -152,22 +151,11 @@ export function createProductsRouter(deps: CatalogRouterDependencies) {
     }),
   );
 
-  /** Pantalla de stock: varios cambios juntos, todo o nada. */
+  /** Suma stock: uno o varios cambios juntos, todo o nada. */
   productsRouter.patch(
     "/stock",
     asyncHandler(async (request, response) => {
       response.json(await deps.addStocks.execute(parseStockAdditions(request.body)));
-    }),
-  );
-
-  productsRouter.patch(
-    "/:id/stock",
-    asyncHandler(async (request, response) => {
-      const amount = (request.body as Record<string, unknown> | undefined)?.cantidad;
-      if (!Number.isSafeInteger(amount) || (amount as number) < 1) {
-        throw new HttpError(400, "cantidad must be a positive integer.");
-      }
-      response.json(await deps.addStock.execute(parseId(request.params.id), amount as number));
     }),
   );
 

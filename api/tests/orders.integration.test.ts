@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
+import type { RowDataPacket } from "mysql2";
 
 // Recorre el ciclo de una orden por HTTP contra MySQL real. Solo toca filas que crea.
 test(
@@ -84,18 +85,18 @@ test(
       response = await setStatus(orderId, "pendiente");
       assert.equal(response.status, 409, "cancelled orders are final");
 
-      const history = (await (await fetch(`${base}/${orderId}/historial`, { headers: admin })).json()) as Array<{
-        tipo: string; estadoAnterior: string | null; estadoNuevo: string; usuario: string | null; fecha: string;
-      }>;
+      // El historial queda en orden_eventos, en la misma transacción que cada cambio.
+      const [history] = await pool.query<RowDataPacket[]>(
+        "SELECT tipo, estado_anterior, estado_nuevo, usuario_id FROM orden_eventos WHERE orden_id = ? ORDER BY fecha, id",
+        [orderId],
+      );
       assert.deepEqual(
-        history.map(({ tipo, estadoAnterior, estadoNuevo }) => [tipo, estadoAnterior, estadoNuevo]),
+        history.map((row) => [row.tipo, row.estado_anterior, row.estado_nuevo]),
         [["creada", null, "pendiente"], ["estado_cambiado", "pendiente", "enviado"], ["estado_cambiado", "enviado", "cancelado"]],
         "only real changes are recorded, in order",
       );
-      assert.equal(history[0].usuario, null, "the checkout has no admin");
-      assert.ok(history.every((entry) => entry.fecha));
-      assert.equal((await fetch(`${base}/999999999/historial`, { headers: admin })).status, 404);
-      assert.equal((await fetch(`${base}/${orderId}/historial`)).status, 401);
+      assert.equal(history[0].usuario_id, null, "the checkout has no admin");
+      assert.equal(history[1].usuario_id, 1, "status changes record the admin");
     } finally {
       await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);

@@ -1,10 +1,6 @@
-import type { CloudflareImagesConfig } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
 import type { R2Config } from "../modules/catalog/infrastructure/r2-image-storage.js";
 
-type ImageStorageConfig =
-  | { kind: "local" }
-  | { kind: "r2"; config: R2Config }
-  | { kind: "cloudflare"; config: CloudflareImagesConfig };
+type ImageStorageConfig = { kind: "local" } | { kind: "r2"; config: R2Config };
 
 const requireAll = <const K extends string>(env: NodeJS.ProcessEnv, label: string, keys: readonly K[]) => {
   const missing = keys.filter((key) => !env[key]);
@@ -16,7 +12,8 @@ const requireAll = <const K extends string>(env: NodeJS.ProcessEnv, label: strin
  * Elige dónde se guardan las imágenes según IMAGE_STORAGE:
  * - "local" (por defecto): carpeta uploads/, solo para desarrollo.
  * - "r2": bucket de Cloudflare R2; exige CLOUDFLARE_ACCOUNT_ID y las variables R2_*.
- * - "cloudflare": Cloudflare Images (plan pago); exige las variables CLOUDFLARE_*.
+ * Si algún día hace falta redimensionar en el servidor (Cloudflare Images), es otro
+ * adaptador de ImageStorage: hubo uno hasta 2026-12, está en el historial de git.
  */
 export function imageStorageConfig(env: NodeJS.ProcessEnv = process.env): ImageStorageConfig {
   const kind = env.IMAGE_STORAGE ?? "local";
@@ -42,23 +39,7 @@ export function imageStorageConfig(env: NodeJS.ProcessEnv = process.env): ImageS
         },
       };
     }
-    case "cloudflare": {
-      const vars = requireAll(env, "Cloudflare Images", [
-        "CLOUDFLARE_ACCOUNT_ID",
-        "CLOUDFLARE_IMAGES_TOKEN",
-        "CLOUDFLARE_IMAGES_HASH",
-      ]);
-      return {
-        kind,
-        config: {
-          accountId: vars.CLOUDFLARE_ACCOUNT_ID,
-          apiToken: vars.CLOUDFLARE_IMAGES_TOKEN,
-          accountHash: vars.CLOUDFLARE_IMAGES_HASH,
-          variant: env.CLOUDFLARE_IMAGES_VARIANT || "public",
-        },
-      };
-    }
     default:
-      throw new Error(`IMAGE_STORAGE inválido: "${kind}". Usá "local", "r2" o "cloudflare".`);
+      throw new Error(`IMAGE_STORAGE inválido: "${kind}". Usá "local" o "r2".`);
   }
 }

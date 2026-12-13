@@ -15,7 +15,7 @@ export interface PlantUploads {
 
 /**
  * Puerto de almacenamiento de imágenes. En desarrollo guarda en disco
- * (/uploads) y en el deploy en R2 o Cloudflare Images; lo elige IMAGE_STORAGE.
+ * (/uploads) y en el deploy en Cloudflare R2; lo elige IMAGE_STORAGE.
  */
 export interface ImageStorage {
   /** Guarda la imagen y devuelve la url que se persiste en la base. */
