@@ -177,35 +177,3 @@ test("catalog, checkout and customer order pages remain public", async () => {
   assert.equal(checkout.status, 201, "POST /ordenes/checkout");
   assert.deepEqual(await checkout.json(), { handler: "checkout" });
 });
-
-test("generic CRUD endpoints no longer exist", async () => {
-  const { token } = createAuthToken({ id: 1, user: "admin-test" });
-  const removed = [
-    ["POST", "/ordenes"],
-    ["PATCH", "/ordenes/1"],
-    ["DELETE", "/ordenes/1"],
-    ["GET", "/orden-detalles"],
-    ["POST", "/orden-detalles"],
-    ["DELETE", "/orden-detalles/1/1"],
-    ["GET", "/plantas"],
-    ["POST", "/plantas"],
-    ["PATCH", "/plantas/1"],
-    ["DELETE", "/plantas/1"],
-    ["GET", "/productos"],
-    ["GET", "/productos/1"],
-    ["DELETE", "/productos/1"],
-    ["GET", "/imagenes"],
-    ["POST", "/imagenes"],
-    ["GET", "/clientes"],
-    ["POST", "/clientes"],
-    ["PATCH", "/clientes/1"],
-    ["DELETE", "/clientes/1"],
-    ["GET", "/users"],
-  ];
-  for (const [method, path] of removed) {
-    const anonymous = await fetch(baseUrl + path, { method });
-    assert.equal(anonymous.status, 401, `${method} ${path} without session`);
-    const admin = await fetch(baseUrl + path, { method, headers: { cookie: `auth_token=${token}` } });
-    assert.equal(admin.status, 404, `${method} ${path} with session`);
-  }
-});

@@ -53,6 +53,14 @@ test("la ficha normaliza atributos y exige reglas de etiquetas", () => {
   assert.throws(() => plantDetails({ ...details(), etiquetas: ["nuevo"], etiqueta: null }), rejects("plant_visible_label"));
   assert.throws(() => plantDetails({ ...details(), nombre: " " }), rejects("plant_name_required"));
   assert.throws(() => increaseStock(2_147_483_647, 1), rejects("plant_stock_overflow"));
+  // Las reglas de la ficha que antes se probaban a través del request HTTP.
+  assert.throws(() => plantDetails({ ...details(), tamano: "Enorme" }), rejects("plant_invalid_option"));
+  assert.equal(plantDetails({ ...details(), tamano: "pequeño", iluminacion: "media" }).tamano, "Pequeño");
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "incorrecta", etiquetas: ["incorrecta"] }), rejects("plant_invalid_label"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "nuevo", etiquetas: ["no-existe"] }), rejects("plant_invalid_labels"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "top", etiquetas: ["nuevo"] }), rejects("plant_visible_label"));
+  assert.throws(() => plantDetails({ ...details(), discount: 101 }), rejects("plant_invalid_discount"));
+  assert.throws(() => plantDetails({ ...details(), discount: 1.5 }), rejects("plant_invalid_discount"));
 });
 
 type StoredPlant = PlantDetails & { stock: number };
