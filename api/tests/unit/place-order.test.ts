@@ -15,7 +15,6 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
   customers: string[] = [];
   orders: NewOrder[] = [];
   lockedIds: number[][] = [];
-  events: OrderEvent[] = [];
   consumedOffers: { offerId: number; packs: number }[] = [];
 
   constructor(private readonly plants: PlantForSale[]) {
@@ -26,7 +25,6 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     const stock = new Map(this.stock);
     const customers = [...this.customers];
     const orders = [...this.orders];
-    const events = [...this.events];
     const consumed = [...this.consumedOffers];
     const result = await work({
       plants: {
@@ -49,12 +47,10 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
       orders: {
         create: async (order) => orders.push(order),
       },
-      events: { record: async (event) => void events.push(event) },
     });
     this.stock = stock;
     this.customers = customers;
     this.orders = orders;
-    this.events = events;
     this.consumedOffers = consumed;
     return result;
   }
@@ -93,7 +89,6 @@ test("a valid checkout creates customer and order, decreases stock and returns t
   assert.deepEqual(store.customers, ["Cliente"]);
   assert.equal(store.orders[0].total.toNumber(), 13300);
   assert.equal(store.orders[0].trackingCode, "code-1");
-  assert.deepEqual(store.events, [{ type: "order.placed", orderId: 1, status: "pendiente" }]);
   assert.deepEqual(notifier.published, [
     { event: { type: "order.placed", orderId: 1, status: "pendiente" }, committed: true },
   ], "published once, after the commit");
@@ -109,7 +104,6 @@ test("a rejected checkout leaves no customer, order or stock change", async () =
   assert.equal(store.stock.get(1), 3);
   assert.deepEqual(store.customers, []);
   assert.deepEqual(store.orders, []);
-  assert.deepEqual(store.events, []);
   assert.deepEqual(notifier.published, [], "nothing is announced for a rejected checkout");
 });
 

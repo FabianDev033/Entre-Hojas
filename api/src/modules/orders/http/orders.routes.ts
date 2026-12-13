@@ -73,8 +73,7 @@ export function createOrdersRouter({ placeOrder, orderQueries, changeOrderStatus
       const id = parseId(request.params.id);
       const { estado } = (request.body ?? {}) as Record<string, unknown>;
       if (!isOrderStatus(estado)) throw orderErrors.invalidStatus();
-      const admin = response.locals.adminUser;
-      response.json(await changeOrderStatus.execute(id, estado, admin ? { userId: admin.id } : undefined));
+      response.json(await changeOrderStatus.execute(id, estado));
     }),
   );
 

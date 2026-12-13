@@ -33,7 +33,7 @@ export class PlaceOrder {
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
-    const { result, event } = await this.unitOfWork.run(async ({ plants, customers, orders, events }) => {
+    const { result, event } = await this.unitOfWork.run(async ({ plants, customers, orders }) => {
       const ids = mergeLines(input.items).map((line) => line.plantId);
       const forSale = await plants.lockForSale(ids);
       const priced = priceOrder(
@@ -61,9 +61,7 @@ export class PlaceOrder {
       });
       await plants.decreaseStock(priced.lines);
       await plants.consumeOffers(priced.lines);
-      const event = orderPlaced(orderId);
-      await events.record(event);
-      return { result: { orderId, trackingCode }, event };
+      return { result: { orderId, trackingCode }, event: orderPlaced(orderId) };
     });
     this.notifier.publish(event);
     return result;

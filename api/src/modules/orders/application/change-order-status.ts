@@ -5,9 +5,9 @@ import {
   restoresStock,
   type OrderStatus,
 } from "../domain/order.js";
-import { orderStatusChanged, type OrderActor, type OrderEvent } from "../domain/order-events.js";
+import { orderStatusChanged, type OrderEvent } from "../domain/order-events.js";
 import type { OrderQueries, OrderView } from "./order-queries.js";
-import type { OrderEventLog, OrderNotifier } from "./ports.js";
+import type { OrderNotifier } from "./ports.js";
 
 /** Repositorios que el cambio de estado usa dentro de una misma transacción. */
 export interface OrderStatusRepositories {
@@ -20,7 +20,6 @@ export interface OrderStatusRepositories {
     /** Devuelve al stock las unidades de cada ítem de la orden. */
     restoreForOrder(orderId: number): Promise<void>;
   };
-  events: OrderEventLog;
 }
 
 export type OrderStatusUnitOfWork = UnitOfWork<OrderStatusRepositories>;
@@ -29,7 +28,7 @@ export type OrderStatusUnitOfWork = UnitOfWork<OrderStatusRepositories>;
  * Cambia el estado de una orden respetando el flujo del dominio. Si se cancela,
  * el stock vuelve en la misma transacción: o pasan las dos cosas o ninguna.
  * Pedir el estado que ya tiene no cambia nada (ni deja evento). Cada cambio
- * queda en el historial con el administrador que lo hizo y se avisa después del commit.
+ * se avisa después del commit.
  */
 export class ChangeOrderStatus {
   constructor(
@@ -38,17 +37,15 @@ export class ChangeOrderStatus {
     private readonly notifier: OrderNotifier,
   ) {}
 
-  async execute(id: number, status: OrderStatus, actor?: OrderActor): Promise<OrderView> {
-    const event = await this.unitOfWork.run(async ({ orders, stock, events }): Promise<OrderEvent | null> => {
+  async execute(id: number, status: OrderStatus): Promise<OrderView> {
+    const event = await this.unitOfWork.run(async ({ orders, stock }): Promise<OrderEvent | null> => {
       const current = await orders.lockStatus(id);
       if (current === null) throw orderErrors.orderNotFound();
       if (current === status) return null;
       if (!canChangeStatus(current, status)) throw orderErrors.invalidTransition(current, status);
       await orders.setStatus(id, status);
       if (restoresStock(status)) await stock.restoreForOrder(id);
-      const changed = orderStatusChanged(id, current, status);
-      await events.record(changed, actor);
-      return changed;
+      return orderStatusChanged(id, current, status);
     });
     if (event) this.notifier.publish(event);
     return this.queries.getById(id);

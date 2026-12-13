@@ -41,7 +41,6 @@ test("an order that leaves a plant at its threshold shows it as low stock", {
       { id: plant.id, nombre: plant.nombre, stock: 3, stockMinimo: 3 },
     );
   } finally {
-    await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

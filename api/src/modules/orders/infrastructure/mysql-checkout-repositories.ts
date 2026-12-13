@@ -3,7 +3,6 @@ import { Money } from "../../../shared/domain/money.js";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
 import { clientes, ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { CheckoutRepositories } from "../application/ports.js";
-import { createOrderEventLog } from "./mysql-order-events.js";
 
 export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositories => ({
   plants: {
@@ -111,5 +110,4 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
       return result.insertId;
     },
   },
-  events: createOrderEventLog(tx),
 });

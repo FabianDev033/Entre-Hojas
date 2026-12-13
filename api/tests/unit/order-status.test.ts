@@ -9,7 +9,7 @@ import {
   type OrderStatusUnitOfWork,
 } from "../../src/modules/orders/application/change-order-status.js";
 import { canChangeStatus, isOrderStatus } from "../../src/modules/orders/domain/order.js";
-import type { OrderActor, OrderEvent } from "../../src/modules/orders/domain/order-events.js";
+import type { OrderEvent } from "../../src/modules/orders/domain/order-events.js";
 
 const order = (id: number, estado: OrderStatus = "pendiente"): OrderView => ({
   id,
@@ -43,24 +43,20 @@ class InMemoryOrders implements OrderReadModel {
 /** Transacción en memoria: los cambios se aplican solo si el trabajo termina bien. */
 class InMemoryStatusStore implements OrderStatusUnitOfWork {
   restoredFor: number[] = [];
-  events: Array<{ event: OrderEvent; actor?: OrderActor }> = [];
   constructor(private readonly orders: InMemoryOrders) {}
 
   async run<T>(work: (repositories: OrderStatusRepositories) => Promise<T>): Promise<T> {
     const statuses = new Map([...this.orders.orders].map(([id, order]) => [id, order.estado]));
     const restored: number[] = [];
-    const events: typeof this.events = [];
     const result = await work({
       orders: {
         lockStatus: async (id) => statuses.get(id) ?? null,
         setStatus: async (id, status) => void statuses.set(id, status),
       },
       stock: { restoreForOrder: async (id) => void restored.push(id) },
-      events: { record: async (event, actor) => void events.push({ event, actor }) },
     });
     for (const [id, estado] of statuses) this.orders.orders.set(id, { ...this.orders.orders.get(id)!, estado });
     this.restoredFor.push(...restored);
-    this.events.push(...events);
     return result;
   }
 }
@@ -95,16 +91,12 @@ test("a valid change returns the updated order without touching stock", async ()
   assert.deepEqual(store.restoredFor, []);
 });
 
-test("each change is recorded in the history with the admin who made it, and announced", async () => {
-  const { change, store, published } = setup();
-  await change.execute(1, "listo", { userId: 7 });
+test("each change is announced after the commit", async () => {
+  const { change, published } = setup();
+  await change.execute(1, "listo");
   await change.execute(1, "cancelado");
   const toListo = { type: "order.status_changed", orderId: 1, from: "pendiente", to: "listo" } as const;
   const toCancelado = { type: "order.status_changed", orderId: 1, from: "listo", to: "cancelado" } as const;
-  assert.deepEqual(store.events, [
-    { event: toListo, actor: { userId: 7 } },
-    { event: toCancelado, actor: undefined },
-  ]);
   assert.deepEqual(published, [toListo, toCancelado]);
 });
 
@@ -118,8 +110,7 @@ test("asking for the current status changes nothing and does not restore stock t
   const { change, store, published } = setup("cancelado");
   assert.equal((await change.execute(1, "cancelado")).estado, "cancelado");
   assert.deepEqual(store.restoredFor, []);
-  assert.deepEqual(store.events, [], "no event when nothing changed");
-  assert.deepEqual(published, []);
+  assert.deepEqual(published, [], "no event when nothing changed");
 });
 
 test("invalid statuses, transitions and orders are rejected without changes", async () => {
@@ -130,7 +121,6 @@ test("invalid statuses, transitions and orders are rejected without changes", as
   await assert.rejects(change.execute(99, "listo"), kind("ORDER_NOT_FOUND"));
   assert.equal(orders.orders.get(1)?.estado, "enviado");
   assert.deepEqual(store.restoredFor, []);
-  assert.deepEqual(store.events, [], "rejected changes leave no event");
   assert.deepEqual(published, [], "and announce nothing");
 });
 
