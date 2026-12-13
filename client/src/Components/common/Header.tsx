@@ -25,7 +25,7 @@ const defaultHeader: HeaderConfig = {
 };
 
 function getHeaderConfig(pathname: string): HeaderConfig | null {
-  if (pathname.startsWith("/detalle/")) {
+  if (pathname.startsWith("/detalle/") || pathname.startsWith("/combo/")) {
     return { ...defaultHeader, desktopOnly: true };
   }
 

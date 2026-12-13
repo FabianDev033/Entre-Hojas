@@ -16,6 +16,7 @@ El objetivo es centralizar la operación del vivero en una plataforma moderna, r
 * Catálogo de plantas.
 * Búsqueda y filtrado de productos.
 * Información detallada de cada planta.
+* Combos de plantas a precio fijo, con ficha propia y carrusel de promociones en el inicio.
 * Diseño responsive para dispositivos móviles y escritorio.
 
 ### Panel de administración

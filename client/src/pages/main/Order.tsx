@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Cart, LeafCategory, AcceptMini } from "../../assets/icons";
+import { Cart, LeafCategory, AcceptMini, IdealGift } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { OrderSkeleton } from "../../Components/common";
 
@@ -15,6 +15,15 @@ interface OrderItem {
   subtotal: number;
 }
 
+interface OrderCombo {
+  comboId: number;
+  nombre: string;
+  cantidad: number;
+  subtotal: number;
+  /** Unidades de cada planta para todos los combos de la línea. */
+  plantas: { plantId: number; nombre: string; familia: string | null; cantidad: number }[];
+}
+
 interface OrderData {
   id: number;
   total: number;
@@ -24,6 +33,7 @@ interface OrderData {
     telefono: string | null;
   };
   items: OrderItem[];
+  combos?: OrderCombo[];
 }
 
 function formatMoney(value: number) {
@@ -151,6 +161,30 @@ export default function Order() {
                 </div>
                 <p className="shrink-0 font-Outfit text-lg font-semibold text-primary-darkest sm:text-base">
                   {formatMoney(item.subtotal)}
+                </p>
+              </li>
+            ))}
+            {(order.combos ?? []).map((combo) => (
+              <li key={`combo-${combo.comboId}`} className="flex items-center gap-3 py-3 first:pt-0">
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-alt-dark/15 text-alt-dark">
+                  <IdealGift aria-hidden="true" className="size-8" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-Manrope text-sm font-medium leading-snug text-primary-darkest sm:text-base">
+                    {combo.nombre}
+                  </p>
+                  <p className="font-Manrope text-sm text-primary-darkest/70">
+                    {combo.cantidad} {combo.cantidad === 1 ? "combo" : "combos"}
+                  </p>
+                  <p className="font-Manrope text-xs text-primary-darkest/60">
+                    Incluye{" "}
+                    {combo.plantas
+                      .map((plant) => `${plant.cantidad}× ${[plant.familia, plant.nombre].filter(Boolean).join(" ")}`)
+                      .join(", ")}
+                  </p>
+                </div>
+                <p className="shrink-0 font-Outfit text-lg font-semibold text-primary-darkest sm:text-base">
+                  {formatMoney(combo.subtotal)}
                 </p>
               </li>
             ))}
