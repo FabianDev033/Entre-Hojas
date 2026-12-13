@@ -15,7 +15,7 @@ test("product editor persists changes, protects stock and rolls back invalid ima
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants, images } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { uploadsDirectory } = await import("../src/config/uploads.js");
   const server = app.listen(0, "127.0.0.1");

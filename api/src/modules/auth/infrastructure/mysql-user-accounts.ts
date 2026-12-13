@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
 import { users } from "../../../db/schema.js";
-import type { UserAccounts } from "../application/auth.js";
+import type { UserAccounts } from "../application/ports.js";
 
 export class MySqlUserAccounts implements UserAccounts {
   constructor(private readonly db: Database) {}

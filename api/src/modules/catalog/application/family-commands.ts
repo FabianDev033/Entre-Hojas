@@ -1,5 +1,5 @@
 import { catalogErrors, detectImageFormat } from "../domain/plant.js";
-import type { CatalogUnitOfWork, ImageStorage, UploadedImage } from "./plant-commands.js";
+import type { CatalogUnitOfWork, ImageStorage, UploadedImage } from "./ports.js";
 
 export interface FamilyImageView {
   nombre: string;

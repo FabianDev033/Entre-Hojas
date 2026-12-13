@@ -77,7 +77,9 @@ test("remove no rompe el comando si R2 falla", async () => {
   await quiet(() => storage.remove("https://pub-123.r2.dev/plantas/0b8e7c52-6f4e-4c55-9d7a-3c1b2a4d5e6f.jpg"));
 });
 
-test("IMAGE_STORAGE=r2 exige sus variables", () => {
+test("IMAGE_STORAGE elige local o r2, y r2 exige sus variables", () => {
+  assert.deepEqual(imageStorageConfig({}), { kind: "local" });
+  assert.throws(() => imageStorageConfig({ IMAGE_STORAGE: "cloudflare" }), /IMAGE_STORAGE inválido/);
   assert.throws(() => imageStorageConfig({ IMAGE_STORAGE: "r2", CLOUDFLARE_ACCOUNT_ID: "acc" }), /R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL/);
   assert.deepEqual(
     imageStorageConfig({

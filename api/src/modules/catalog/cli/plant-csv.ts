@@ -2,7 +2,8 @@
 // request HTTP). Convierte cada fila en una ficha validada por el dominio.
 import { Money } from "../../../shared/domain/money.js";
 import { DomainError } from "../../../shared/domain/domain-error.js";
-import { maxStock, plantDetails, type PlantDetails } from "../domain/plant.js";
+import { maxStock } from "../../../shared/domain/limits.js";
+import { plantDetails, type PlantDetails } from "../domain/plant.js";
 
 export const plantCsvColumns = [
   "nombre", "familia", "precio", "stock", "descuento", "etiquetas", "etiqueta", "origen", "tipo",

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { authErrors, type AdminUser } from "../domain/auth.js";
-import type { SessionTokens } from "../application/auth.js";
+import type { SessionTokens } from "../application/ports.js";
 
 const lifetimeSeconds = 60 * 60 * 8;
 

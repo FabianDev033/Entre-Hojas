@@ -1,68 +1,12 @@
-import type { UnitOfWork } from "../../../shared/application/unit-of-work.js";
 import {
   catalogErrors,
   detectImageFormat,
   imageKinds,
   increaseStock,
-  type ImageFormat,
-  type ImageKind,
   type PlantDetails,
 } from "../domain/plant.js";
-import type { CatalogQueries, PlantEditView, PlantView } from "./catalog-queries.js";
-
-/** Archivo tal como llega del formulario. */
-export interface UploadedImage {
-  bytes: Uint8Array;
-  type: string;
-}
-
-/** Imágenes nuevas del formulario: fotos de la galería y, opcional, una miniatura que reemplaza a la actual. */
-export interface PlantUploads {
-  gallery: readonly UploadedImage[];
-  thumbnail: UploadedImage | null;
-}
-
-/**
- * Puerto de almacenamiento de imágenes. En desarrollo guarda en disco
- * (/uploads) y en el deploy en R2 o Cloudflare Images; lo elige IMAGE_STORAGE.
- */
-export interface ImageStorage {
-  /** Guarda la imagen y devuelve la url que se persiste en la base. */
-  save(bytes: Uint8Array, format: ImageFormat): Promise<string>;
-  /** Borra una imagen guardada. Ignora urls que no son suyas (assets del cliente). */
-  remove(url: string): Promise<void>;
-}
-
-/** Repositorios que comparten la transacción de cada comando. */
-export interface CatalogRepositories {
-  plants: {
-    insert(details: PlantDetails, stock: number): Promise<number>;
-    /** Stock actual, bloqueando la planta; null si no existe. */
-    lockStock(id: number): Promise<number | null>;
-    update(id: number, details: PlantDetails): Promise<void>;
-    setStock(id: number, stock: number): Promise<void>;
-    /** false si la planta no existe. */
-    setVisible(id: number, visible: boolean): Promise<boolean>;
-  };
-  images: {
-    /** Imágenes de la planta, bloqueadas hasta el fin de la transacción. */
-    lockForPlant(plantId: number): Promise<{ id: number; url: string; tipo: string }[]>;
-    add(plantId: number, urls: string[], kind: ImageKind): Promise<void>;
-    remove(plantId: number, ids: number[]): Promise<void>;
-    /** Si alguna otra fila sigue usando esa url. */
-    isReferenced(url: string): Promise<boolean>;
-  };
-  families: {
-    /** Si alguna planta tiene esa familia. */
-    exists(name: string): Promise<boolean>;
-    /** Imagen actual de la familia, bloqueada hasta el fin de la transacción. */
-    lockImage(name: string): Promise<string | null>;
-    setImage(name: string, url: string): Promise<void>;
-    removeImage(name: string): Promise<void>;
-  };
-}
-
-export type CatalogUnitOfWork = UnitOfWork<CatalogRepositories>;
+import type { CatalogUnitOfWork, ImageStorage, PlantUploads, UploadedImage } from "./ports.js";
+import type { CatalogQueries, PlantEditView } from "./catalog-queries.js";
 
 /**
  * Valida y guarda los archivos antes de la transacción. Si el trabajo falla,
@@ -164,23 +108,6 @@ export class EditPlant {
   }
 }
 
-/** Suma unidades al stock desde el inventario del panel. */
-export class AddStock {
-  constructor(
-    private readonly unitOfWork: CatalogUnitOfWork,
-    private readonly queries: CatalogQueries,
-  ) {}
-
-  async execute(id: number, amount: number): Promise<PlantView> {
-    await this.unitOfWork.run(async ({ plants }) => {
-      const current = await plants.lockStock(id);
-      if (current === null) throw catalogErrors.plantNotFound();
-      await plants.setStock(id, increaseStock(current, amount));
-    });
-    return this.queries.getById(id);
-  }
-}
-
 /** Un cambio de la pantalla de stock: sumar `cantidad` unidades a la planta `id`. */
 export interface StockAddition {
   id: number;
@@ -188,7 +115,7 @@ export interface StockAddition {
 }
 
 /**
- * Suma stock a varias plantas de una vez (pantalla de stock del panel). Todo o
+ * Suma stock a una o varias plantas de una vez (pantalla de stock del panel). Todo o
  * nada: si una planta no existe o se pasa del máximo, no se guarda ningún cambio.
  * Los ids repetidos se juntan y se bloquean en orden para no cruzarse con otra
  * transacción que toque las mismas plantas.

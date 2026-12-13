@@ -1,7 +1,6 @@
 import type { UnitOfWork } from "../../../shared/application/unit-of-work.js";
 import {
   canChangeStatus,
-  isOrderStatus,
   orderErrors,
   restoresStock,
   type OrderStatus,
@@ -39,8 +38,7 @@ export class ChangeOrderStatus {
     private readonly notifier: OrderNotifier,
   ) {}
 
-  async execute(id: number, status: unknown, actor?: OrderActor): Promise<OrderView> {
-    if (!isOrderStatus(status)) throw orderErrors.invalidStatus();
+  async execute(id: number, status: OrderStatus, actor?: OrderActor): Promise<OrderView> {
     const event = await this.unitOfWork.run(async ({ orders, stock, events }): Promise<OrderEvent | null> => {
       const current = await orders.lockStatus(id);
       if (current === null) throw orderErrors.orderNotFound();

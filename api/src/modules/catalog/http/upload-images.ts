@@ -1,5 +1,5 @@
 import multer from "multer";
-import { HttpError } from "../../../utils/http-error.js";
+import { HttpError } from "../../../shared/http/http-error.js";
 
 const images = multer({
   storage: multer.memoryStorage(),

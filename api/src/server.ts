@@ -1,7 +1,8 @@
-import app from "./app.js";
+import { createApp } from "./app.js";
+import { container } from "./main/container.js";
 
 const PORT = Number(process.env.PORT ?? 3000);
 
-app.listen(PORT, () => {
+createApp(container).listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

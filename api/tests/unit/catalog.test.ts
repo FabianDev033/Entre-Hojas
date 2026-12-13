@@ -6,14 +6,11 @@ import { detectImageFormat, increaseStock, plantDetails, type PlantDetails } fro
 import { CatalogQueries, type CatalogReadModel, type PlantView } from "../../src/modules/catalog/application/catalog-queries.js";
 import { RemoveFamilyImage, SetFamilyImage } from "../../src/modules/catalog/application/family-commands.js";
 import {
-  AddStock,
   AddStocks,
   CreatePlant,
   EditPlant,
-  type CatalogRepositories,
-  type CatalogUnitOfWork,
-  type ImageStorage,
 } from "../../src/modules/catalog/application/plant-commands.js";
+import type { CatalogRepositories, CatalogUnitOfWork, ImageStorage } from "../../src/modules/catalog/application/ports.js";
 
 const rejects = (code: string) => (error: unknown) => error instanceof DomainError && error.code === code;
 
@@ -53,6 +50,14 @@ test("la ficha normaliza atributos y exige reglas de etiquetas", () => {
   assert.throws(() => plantDetails({ ...details(), etiquetas: ["nuevo"], etiqueta: null }), rejects("plant_visible_label"));
   assert.throws(() => plantDetails({ ...details(), nombre: " " }), rejects("plant_name_required"));
   assert.throws(() => increaseStock(2_147_483_647, 1), rejects("plant_stock_overflow"));
+  // Las reglas de la ficha que antes se probaban a través del request HTTP.
+  assert.throws(() => plantDetails({ ...details(), tamano: "Enorme" }), rejects("plant_invalid_option"));
+  assert.equal(plantDetails({ ...details(), tamano: "pequeño", iluminacion: "media" }).tamano, "Pequeño");
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "incorrecta", etiquetas: ["incorrecta"] }), rejects("plant_invalid_label"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "nuevo", etiquetas: ["no-existe"] }), rejects("plant_invalid_labels"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "top", etiquetas: ["nuevo"] }), rejects("plant_visible_label"));
+  assert.throws(() => plantDetails({ ...details(), discount: 101 }), rejects("plant_invalid_discount"));
+  assert.throws(() => plantDetails({ ...details(), discount: 1.5 }), rejects("plant_invalid_discount"));
 });
 
 type StoredPlant = PlantDetails & { stock: number };
@@ -161,7 +166,6 @@ const setup = () => {
     catalog,
     create: new CreatePlant(catalog, catalog, queries),
     edit: new EditPlant(catalog, catalog, queries),
-    addStock: new AddStock(catalog, queries),
     addStocks: new AddStocks(catalog),
     setFamilyImage: new SetFamilyImage(catalog, catalog),
     removeFamilyImage: new RemoveFamilyImage(catalog, catalog),
@@ -218,11 +222,11 @@ test("editar no toca el stock y borra del storage solo las imágenes que nadie u
 });
 
 test("sumar stock respeta el máximo y responde 404 si no existe", async () => {
-  const { create, addStock } = setup();
+  const { create, addStocks } = setup();
   const plant = await create.execute(details(), 5, gallery());
-  assert.equal((await addStock.execute(plant.id, 3)).stock, 8);
-  await assert.rejects(addStock.execute(plant.id, 2_147_483_647), rejects("plant_stock_overflow"));
-  await assert.rejects(addStock.execute(999, 1), rejects("plant_not_found"));
+  assert.deepEqual(await addStocks.execute([{ id: plant.id, cantidad: 3 }]), [{ id: plant.id, stock: 8 }]);
+  await assert.rejects(addStocks.execute([{ id: plant.id, cantidad: 2_147_483_647 }]), rejects("plant_stock_overflow"));
+  await assert.rejects(addStocks.execute([{ id: 999, cantidad: 1 }]), rejects("plant_not_found"));
 });
 
 test("sumar stock a varias plantas junta repetidos y es todo o nada", async () => {
