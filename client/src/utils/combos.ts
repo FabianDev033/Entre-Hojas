@@ -82,3 +82,7 @@ export function comboStatus(combo: ComboAdmin): { label: string; tone: "ok" | "o
 /** Plantas que dejan el combo sin stock: deshabilitadas o con menos unidades de las que lleva un combo. */
 export const blockingPlants = (combo: ComboAdmin) =>
   combo.plantas.filter((plant) => !plant.habilitado || plant.stock < plant.cantidad);
+
+/** Lo que se ahorra comprando el combo en vez de las plantas sueltas (0 si no conviene). */
+export const comboSavings = (combo: Pick<ComboCard, "precio" | "precioSuelto">) =>
+  Math.max(0, combo.precioSuelto - combo.precio);

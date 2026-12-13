@@ -54,3 +54,37 @@ export function addToCart(plantId: number, quantity: number) {
   saveCartItems([...currentItems, { plantId, quantity }]);
 }
 
+
+/** Combo en el carrito. Va aparte de las plantas: el servidor lo cobra a precio fijo. */
+export interface CartComboItem {
+  comboId: number;
+  quantity: number;
+}
+
+export const CART_COMBOS_STORAGE_KEY = "entre-hojas-cart-combos";
+
+function isCartComboItem(value: unknown): value is CartComboItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as CartComboItem;
+  return Number.isInteger(item.comboId) && item.comboId > 0 && Number.isInteger(item.quantity) && item.quantity > 0;
+}
+
+function normalizeCombos(items: CartComboItem[]): CartComboItem[] {
+  const quantities = new Map<number, number>();
+  items.forEach(({ comboId, quantity }) => quantities.set(comboId, (quantities.get(comboId) ?? 0) + quantity));
+  return Array.from(quantities, ([comboId, quantity]) => ({ comboId, quantity }));
+}
+
+export function getCartCombos(): CartComboItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(CART_COMBOS_STORAGE_KEY) ?? "[]");
+    return Array.isArray(stored) ? normalizeCombos(stored.filter(isCartComboItem)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCartCombos(items: CartComboItem[]) {
+  window.localStorage.setItem(CART_COMBOS_STORAGE_KEY, JSON.stringify(normalizeCombos(items.filter(isCartComboItem))));
+}

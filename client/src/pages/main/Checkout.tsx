@@ -14,6 +14,7 @@ import {
 } from "../../utils/location";
 import { priceWithOffer, type StoreOffer } from "../../utils/quantityOffer";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { comboContents, type ComboDetail } from "../../utils/combos";
 
 type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
 
@@ -60,8 +61,16 @@ export default function Checkout() {
     oferta?: StoreOffer | null;
   }
 
+  interface CheckoutCombo {
+    comboId: number;
+    quantity: number;
+  }
+
   const location = useLocation();
-  const items = (location.state as { items?: CheckoutItem[] } | null)?.items;
+  const checkoutState = location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null;
+  const items = checkoutState?.items;
+  const comboItems = checkoutState?.combos;
+  const [combos, setCombos] = useState<ComboDetail[]>([]);
   const [plants, setPlants] = useState<CheckoutPlant[]>([]);
   const [isLoadingPlants, setIsLoadingPlants] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -69,10 +78,10 @@ export default function Checkout() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const navigate = useNavigate();
-  const { removeItem } = useCart();
+  const { removeItem, removeCombo } = useCart();
 
   useEffect(() => {
-    if (!items || items.length === 0) {
+    if ((items?.length ?? 0) + (comboItems?.length ?? 0) === 0) {
       navigate("/", { replace: true });
       return;
     }
@@ -83,18 +92,30 @@ export default function Checkout() {
       setIsLoadingPlants(true);
       setLoadError(null);
       try {
-        const responses = await Promise.all(
-          items.map((item) =>
-            axios.get<CheckoutPlant>(
-              `${API_BASE_URL}/api/plantas/${item.plantId}`,
-              { signal: controller.signal },
+        const [responses, comboResponses] = await Promise.all([
+          Promise.all(
+            (items ?? []).map((item) =>
+              axios.get<CheckoutPlant>(
+                `${API_BASE_URL}/api/plantas/${item.plantId}`,
+                { signal: controller.signal },
+              ),
             ),
           ),
-        );
+          Promise.all(
+            (comboItems ?? []).map((item) =>
+              axios.get<ComboDetail>(`${API_BASE_URL}/api/combos/${item.comboId}`, { signal: controller.signal }),
+            ),
+          ),
+        ]);
         if (!controller.signal.aborted) {
           const loadedPlants = responses.map((response) => response.data);
+          const loadedCombos = comboResponses.map((response) => response.data);
           setPlants(loadedPlants);
-          if (loadedPlants.some((plant) => !isProductAvailable(plant))) {
+          setCombos(loadedCombos);
+          const comboShort = loadedCombos.some(
+            (combo) => combo.disponibles < (comboItems?.find(({ comboId }) => comboId === combo.id)?.quantity ?? 1),
+          );
+          if (loadedPlants.some((plant) => !isProductAvailable(plant)) || comboShort) {
             setLoadError(
               "Uno de los productos está sin stock. Volvé al carrito para revisar tu compra.",
             );
@@ -111,7 +132,7 @@ export default function Checkout() {
 
     void fetchPlants();
     return () => controller.abort();
-  }, [items, navigate]);
+  }, [items, comboItems, navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,7 +143,7 @@ export default function Checkout() {
       plants.some((plant) => !isProductAvailable(plant))
     )
       return;
-    if (!items || !savedLocation) {
+    if (!savedLocation) {
       setSubmitError("Completá tus datos y agregá una dirección de entrega.");
       return;
     }
@@ -145,7 +166,8 @@ export default function Checkout() {
       const response = await axios.post<{ orderId: number; trackingCode: string }>(
         `${API_BASE_URL}/api/ordenes/checkout`,
         {
-          items,
+          items: items ?? [],
+          combos: comboItems ?? [],
           customer: {
             nombre,
             telefono: telefono || undefined,
@@ -159,7 +181,8 @@ export default function Checkout() {
           paymentMethod,
         },
       );
-      items.forEach(({ plantId }) => removeItem(plantId));
+      items?.forEach(({ plantId }) => removeItem(plantId));
+      comboItems?.forEach(({ comboId }) => removeCombo(comboId));
       navigate(`/orden/${response.data.trackingCode}`, { replace: true });
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -179,13 +202,19 @@ export default function Checkout() {
     const item = items?.find(({ plantId }) => plantId === plant.id);
     return item ? total + plant.precio * item.quantity : total;
   }, 0);
-  const total = plants.reduce((sum, plant) => {
-    const item = items?.find(({ plantId }) => plantId === plant.id);
-    return item
-      ? sum + lineTotal(plant, item.quantity)
-      : sum;
-  }, 0);
-  const totalDiscount = originalTotal - total;
+  const comboQuantity = (comboId: number) => comboItems?.find((item) => item.comboId === comboId)?.quantity ?? 0;
+  // Los combos se cobran a precio fijo; su ahorro frente a las plantas sueltas entra en "Descuentos y ofertas".
+  const comboOriginal = combos.reduce(
+    (sum, combo) => sum + Math.max(combo.precio, combo.precioSuelto) * comboQuantity(combo.id),
+    0,
+  );
+  const comboTotal = combos.reduce((sum, combo) => sum + combo.precio * comboQuantity(combo.id), 0);
+  const total =
+    plants.reduce((sum, plant) => {
+      const item = items?.find(({ plantId }) => plantId === plant.id);
+      return item ? sum + lineTotal(plant, item.quantity) : sum;
+    }, 0) + comboTotal;
+  const totalDiscount = originalTotal + comboOriginal - total;
 
   const paymentOptions: Array<{
     value: PaymentMethod;
@@ -389,6 +418,19 @@ export default function Checkout() {
                 </div>
               );
             })}
+            {combos.map((combo) => (
+              <div key={`combo-${combo.id}`} className="flex items-start justify-between gap-4 text-base text-primary-darkest">
+                <span className="min-w-0">
+                  {combo.nombre} x{comboQuantity(combo.id)}
+                  <span className="block text-xs text-primary-dark/75">
+                    {comboContents(combo.plantas)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-Outfit text-lg">
+                  {formatMoney(combo.precio * comboQuantity(combo.id))}
+                </span>
+              </div>
+            ))}
             {totalDiscount > 0 && (
               <div className="flex justify-between gap-4 text-base text-primary-dark">
                 <span>Descuentos y ofertas</span>

@@ -5,7 +5,7 @@ export type LeafBackgroundMode = "all" | "desktop" | null;
 
 export function leafBackgroundFor(pathname: string): LeafBackgroundMode {
   if (pathname === "/categories" || pathname.startsWith("/categories/")) return "all";
-  if (pathname === "/about" || pathname === "/cart" || pathname.startsWith("/detalle/")) {
+  if (pathname === "/about" || pathname === "/cart" || pathname.startsWith("/detalle/") || pathname.startsWith("/combo/")) {
     return "desktop";
   }
   return null;

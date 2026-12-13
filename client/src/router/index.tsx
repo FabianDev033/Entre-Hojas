@@ -8,6 +8,7 @@ import {
   About,
   Checkout,
   Order,
+  ComboDetail,
   LogIn,
   Dashboard,
   Orders,
@@ -44,6 +45,10 @@ export const router = createBrowserRouter([
       {
         path: "/detalle/:id",
         element: <PlantDetail />,
+      },
+      {
+        path: "/combo/:id",
+        element: <ComboDetail />,
       },
       {
         path: "/cart",
