@@ -41,7 +41,7 @@ export function subscribeAdminTheme(listener: () => void) {
  * fondo de la app (--bg3) de cada tema. Tiene que coincidir con index.css y con
  * el script de index.html, que lo pone antes de que cargue React.
  */
-export const THEME_COLORS: Record<AdminTheme, string> = { light: "#eee6db", dark: "#18141b" };
+export const THEME_COLORS: Record<AdminTheme, string> = { light: "#eee6db", dark: "#181716" };
 
 function setThemeColor(color: string) {
   let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
