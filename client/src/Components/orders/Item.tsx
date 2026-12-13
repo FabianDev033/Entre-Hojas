@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import type { OrderCombo } from "../../contexts/OrdersContext";
 import { useSortable } from "@dnd-kit/react/sortable";
 
 import { Arrow2, Location, Phone } from "../../assets/icons";
@@ -45,6 +46,7 @@ export type Order = {
   medioPago: PaymentMethod | null;
   cliente: OrderCustomer;
   items: OrderItem[];
+  combos?: OrderCombo[];
 };
 
 const currencyFormatter = new Intl.NumberFormat("es-AR", {
@@ -178,6 +180,21 @@ export default function Item({ id, index, column, order }: ItemProps) {
                     {(plant.packs ?? 0) > 0 && (
                       <span className="block text-xs text-alt-dark">Con oferta por cantidad</span>
                     )}
+                  </span>
+                </div>
+              ))}
+              {order?.combos?.map((combo, index) => (
+                <div key={`combo-${index}`} className="flex min-w-0 items-start gap-2">
+                  <span
+                    style={{ backgroundColor: "var(--bg4)" }}
+                    className="inline-flex min-w-8 shrink-0 items-center justify-center rounded-md border border-black/60 px-2 py-1">
+                    x{combo.cantidad}
+                  </span>
+                  <span className="wrap-break-word">
+                    {combo.nombre}
+                    <span className="block text-xs text-black/70">
+                      {combo.plantas.map((plant) => `${plant.cantidad}× ${[plant.familia, plant.nombre].filter(Boolean).join(" ")}`).join(", ")}
+                    </span>
                   </span>
                 </div>
               ))}

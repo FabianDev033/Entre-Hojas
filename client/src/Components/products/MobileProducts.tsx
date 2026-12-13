@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { AdminListSkeleton } from "../common";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Add, LeafCategory, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
+import { Add, IdealGift, LeafCategory, List, Pen, Search, Subtract, Tag } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
 import ProductTags from "./ProductTags";
@@ -214,6 +214,12 @@ export default function MobileProducts({ draft }: { draft: StockDraft }) {
             className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
             <Tag aria-hidden="true" className="h-5 w-5" />
             Ofertas
+          </Link>
+          <Link
+            to="/admin/combos"
+            className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-plum px-6 font-Outfit text-lg text-plum transition hover:bg-mauve/40">
+            <IdealGift aria-hidden="true" className="h-5 w-5" />
+            Combos
           </Link>
           <Link
             to="/admin/familias"

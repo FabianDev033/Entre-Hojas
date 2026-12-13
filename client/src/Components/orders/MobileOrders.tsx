@@ -117,6 +117,14 @@ function OrderCard({
                 {(item.packs ?? 0) > 0 && <span className="ml-2 text-sm text-alt-dark">oferta</span>}
               </li>
             ))}
+            {order.combos?.map((combo, index) => (
+              <li key={`combo-${index}`}>
+                x{combo.cantidad} {combo.nombre}
+                <span className="block text-sm text-black/70">
+                  {combo.plantas.map((plant) => `${plant.cantidad}× ${[plant.familia, plant.nombre].filter(Boolean).join(" ")}`).join(", ")}
+                </span>
+              </li>
+            ))}
           </ul>
           <p className="flex items-baseline gap-4">
             <span className="text-3xl">{orderMoney.format(order.total)}</span>

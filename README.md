@@ -20,7 +20,7 @@ El objetivo es centralizar la operación del vivero en una plataforma moderna, r
 
 ### Panel de administración
 
-* Gestión de productos.
+* Gestión de productos, ofertas por cantidad y combos de plantas.
 * Gestión de órdenes.
 * Dashboard con analíticas e indicadores del negocio.
 * Administración del contenido del sitio.
