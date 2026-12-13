@@ -45,20 +45,21 @@
 }
 
 /* Tema oscuro del panel de administración (lo pone useApplyAdminTheme en <html>).
-   Misma lógica que el claro: los fondos van a ciruela muy oscuro, el texto a crema y
-   los acentos se aclaran. Lo que hoy es texto claro sobre un botón de color
-   (text-bg-light, text-white) pasa solo a texto oscuro sobre un acento claro. */
+   Misma lógica que el claro: los fondos van a un gris tibio muy oscuro (el beige del
+   claro, de noche), el texto a crema y los acentos se aclaran con un violeta apagado.
+   Lo que hoy es texto claro sobre un botón de color (text-bg-light, text-white) pasa
+   solo a texto oscuro sobre un acento claro. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --black: #ece6f0;
-  --white: #1d1820;
+  --black: #e8e2d8;
+  --white: #1a1918;
 
-  --bg1: #2a2330;
-  --bg2: #231d28;
-  --bg3: #18141b;
-  --bg4: #3a3140;
-  --bg5: #2b3a2c;
+  --bg1: #292725;
+  --bg2: #21201e;
+  --bg3: #181716;
+  --bg4: #3b3835;
+  --bg5: #29332a;
 
   --pri1: #8fb07f;
   --pri2: #9cc08f;
@@ -67,25 +68,25 @@
   --sec1: #8fb9bc;
   --sec2: #5f8f88;
 
-  --alt1: #c9a2d0;
-  --alt2: #b88fc0;
-  --alt3: #a99bb2;
+  --alt1: #c4a8c2;
+  --alt2: #b093ae;
+  --alt3: #a59d95;
 
   --cancel: #e0a09a;
 
-  --plum1: #c39bca;
-  --plum2: #9d72a4;
-  --plum3: #b48bbb;
-  --mauve1: #4a3a52;
-  --mauve2: #8e6e95;
+  --plum1: #bc9fbb;
+  --plum2: #967894;
+  --plum3: #ab90a9;
+  --mauve1: #3b3539;
+  --mauve2: #88737f;
   --teal1: #7fa79d;
-  --rose1: #6e4848;
-  --nav1: #2f2735;
+  --rose1: #664744;
+  --nav1: #2d2b28;
   --warn: #d9ad62;
 
-  --chart-tick: #9a93a0;
-  --chart-previous: #5e4d66;
-  --chart-bar: #7d5f85;
+  --chart-tick: #999289;
+  --chart-previous: #524d48;
+  --chart-bar: #7b6679;
 }
 
 /* Avisos (react-toastify) con los colores y tipografías de la marca. Van en
