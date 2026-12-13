@@ -12,12 +12,7 @@ import {
   type PeriodStats,
   lowStockFirst,
 } from "../../src/modules/statistics/domain/statistics.js";
-import {
-  CaptureCompletedMonths,
-  GetDashboard,
-  type MonthlySnapshots,
-  type StatisticsReadModel,
-} from "../../src/modules/statistics/application/dashboard.js";
+import { GetDashboard, type StatisticsReadModel } from "../../src/modules/statistics/application/dashboard.js";
 
 const orders = (date: string, counts: Partial<ReturnType<typeof emptyCounts>>, salesCents: number): DailyOrders => {
   const byStatus = { ...emptyCounts(), ...counts };
@@ -48,14 +43,14 @@ test("un período suma días: solo confirmadas son venta y la ganancia resta com
   assert.deepEqual(stats.summaryOrders, { pendiente: 1, listo: 0, enviado: 0, confirmado: 2, cancelado: 1 });
 });
 
-test("el dashboard compara contra el mes anterior guardado y arma los días", () => {
+test("el dashboard compara contra el mes anterior y arma los días", () => {
   const current = summarize("2026-12", [orders("2026-12-02", { confirmado: 1 }, 200_000)], []);
   const previous: PeriodStats = { ...summarize("2026-11", [orders("2026-11-02", { confirmado: 1 }, 100_000)], []) };
   const dashboard = buildDashboard({
     month: "2026-12",
     day: 3,
     current,
-    saved: new Map([["2026-11", previous]]),
+    pastMonths: new Map([["2026-11", previous]]),
     dailyOrders: [orders("2026-11-02", { confirmado: 1 }, 100_000), orders("2026-12-02", { confirmado: 1 }, 200_000)],
     dailyPurchases: [],
     stock: [],
@@ -73,24 +68,18 @@ test("el dashboard compara contra el mes anterior guardado y arma los días", ()
   assert.equal(dashboard.performanceComparison.previous.sales, 1000);
 });
 
-class InMemoryStatistics implements StatisticsReadModel, MonthlySnapshots {
-  saved = new Map<string, PeriodStats>();
-  saves = 0;
+class InMemoryStatistics implements StatisticsReadModel {
+  ranges: [string, string][] = [];
   constructor(
-    private readonly orderRows: DailyOrders[],
+    readonly orderRows: DailyOrders[],
     private readonly purchaseRows: DailyPurchases[],
   ) {}
-  async today() {
-    return { month: "2026-12", day: 10 };
-  }
   async dailyOrders(from: string, to: string) {
+    this.ranges.push([from, to]);
     return this.orderRows.filter((row) => row.date >= from && row.date < to);
   }
   async dailyPurchases(from: string, to: string) {
     return this.purchaseRows.filter((row) => row.date >= from && row.date < to);
-  }
-  async firstActivityMonth() {
-    return [...this.orderRows, ...this.purchaseRows].map((row) => row.date.slice(0, 7)).sort()[0] ?? null;
   }
   async recentStock() {
     return [];
@@ -101,31 +90,34 @@ class InMemoryStatistics implements StatisticsReadModel, MonthlySnapshots {
       { id: 2, nombre: "Calathea", stock: 2, stockMinimo: 4 },
     ];
   }
-  async find(from: string, to: string) {
-    return [...this.saved.values()].filter((stats) => stats.month >= from && stats.month < to);
-  }
-  async saveIfMissing(stats: PeriodStats) {
-    this.saves++;
-    if (!this.saved.has(stats.month)) this.saved.set(stats.month, stats);
-  }
 }
 
-test("se guarda una foto por mes cerrado, una sola vez, y el mes en curso no", async () => {
+test("los 12 meses se calculan en vivo desde el día de hoy en Argentina", async () => {
   const store = new InMemoryStatistics(
-    [orders("2026-09-15", { confirmado: 1 }, 50_000), orders("2026-12-01", { confirmado: 1 }, 10_000)],
+    [orders("2025-12-31", { confirmado: 1 }, 70_000), orders("2026-09-15", { confirmado: 1 }, 50_000), orders("2026-12-01", { confirmado: 1 }, 10_000)],
     [purchase("2026-10-03", 20_000)],
   );
-  const capture = new CaptureCompletedMonths(store, store);
-  await capture.execute();
-  assert.deepEqual([...store.saved.keys()], ["2026-09", "2026-10", "2026-11"]);
-  assert.equal(store.saved.get("2026-10")?.profit, -200);
-  await capture.execute();
-  assert.equal(store.saves, 3, "los meses ya guardados no se recalculan");
-
-  const dashboard = await new GetDashboard(store, store, capture).execute();
+  const dashboard = await new GetDashboard(store, () => "2026-12-10").execute();
+  assert.deepEqual(store.ranges, [["2026-01-01", "2027-01-01"]], "un año para atrás, hasta fin del mes en curso");
   assert.equal(dashboard.salesTotal, 100);
   assert.deepEqual(dashboard.history.map((month) => month.sales), [500, 0, 0, 100]);
+  assert.equal(dashboard.history[1].profit, -200);
+  assert.equal(dashboard.performance.length, 12);
+  assert.equal(dashboard.performanceComparison.days.length, 10);
   assert.deepEqual(dashboard.lowStock.map((plant) => plant.nombre), ["Calathea"]);
+});
+
+test("una orden confirmada después de fin de mes cuenta en el mes en que se hizo", async () => {
+  // Hecha el 30/11 y todavía pendiente: no es venta.
+  const store = new InMemoryStatistics([orders("2026-11-30", { pendiente: 1 }, 0)], []);
+  const getDashboard = new GetDashboard(store, () => "2026-12-02");
+  assert.equal((await getDashboard.execute()).history.at(-2)?.sales, 0);
+  // El 2/12 se confirma: noviembre la cuenta, diciembre no.
+  store.orderRows[0] = orders("2026-11-30", { confirmado: 1 }, 30_000);
+  const dashboard = await getDashboard.execute();
+  assert.equal(dashboard.history.at(-2)?.sales, 300);
+  assert.equal(dashboard.performanceComparison.previous.sales, 300);
+  assert.equal(dashboard.salesTotal, 0);
 });
 
 test("stock bajo: misma regla que el catálogo, agotadas primero y después por cercanía al mínimo", () => {

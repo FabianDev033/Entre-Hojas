@@ -140,25 +140,26 @@ const monthOnly = ({ month, sales, orders, confirmedOrders, averageOrderValue, p
 const emptyPeriod = (month: string): PeriodStats => summarize(month, [], []);
 
 /**
- * Arma el dashboard: el mes en curso se calcula en vivo y los anteriores salen
- * de las fotos mensuales guardadas (un mes cerrado no cambia).
+ * Arma el dashboard con los últimos 12 meses calculados en vivo, así una orden
+ * confirmada después de fin de mes cuenta en el mes en que se hizo.
  */
 export function buildDashboard(input: {
   month: string; // mes en curso, AAAA-MM
   day: number; // día del mes en curso
   current: PeriodStats;
-  saved: ReadonlyMap<string, PeriodStats>;
+  /** Totales de los meses anteriores (AAAA-MM); un mes sin actividad puede faltar. */
+  pastMonths: ReadonlyMap<string, PeriodStats>;
   /** Días del mes anterior y del actual, para la comparación día a día. */
   dailyOrders: readonly DailyOrders[];
   dailyPurchases: readonly DailyPurchases[];
   stock: Dashboard["stock"];
   thresholds: readonly PlantThreshold[];
 }): Dashboard {
-  const { month, day, current, saved } = input;
+  const { month, day, current, pastMonths } = input;
   const months = (from: string, count: number) =>
     Array.from({ length: count }, (_, offset) => {
       const label = addMonths(from, offset);
-      return monthOnly(label === month ? current : (saved.get(label) ?? emptyPeriod(label)));
+      return monthOnly(label === month ? current : (pastMonths.get(label) ?? emptyPeriod(label)));
     });
   const history = months(addMonths(month, -3), 4);
   const previousMonth = addMonths(month, -1);
@@ -190,7 +191,7 @@ export function buildDashboard(input: {
     performance: months(addMonths(month, -11), 12).map((stats) => ({ ...stats, revenue: stats.sales })),
     performanceComparison: {
       current,
-      previous: saved.get(previousMonth) ?? emptyPeriod(previousMonth),
+      previous: pastMonths.get(previousMonth) ?? emptyPeriod(previousMonth),
       days: Array.from({ length: day }, (_, index) => ({
         day: index + 1,
         current: dayStats(month, index + 1),
