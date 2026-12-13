@@ -12,7 +12,7 @@ test("the card uses the plant thumbnail and families get their own image", {
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { uploadsDirectory } = await import("../src/config/uploads.js");
   const server = app.listen(0, "127.0.0.1");

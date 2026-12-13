@@ -11,7 +11,7 @@ test(
   { skip: process.env.RUN_DB_TESTS !== "1" },
   async () => {
     const { default: pool } = await import("../src/config/database.js");
-    const { default: app } = await import("../src/app.js");
+    const app = await (await import("./helpers/app.js")).loadApp();
     const { createAuthToken } = await import("./helpers/session.js");
     const server = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => server.once("listening", resolve));

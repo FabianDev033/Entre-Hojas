@@ -10,10 +10,8 @@ import {
   AddStocks,
   CreatePlant,
   EditPlant,
-  type CatalogRepositories,
-  type CatalogUnitOfWork,
-  type ImageStorage,
 } from "../../src/modules/catalog/application/plant-commands.js";
+import type { CatalogRepositories, CatalogUnitOfWork, ImageStorage } from "../../src/modules/catalog/application/ports.js";
 
 const rejects = (code: string) => (error: unknown) => error instanceof DomainError && error.code === code;
 

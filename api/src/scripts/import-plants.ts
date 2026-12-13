@@ -13,7 +13,7 @@ import { config } from "dotenv";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { CsvRowError, readPlantCsv, type PlantImportRow } from "../modules/catalog/cli/plant-csv.js";
-import type { UploadedImage } from "../modules/catalog/application/plant-commands.js";
+import type { UploadedImage } from "../modules/catalog/application/ports.js";
 import { detectImageFormat } from "../modules/catalog/domain/plant.js";
 
 const mimeTypes: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };

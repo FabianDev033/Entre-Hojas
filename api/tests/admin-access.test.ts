@@ -2,46 +2,10 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import type { AddressInfo } from "node:net";
 
-// Exercise the real router and authentication without accessing a database.
-process.env.DB_HOST = "127.0.0.1";
-process.env.DB_NAME = "auth_test";
-process.env.DB_USER = "auth_test";
-process.env.JWT_SECRET = "local-auth-regression-test";
-
-// Cada módulo resuelve sus casos de uso desde el container: se reemplazan por stubs.
-const { container } = await import("../src/main/container.js");
-const stub = (name: string) => async () => ({ handler: name });
-Object.assign(container.placeOrder, { execute: stub("checkout") });
-Object.assign(container.changeOrderStatus, { execute: stub("updateStatus") });
-Object.assign(container.orderQueries, {
-  list: stub("findAll"),
-  getById: stub("findOrderDetailById"),
-  getByTrackingCode: stub("findByTrackingCode"),
-});
-Object.assign(container.purchaseQueries, { list: stub("findAll"), getById: stub("findById") });
-Object.assign(container.registerPurchase, { execute: stub("create") });
-Object.assign(container.editPurchase, { execute: stub("update") });
-Object.assign(container.voidPurchase, { execute: stub("cancel") });
-Object.assign(container.catalogQueries, {
-  cardsByFamily: stub("findByFamily"),
-  getById: stub("findById"),
-  getPublicById: stub("findById"),
-  getForEdit: stub("findEditById"),
-  inventory: stub("findAllInventory"),
-  offers: stub("listOffers"),
-  featuredOffer: stub("featuredOffer"),
-});
-Object.assign(container.saveOffer, { execute: stub("saveOffer") });
-Object.assign(container.removeOffer, { execute: stub("removeOffer") });
-Object.assign(container.createPlant, { execute: stub("createProduct") });
-Object.assign(container.editPlant, { execute: stub("saveEdit") });
-Object.assign(container.addStock, { execute: stub("updateStock") });
-Object.assign(container.addStocks, { execute: stub("updateStocks") });
-Object.assign(container.setPlantVisibility, { execute: stub("setVisibility") });
-Object.assign(container.getDashboard, { execute: stub("getDashboard") });
-
-const { default: app } = await import("../src/app.js");
-const { createAuthToken } = await import("./helpers/session.js");
+// Ejercita el router y la autenticación reales, con casos de uso falsos y sin base.
+const { createStubApp, sessionTokens } = await import("./helpers/stub-app.js");
+const app = createStubApp();
+const createAuthToken = (user: { id: number; user: string }) => sessionTokens.issue(user);
 const server = app.listen(0, "127.0.0.1");
 await new Promise<void>((resolve) => server.once("listening", resolve));
 const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -76,7 +40,7 @@ const protectedRoutes: [string, string, unknown?][] = [
   ["GET", "/dashboard"],
   ["GET", "/ordenes"],
   ["GET", "/ordenes/1"],
-  ["PATCH", "/ordenes/1/estado"],
+  ["PATCH", "/ordenes/1/estado", { estado: "listo" }],
   ["GET", "/productos/inventario"],
   ["PATCH", "/productos/1/stock", { cantidad: 1 }],
   ["PATCH", "/productos/stock", { cambios: [{ id: 1, cantidad: 1 }] }],
@@ -155,10 +119,10 @@ test("expired sessions cannot load administrative data", async (context) => {
 
 test("catalog, checkout and customer order pages remain public", async () => {
   const publicRoutes = [
-    ["GET", "/plantas/1", "findById"],
-    ["GET", "/plantas/familia/interior", "findByFamily"],
-    ["GET", "/plantas/ofertas/destacada", "featuredOffer"],
-    ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "findByTrackingCode"],
+    ["GET", "/plantas/1", "catalogQueries.getPublicById"],
+    ["GET", "/plantas/familia/interior", "catalogQueries.cardsByFamily"],
+    ["GET", "/plantas/ofertas/destacada", "catalogQueries.featuredOffer"],
+    ["GET", "/ordenes/seguimiento/0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e", "orderQueries.getByTrackingCode"],
   ];
   for (const [method, path, handler] of publicRoutes) {
     const response = await fetch(baseUrl + path, { method });
@@ -175,5 +139,5 @@ test("catalog, checkout and customer order pages remain public", async () => {
     }),
   });
   assert.equal(checkout.status, 201, "POST /ordenes/checkout");
-  assert.deepEqual(await checkout.json(), { handler: "checkout" });
+  assert.deepEqual(await checkout.json(), { handler: "placeOrder.execute" });
 });

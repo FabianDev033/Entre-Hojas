@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import multer from "multer";
 import { DomainError, type DomainErrorKind } from "../domain/domain-error.js";
-import { HttpError } from "../../utils/http-error.js";
+import { HttpError } from "./http-error.js";
 
 const statusByKind: Record<DomainErrorKind, number> = {
   invalid: 400,

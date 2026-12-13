@@ -1,5 +1,5 @@
 import type { ImageFormat } from "../domain/plant.js";
-import type { ImageStorage } from "../application/plant-commands.js";
+import type { ImageStorage } from "../application/ports.js";
 
 export interface CloudflareImagesConfig {
   /** Account ID de Cloudflare (se usa en la API de subida y borrado). */

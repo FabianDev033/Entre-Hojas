@@ -1,4 +1,4 @@
-import { HttpError } from "../../../utils/http-error.js";
+import { HttpError } from "../../../shared/http/http-error.js";
 import { paymentMethods, type PaymentMethod } from "../domain/order.js";
 import type { PlaceOrderInput } from "../application/place-order.js";
 

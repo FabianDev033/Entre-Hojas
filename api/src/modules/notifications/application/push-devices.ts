@@ -1,4 +1,4 @@
-import { parsePushSubscription, pushErrors, type PushNotification } from "../domain/push.js";
+import { pushErrors, type PushNotification, type PushSubscription } from "../domain/push.js";
 import type { PushSender, PushSubscriptions } from "./ports.js";
 
 const testNotification: PushNotification = {
@@ -19,20 +19,18 @@ export class PushDevices {
     readonly publicKey: string | null,
   ) {}
 
-  async subscribe(input: unknown, userId: number): Promise<void> {
+  async subscribe(subscription: PushSubscription, userId: number): Promise<void> {
     this.requireEnabled();
-    await this.subscriptions.save(parsePushSubscription(input), userId);
+    await this.subscriptions.save(subscription, userId);
   }
 
-  async unsubscribe(endpoint: unknown): Promise<void> {
-    if (typeof endpoint !== "string" || !endpoint) throw pushErrors.invalidSubscription();
+  async unsubscribe(endpoint: string): Promise<void> {
     await this.subscriptions.remove(endpoint);
   }
 
   /** Manda un aviso solo a ese dispositivo, para comprobar que llega. Solo a suscripciones guardadas. */
-  async sendTest(endpoint: unknown): Promise<void> {
+  async sendTest(endpoint: string): Promise<void> {
     const sender = this.requireEnabled();
-    if (typeof endpoint !== "string" || !endpoint) throw pushErrors.invalidSubscription();
     const subscription = await this.subscriptions.find(endpoint);
     if (!subscription) throw pushErrors.subscriptionNotFound();
     if ((await sender.send(subscription, testNotification)) === "gone") {

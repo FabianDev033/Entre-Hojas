@@ -4,21 +4,17 @@ import type { AddressInfo } from "node:net";
 
 // Checks the public tracking endpoint without a database: malformed codes must
 // be rejected before any query runs, and look the same as unknown orders.
-process.env.DB_HOST = "127.0.0.1";
-process.env.DB_NAME = "tracking_test";
-process.env.DB_USER = "tracking_test";
-process.env.JWT_SECRET = "local-tracking-test";
-
-const { container } = await import("../src/main/container.js");
+const { createStubApp } = await import("./helpers/stub-app.js");
 const lookups: string[] = [];
-Object.assign(container.orderQueries, {
-  getByTrackingCode: async (code: string) => {
-    lookups.push(code);
-    return { id: 7, total: 100, items: [] };
+const app = createStubApp({
+  orderQueries: {
+    getByTrackingCode: async (code: string) => {
+      lookups.push(code);
+      return { id: 7, total: 100, items: [] };
+    },
   },
 });
 
-const { default: app } = await import("../src/app.js");
 const server = app.listen(0, "127.0.0.1");
 await new Promise<void>((resolve) => server.once("listening", resolve));
 const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;

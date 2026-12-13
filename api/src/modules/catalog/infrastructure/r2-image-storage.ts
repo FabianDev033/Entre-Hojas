@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import type { ImageFormat } from "../domain/plant.js";
-import type { ImageStorage } from "../application/plant-commands.js";
+import type { ImageStorage } from "../application/ports.js";
 
 export interface R2Config {
   /** Account ID de Cloudflare: arma el endpoint S3 de R2. */
