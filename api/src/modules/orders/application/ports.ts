@@ -1,6 +1,6 @@
 import type { Money } from "../../../shared/domain/money.js";
 import type { UnitOfWork } from "../../../shared/application/unit-of-work.js";
-import type { PaymentMethod, PlantForSale, PricedLine } from "../domain/order.js";
+import type { ComboForSale, OrderLine, PaymentMethod, PlantForSale, PricedComboLine, PricedLine } from "../domain/order.js";
 import type { OrderEvent } from "../domain/order-events.js";
 
 export interface Customer {
@@ -19,6 +19,7 @@ export interface NewOrder {
   paymentMethod: PaymentMethod;
   trackingCode: string;
   lines: PricedLine[];
+  combos: PricedComboLine[];
 }
 
 /**
@@ -35,9 +36,19 @@ export interface CheckoutRepositories {
   plants: {
     /** Devuelve las plantas pedidas (con su oferta) bloqueándolas hasta el fin de la transacción. */
     lockForSale(ids: number[]): Promise<PlantForSale[]>;
-    decreaseStock(lines: PricedLine[]): Promise<void>;
+    /** Descuenta las unidades vendidas (sueltas y de combos, ya sumadas por planta). */
+    decreaseStock(lines: OrderLine[]): Promise<void>;
     /** Descuenta del cupo de cada oferta los packs vendidos (las ofertas sin cupo no cambian). */
     consumeOffers(lines: PricedLine[]): Promise<void>;
+  };
+  combos: {
+    /**
+     * Devuelve los combos pedidos con sus plantas, bloqueándolos hasta el fin de la
+     * transacción (dos checkouts no gastan el mismo cupo). Se bloquean antes que las plantas.
+     */
+    lockForSale(ids: number[]): Promise<ComboForSale[]>;
+    /** Descuenta del cupo los combos vendidos (los combos sin cupo no cambian). */
+    consumeCupos(lines: PricedComboLine[]): Promise<void>;
   };
   customers: {
     create(customer: Customer): Promise<number>;

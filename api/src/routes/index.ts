@@ -5,6 +5,7 @@ import { createAuthRouter } from "../modules/auth/http/auth.routes.js";
 import { createOrdersRouter } from "../modules/orders/http/orders.routes.js";
 import { createPurchasesRouter } from "../modules/purchases/http/purchases.routes.js";
 import { createProductsRouter, createStorefrontRouter } from "../modules/catalog/http/catalog.routes.js";
+import { createComboAdminRouter, createComboStorefrontRouter } from "../modules/catalog/http/combos.routes.js";
 import { createDashboardRouter } from "../modules/statistics/http/dashboard.routes.js";
 import { createPushRouter } from "../modules/notifications/http/push.routes.js";
 
@@ -16,6 +17,9 @@ export function createRoutes(deps: Container) {
   router.use("/ordenes", createOrdersRouter({ ...deps, requireAuth }));
   router.use("/compras", createPurchasesRouter({ ...deps, requireAuth }));
   router.use("/plantas", createStorefrontRouter(deps));
+  router.use("/combos", createComboStorefrontRouter(deps));
+  // Antes que /productos: sus rutas /:id no deben atrapar /combos.
+  router.use("/productos/combos", createComboAdminRouter({ ...deps, requireAuth }));
   router.use("/productos", createProductsRouter({ ...deps, requireAuth }));
   router.use("/dashboard", createDashboardRouter({ ...deps, requireAuth }));
   router.use("/push", createPushRouter({ ...deps, requireAuth }));

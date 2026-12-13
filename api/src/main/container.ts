@@ -21,6 +21,10 @@ import { createCatalogRepositories } from "../modules/catalog/infrastructure/mys
 import { RemoveFamilyImage, SetFamilyImage } from "../modules/catalog/application/family-commands.js";
 import { RemoveOffer, SaveOffer } from "../modules/catalog/application/offer-commands.js";
 import { createOfferRepositories } from "../modules/catalog/infrastructure/mysql-offer-repositories.js";
+import { ComboQueries } from "../modules/catalog/application/combo-queries.js";
+import { CreateCombo, DeleteCombo, EditCombo, SetComboVisibility } from "../modules/catalog/application/combo-commands.js";
+import { MySqlCombos } from "../modules/catalog/infrastructure/mysql-combos.js";
+import { createComboRepositories } from "../modules/catalog/infrastructure/mysql-combo-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
 import { R2ImageStorage } from "../modules/catalog/infrastructure/r2-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
@@ -49,6 +53,8 @@ const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
 const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
 const offerUnitOfWork = new MySqlUnitOfWork(db, createOfferRepositories);
+const comboQueries = new ComboQueries(new MySqlCombos(db));
+const comboUnitOfWork = new MySqlUnitOfWork(db, createComboRepositories);
 const images = imageStorageConfig();
 const imageStorage = images.kind === "r2" ? new R2ImageStorage(images.config) : new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
@@ -95,6 +101,11 @@ export const container = {
   removeFamilyImage: new RemoveFamilyImage(catalogUnitOfWork, imageStorage),
   saveOffer: new SaveOffer(offerUnitOfWork, catalogQueries),
   removeOffer: new RemoveOffer(offerUnitOfWork, catalogQueries),
+  comboQueries,
+  createCombo: new CreateCombo(comboUnitOfWork, imageStorage, comboQueries),
+  editCombo: new EditCombo(comboUnitOfWork, imageStorage, comboQueries),
+  setComboVisibility: new SetComboVisibility(comboUnitOfWork),
+  deleteCombo: new DeleteCombo(comboUnitOfWork, imageStorage),
   getDashboard: new GetDashboard(statistics),
 };
 

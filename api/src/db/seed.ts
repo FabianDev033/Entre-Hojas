@@ -148,6 +148,18 @@ try {
         );
       }
 
+      // Combo de ejemplo: potus común + monstera adansonii (sin portada: la tienda arma el collage).
+      const [combo] = await tx.insert(schema.combos).values({
+        nombre: "Combo navidad",
+        descripcion: "Un potus y una monstera para regalar.",
+        precio: money(12000),
+        destacado: true,
+      });
+      await tx.insert(schema.comboItems).values([
+        { comboId: combo.insertId, plantaId: plantIds[5], cantidad: 1 },
+        { comboId: combo.insertId, plantaId: plantIds[3], cantidad: 1 },
+      ]);
+
       const [purchase] = await tx.insert(schema.compras).values({
         fecha: isoDate(daysAgo(45)),
         proveedor: "Vivero de ejemplo",
@@ -177,7 +189,7 @@ try {
       ]);
     });
     console.log(
-      `Datos de ejemplo cargados: ${plantSeed.length} plantas, ${orderSeed.length} órdenes y 1 compra.`,
+      `Datos de ejemplo cargados: ${plantSeed.length} plantas, ${orderSeed.length} órdenes, 1 combo y 1 compra.`,
     );
   }
 
