@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Money } from "../../../shared/domain/money.js";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
-import { clientes, ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
+import { clientes, comboItems, combos, ofertas, ordenCombos, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { CheckoutRepositories } from "../application/ports.js";
 
 export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositories => ({
@@ -69,6 +69,51 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
       }
     },
   },
+  combos: {
+    async lockForSale(ids) {
+      if (ids.length === 0) return [];
+      // Mismo criterio que las plantas: bloquear en orden de id evita deadlocks.
+      const rows = await tx
+        .select({
+          id: combos.id,
+          nombre: combos.nombre,
+          precio: combos.precio,
+          visible: combos.visible,
+          hasta: combos.hasta,
+          cupo: combos.cupo,
+        })
+        .from(combos)
+        .where(inArray(combos.id, ids))
+        .orderBy(combos.id)
+        .for("update");
+      const items = rows.length
+        ? await tx
+            .select({ comboId: comboItems.comboId, plantId: comboItems.plantaId, quantity: comboItems.cantidad })
+            .from(comboItems)
+            .where(inArray(comboItems.comboId, rows.map((row) => row.id)))
+            .orderBy(comboItems.comboId, comboItems.plantaId)
+        : [];
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.nombre,
+        price: Money.fromDecimal(row.precio),
+        visible: Boolean(row.visible),
+        endsOn: row.hasta,
+        combosLeft: row.cupo,
+        items: items
+          .filter((item) => item.comboId === row.id)
+          .map((item) => ({ plantId: item.plantId, quantity: item.quantity })),
+      }));
+    },
+    async consumeCupos(lines) {
+      for (const line of lines) {
+        await tx
+          .update(combos)
+          .set({ cupo: sql`${combos.cupo} - ${line.quantity}` })
+          .where(and(eq(combos.id, line.comboId), isNotNull(combos.cupo)));
+      }
+    },
+  },
   customers: {
     async create(customer) {
       const [result] = await tx.insert(clientes).values({
@@ -96,17 +141,39 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
         medioPago: order.paymentMethod,
         codigoSeguimiento: order.trackingCode,
       });
-      await tx.insert(ordenDetalle).values(
-        order.lines.map((line) => ({
-          ordenesId: result.insertId,
-          plantasId: line.plantId,
-          cantidad: line.quantity,
-          precioUnitario: line.unitPrice.toDecimalString(),
-          ofertaId: line.offer?.id ?? null,
-          packs: line.offer?.packs ?? 0,
-          descuento: line.offer?.discount.toDecimalString() ?? "0.00",
-        })),
-      );
+      if (order.lines.length) {
+        await tx.insert(ordenDetalle).values(
+          order.lines.map((line) => ({
+            ordenesId: result.insertId,
+            plantasId: line.plantId,
+            cantidad: line.quantity,
+            precioUnitario: line.unitPrice.toDecimalString(),
+            ofertaId: line.offer?.id ?? null,
+            packs: line.offer?.packs ?? 0,
+            descuento: line.offer?.discount.toDecimalString() ?? "0.00",
+          })),
+        );
+      }
+      // Cada combo queda con nombre y precio copiados; sus plantas van a orden_detalle con
+      // precio 0 y el id de la línea del combo (así cuentan en stock, ventas y avisos).
+      for (const combo of order.combos) {
+        const [line] = await tx.insert(ordenCombos).values({
+          ordenId: result.insertId,
+          comboId: combo.comboId,
+          nombre: combo.name,
+          cantidad: combo.quantity,
+          precioUnitario: combo.unitPrice.toDecimalString(),
+        });
+        await tx.insert(ordenDetalle).values(
+          combo.plants.map((plant) => ({
+            ordenesId: result.insertId,
+            plantasId: plant.plantId,
+            cantidad: plant.quantity,
+            precioUnitario: "0.00",
+            ordenComboId: line.insertId,
+          })),
+        );
+      }
       return result.insertId;
     },
   },

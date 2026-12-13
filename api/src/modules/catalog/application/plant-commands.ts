@@ -29,7 +29,7 @@ async function withStoredImages<T>(
 }
 
 /** Guarda galería y miniatura juntas; `work` recibe las urls separadas. */
-function withStoredUploads<T>(
+export function withStoredUploads<T>(
   storage: ImageStorage,
   uploads: PlantUploads,
   work: (urls: { gallery: string[]; thumbnail: string | null }) => Promise<T>,

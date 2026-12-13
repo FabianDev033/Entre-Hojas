@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Money } from "../../src/shared/domain/money.js";
-import type { PlantForSale } from "../../src/modules/orders/domain/order.js";
+import type { ComboForSale, PlantForSale } from "../../src/modules/orders/domain/order.js";
 import { PlaceOrder, type PlaceOrderInput } from "../../src/modules/orders/application/place-order.js";
 import type { CheckoutRepositories, CheckoutUnitOfWork, NewOrder } from "../../src/modules/orders/application/ports.js";
 import type { OrderEvent } from "../../src/modules/orders/domain/order-events.js";
@@ -16,9 +16,15 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
   orders: NewOrder[] = [];
   lockedIds: number[][] = [];
   consumedOffers: { offerId: number; packs: number }[] = [];
+  lockedCombos: number[][] = [];
+  cupos = new Map<number, number | null>();
 
-  constructor(private readonly plants: PlantForSale[]) {
+  constructor(
+    private readonly plants: PlantForSale[],
+    private readonly combos: ComboForSale[] = [],
+  ) {
     for (const plant of plants) this.stock.set(plant.id, plant.stock);
+    for (const combo of combos) this.cupos.set(combo.id, combo.combosLeft);
   }
 
   async run<T>(work: (repositories: CheckoutRepositories) => Promise<T>): Promise<T> {
@@ -26,7 +32,22 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     const customers = [...this.customers];
     const orders = [...this.orders];
     const consumed = [...this.consumedOffers];
+    const cupos = new Map(this.cupos);
     const result = await work({
+      combos: {
+        lockForSale: async (ids) => {
+          this.lockedCombos.push(ids);
+          return this.combos
+            .filter((combo) => ids.includes(combo.id))
+            .map((combo) => ({ ...combo, combosLeft: cupos.get(combo.id)! }));
+        },
+        consumeCupos: async (lines) => {
+          for (const line of lines) {
+            const left = cupos.get(line.comboId);
+            if (left !== null && left !== undefined) cupos.set(line.comboId, left - line.quantity);
+          }
+        },
+      },
       plants: {
         lockForSale: async (ids) => {
           this.lockedIds.push(ids);
@@ -52,6 +73,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
     this.customers = customers;
     this.orders = orders;
     this.consumedOffers = consumed;
+    this.cupos = cupos;
     return result;
   }
 }
@@ -126,4 +148,54 @@ test("a quantity offer prices the packs, consumes its quota and only applies whi
   assert.equal(store.orders[1].total.toNumber(), 21000, "after its end date the offer no longer applies");
   assert.equal(store.orders[1].lines[0].offer, null);
   assert.equal(store.consumedOffers.length, 1);
+});
+
+test("a combo locks its plants, decreases their stock and its quota, without the plants' offers", async () => {
+  const offer = { id: 7, quantity: 2, packPrice: Money.fromDecimal(10000), active: true, endsOn: null, packsLeft: null };
+  const store = new InMemoryCheckout(
+    [
+      { id: 1, price: Money.fromDecimal(7000), discountPercent: 0, stock: 5, enabled: true, visible: true, offer },
+      // Oculta: se vende solo dentro del combo.
+      { id: 3, price: Money.fromDecimal(12000), discountPercent: 0, stock: 2, enabled: true, visible: false },
+    ],
+    [
+      {
+        id: 9,
+        name: "Combo navidad",
+        price: Money.fromDecimal(15000),
+        visible: true,
+        endsOn: null,
+        combosLeft: 3,
+        items: [
+          { plantId: 1, quantity: 1 },
+          { plantId: 3, quantity: 1 },
+        ],
+      },
+    ],
+  );
+  const placeOrder = new PlaceOrder(store, () => "code-combo", new RecordingNotifier(), () => "2026-12-13");
+
+  await placeOrder.execute({ ...input([{ plantId: 1, quantity: 2 }]), combos: [{ comboId: 9, quantity: 2 }] });
+
+  const [order] = store.orders;
+  assert.deepEqual(store.lockedCombos, [[9]]);
+  assert.deepEqual(store.lockedIds, [[1, 3]], "loose and combo plants are locked together");
+  // 2 combos de $15.000 + 2 potus sueltos con su oferta 2x$10.000 (los del combo no cuentan para la oferta).
+  assert.equal(order.total.toNumber(), 40000);
+  assert.equal(order.lines[0].offer?.packs, 1);
+  assert.deepEqual(order.combos[0].plants, [
+    { plantId: 1, quantity: 2 },
+    { plantId: 3, quantity: 2 },
+  ]);
+  assert.equal(store.stock.get(1), 1);
+  assert.equal(store.stock.get(3), 0);
+  assert.equal(store.cupos.get(9), 1);
+
+  await assert.rejects(
+    placeOrder.execute({ ...input([]), combos: [{ comboId: 9, quantity: 1 }] }),
+    (error: Error & { code?: string }) => error.code === "INSUFFICIENT_STOCK",
+    "the hidden plant ran out, so the combo is out of stock too",
+  );
+  assert.equal(store.orders.length, 1);
+  assert.equal(store.cupos.get(9), 1);
 });

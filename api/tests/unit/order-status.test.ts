@@ -25,6 +25,7 @@ const order = (id: number, estado: OrderStatus = "pendiente"): OrderView => ({
   medioPago: "efectivo",
   cliente: { nombre: "Cliente", telefono: "123" },
   items: [{ plantId: 1, nombre: "Potus", familia: null, cantidad: 1, precioUnitario: 7000, subtotal: 7000 }],
+  combos: [],
 });
 
 class InMemoryOrders implements OrderReadModel {
@@ -127,6 +128,6 @@ test("invalid statuses, transitions and orders are rejected without changes", as
 test("the tracking view hides coordinates, location details and internal ids", async () => {
   const queries = new OrderQueries(new InMemoryOrders());
   const view = await queries.getByTrackingCode("known");
-  assert.deepEqual(Object.keys(view).sort(), ["cliente", "direccion", "estado", "fecha", "id", "items", "medioPago", "total"]);
+  assert.deepEqual(Object.keys(view).sort(), ["cliente", "combos", "direccion", "estado", "fecha", "id", "items", "medioPago", "total"]);
   await assert.rejects(queries.getByTrackingCode("unknown"), kind("ORDER_NOT_FOUND"));
 });

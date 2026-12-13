@@ -8,7 +8,9 @@ export class OrderSummariesFromReadModel implements OrderSummaries {
   async find(orderId: number) {
     const order = await this.orders.findById(orderId);
     if (!order) return null;
-    const plants = order.items.reduce((total, item) => total + item.cantidad, 0);
+    const plants =
+      order.items.reduce((total, item) => total + item.cantidad, 0) +
+      order.combos.reduce((total, combo) => total + combo.plantas.reduce((sum, plant) => sum + plant.cantidad, 0), 0);
     return { id: order.id, total: order.total, customerName: order.cliente.nombre, plants };
   }
 }

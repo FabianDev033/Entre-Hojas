@@ -7,10 +7,11 @@ const isCoordinate = (value: unknown, limit: number): value is number =>
 
 /** Valida el body del checkout (frontera del sistema) y lo pasa al formato del caso de uso. */
 export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
-  const { items, customer, paymentMethod } = (body ?? {}) as Record<string, unknown>;
-  if (!Array.isArray(items) || items.length === 0) {
+  const { items, combos = [], customer, paymentMethod } = (body ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(items) || !Array.isArray(combos) || items.length + combos.length === 0) {
     throw new HttpError(400, "items must be a non-empty array.");
   }
+  if (items.length > 100 || combos.length > 100) throw new HttpError(400, "Too many items.");
   if (!customer || typeof customer !== "object") {
     throw new HttpError(400, "customer is required.");
   }
@@ -50,8 +51,22 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
     }
     return { plantId: value.plantId as number, quantity: value.quantity as number };
   });
+  const parsedCombos = combos.map((combo: unknown) => {
+    const value = (combo ?? {}) as Record<string, unknown>;
+    if (
+      !Number.isSafeInteger(value.comboId) ||
+      (value.comboId as number) < 1 ||
+      !Number.isSafeInteger(value.quantity) ||
+      (value.quantity as number) < 1 ||
+      (value.quantity as number) > 1000
+    ) {
+      throw new HttpError(400, "Each combo requires a positive integer comboId and quantity.");
+    }
+    return { comboId: value.comboId as number, quantity: value.quantity as number };
+  });
   return {
     items: parsedItems,
+    combos: parsedCombos,
     customer: {
       nombre: contact.nombre.trim(),
       direccion: contact.direccion.trim(),

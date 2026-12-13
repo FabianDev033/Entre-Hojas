@@ -140,6 +140,7 @@ export const ofertas = mysqlTable(
 export const ordenDetalle = mysqlTable(
   "orden_detalle",
   {
+    id: int("id").autoincrement().primaryKey(),
     plantasId: int("plantas_id")
       .notNull()
       .references(() => plantas.id),
@@ -154,11 +155,79 @@ export const ordenDetalle = mysqlTable(
     packs: int("packs").notNull().default(0),
     // Monto que se descontó de la línea por la oferta. Subtotal = cantidad × precio_unitario − descuento.
     descuento: decimal("descuento", { precision: 10, scale: 2 }).notNull().default("0.00"),
+    // Planta que salió dentro de un combo (precio 0: el precio está en orden_combos). null = planta suelta.
+    // Así el stock que se devuelve, las ventas por planta y el aviso de stock bajo cuentan también los combos.
+    ordenComboId: int("orden_combo_id").references(() => ordenCombos.id),
   },
   (table) => [
-    primaryKey({ columns: [table.ordenesId, table.plantasId] }),
+    index("idx_orden_detalle_orden_planta").on(table.ordenesId, table.plantasId),
     index("fk_orden_detalle_plantas1_idx").on(table.plantasId),
   ],
+);
+
+// Combo: un producto que agrupa plantas existentes con un precio propio. No tiene stock:
+// se vende mientras alcancen sus plantas. cupo = combos que quedan (null = sin límite propio);
+// hasta = último día (Argentina). Puede llevar plantas ocultas (se venden solo en el combo).
+export const combos = mysqlTable("combos", {
+  id: int("id").autoincrement().primaryKey(),
+  nombre: varchar("nombre", { length: 100 }).notNull(),
+  descripcion: text("descripcion"),
+  precio: decimal("precio", { precision: 10, scale: 2 }).notNull(),
+  visible: boolean("visible").notNull().default(true),
+  // Va al carrusel del hero de la tienda (puede haber varios).
+  destacado: boolean("destacado").notNull().default(false),
+  hasta: date("hasta", { mode: "string" }),
+  cupo: int("cupo"),
+  actualizado: datetime("actualizado").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const comboItems = mysqlTable(
+  "combo_items",
+  {
+    comboId: int("combo_id")
+      .notNull()
+      .references(() => combos.id),
+    plantaId: int("planta_id")
+      .notNull()
+      .references(() => plantas.id),
+    cantidad: int("cantidad").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.comboId, table.plantaId] }),
+    index("fk_combo_items_planta_idx").on(table.plantaId),
+  ],
+);
+
+// Fotos del combo: "icon" = portada personalizada (como mucho una; sin portada la tienda arma
+// un collage con las miniaturas de sus plantas), "detail" = galería de la ficha.
+export const comboImagenes = mysqlTable(
+  "combo_imagenes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    comboId: int("combo_id")
+      .notNull()
+      .references(() => combos.id),
+    url: varchar("url", { length: 255 }).notNull(),
+    tipo: varchar("tipo", { length: 45 }).notNull(),
+  },
+  (table) => [index("fk_combo_imagenes_combo_idx").on(table.comboId)],
+);
+
+// Combo vendido en una orden, con nombre y precio copiados: borrar o editar el combo no
+// toca el historial (combo_id sin foreign key). Sus plantas van en orden_detalle.
+export const ordenCombos = mysqlTable(
+  "orden_combos",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ordenId: int("orden_id")
+      .notNull()
+      .references(() => ordenes.id),
+    comboId: int("combo_id").notNull(),
+    nombre: varchar("nombre", { length: 100 }).notNull(),
+    cantidad: int("cantidad").notNull(),
+    precioUnitario: decimal("precio_unitario", { precision: 10, scale: 2 }).notNull(),
+  },
+  (table) => [index("fk_orden_combos_orden_idx").on(table.ordenId)],
 );
 
 
