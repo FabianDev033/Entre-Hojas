@@ -6,7 +6,7 @@ import { test } from "node:test";
 // Login real contra MySQL con un usuario temporal que se borra al final.
 test("an admin logs in with a cookie session, reads it back and logs out", { skip: process.env.RUN_DB_TESTS !== "1" }, async () => {
   const { default: pool } = await import("../src/config/database.js");
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { container } = await import("../src/main/container.js");
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));

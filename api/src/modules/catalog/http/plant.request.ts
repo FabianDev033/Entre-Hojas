@@ -1,4 +1,4 @@
-import { HttpError } from "../../../utils/http-error.js";
+import { HttpError } from "../../../shared/http/http-error.js";
 import { Money } from "../../../shared/domain/money.js";
 import { maxStock, plantDetails, type PlantDetails } from "../domain/plant.js";
 

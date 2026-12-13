@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ImageFormat } from "../domain/plant.js";
-import type { ImageStorage } from "../application/plant-commands.js";
+import type { ImageStorage } from "../application/ports.js";
 
 const ownUrl = /^\/uploads\/[a-f0-9-]{36}\.(jpg|png|webp)$/;
 

@@ -13,11 +13,12 @@ puertos y adaptadores, módulo por módulo. Lo ya migrado vive en `src/modules/<
 - `domain/`: reglas de negocio puras, sin Express ni base de datos (por ejemplo, el precio y la validación de stock del checkout).
 - `application/`: casos de uso y los puertos (interfaces) que necesitan.
 - `infrastructure/`: implementaciones de los puertos (MySQL con Drizzle).
-- `http/`: validación del request y handler de Express.
+- `http/`: validación del request y el router de Express. Cada router es una fábrica (`createOrdersRouter(...)`) que recibe sus casos de uso; no importa el container.
 
 `src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de
-trabajo transaccional y el manejador de errores HTTP) y `src/main/container.ts`
-arma las dependencias. Migrado hasta ahora: órdenes (checkout, listado, detalle,
+trabajo transaccional y lo de HTTP: errores, `asyncHandler`, límite por IP) y
+`src/main/container.ts` arma las dependencias. `server.ts` se las pasa a
+`createApp(container)`; los tests de HTTP le pasan stubs (`tests/helpers/stub-app.ts`). Migrado hasta ahora: órdenes (checkout, listado, detalle,
 cambio de estado y seguimiento). Las consultas de lectura usan un "read model"
 (`OrderReadModel`) que arma la vista con SQL, sin pasar por el dominio.
 

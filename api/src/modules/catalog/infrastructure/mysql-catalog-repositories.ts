@@ -2,7 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
 import { familias, imagenes, plantas } from "../../../db/schema.js";
 import type { PlantDetails } from "../domain/plant.js";
-import type { CatalogRepositories } from "../application/plant-commands.js";
+import type { CatalogRepositories } from "../application/ports.js";
 
 /** Columnas de la ficha. petFriendly, habilitado, visible y stockMinimo solo se escriben si vinieron. */
 const columns = (details: PlantDetails) => ({

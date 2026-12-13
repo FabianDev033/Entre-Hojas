@@ -8,7 +8,7 @@ import {
   type OrderStatusRepositories,
   type OrderStatusUnitOfWork,
 } from "../../src/modules/orders/application/change-order-status.js";
-import { canChangeStatus } from "../../src/modules/orders/domain/order.js";
+import { canChangeStatus, isOrderStatus } from "../../src/modules/orders/domain/order.js";
 import type { OrderActor, OrderEvent } from "../../src/modules/orders/domain/order-events.js";
 
 const order = (id: number, estado: OrderStatus = "pendiente"): OrderView => ({
@@ -127,9 +127,8 @@ test("asking for the current status changes nothing and does not restore stock t
 
 test("invalid statuses, transitions and orders are rejected without changes", async () => {
   const { change, orders, store, published } = setup("enviado");
-  for (const status of ["entregado", "", 3, undefined]) {
-    await assert.rejects(change.execute(1, status), kind("INVALID_STATUS"));
-  }
+  // HTTP valida el estado con isOrderStatus antes de llamar al caso de uso.
+  for (const status of ["entregado", "", 3, undefined]) assert.equal(isOrderStatus(status), false);
   await assert.rejects(change.execute(1, "listo"), kind("INVALID_STATUS_TRANSITION"));
   await assert.rejects(change.execute(99, "listo"), kind("ORDER_NOT_FOUND"));
   assert.equal(orders.orders.get(1)?.estado, "enviado");

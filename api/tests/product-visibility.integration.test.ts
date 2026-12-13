@@ -8,7 +8,7 @@ test("a hidden plant leaves the store but stays in the panel, and checkout rejec
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { token } = createAuthToken({ id: 1, user: "visibility-test" });
   const headers = { cookie: `auth_token=${token}`, "content-type": "application/json" };
