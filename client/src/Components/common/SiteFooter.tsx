@@ -1,7 +1,7 @@
 import DevCredit from "./DevCredit";
 
 /**
- * Pie de la tienda en escritorio. En celu la barra flotante ocupa el borde de abajo,
+ * Pie de la tienda en escritorio (no va en carrito ni checkout). En celu la barra flotante ocupa el borde de abajo,
  * así que ahí la firma va al cierre de Nosotros.
  */
 export default function SiteFooter() {

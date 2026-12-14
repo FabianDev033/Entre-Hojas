@@ -251,7 +251,7 @@ export default function MobileDashboard() {
         </button>
       </div>
       <p className="text-center font-Manrope text-xs text-black/40">
-        <DevCredit prefix="Hecho por" />
+        <DevCredit />
       </p>
     </div>
   );

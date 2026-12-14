@@ -31,7 +31,7 @@ export default function MainLayout() {
             <Outlet />
           </div>
         </main>
-        {!isCheckoutPage && <SiteFooter />}
+        {!isCartPage && !isCheckoutPage && <SiteFooter />}
         {!isCartPage && !isCheckoutPage && <Footer />}
       </div>
     </>
