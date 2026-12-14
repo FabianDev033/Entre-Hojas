@@ -8,7 +8,7 @@ import { isStandalone } from "../../utils/displayMode";
 import DashboardCharts from "./DashboardCharts";
 import OrdersDonut from "./OrdersDonut";
 import ThemeToggle from "./ThemeToggle";
-import { Skeleton } from "../common";
+import { DevCredit, Skeleton } from "../common";
 import Notice from "../common/Notice";
 import { LowStockCount, LowStockList, PerformanceEmpty, VariationChip } from "./DashboardBits";
 import { capitalize, money, previousOf, todayLabel } from "../../utils/dashboardFormat";
@@ -250,6 +250,9 @@ export default function MobileDashboard() {
           Cerrar sesión
         </button>
       </div>
+      <p className="text-center font-Manrope text-xs text-black/40">
+        <DevCredit />
+      </p>
     </div>
   );
 }

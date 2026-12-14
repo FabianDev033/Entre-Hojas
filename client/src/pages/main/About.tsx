@@ -9,6 +9,7 @@ import {
   Plants4,
   Logo,
 } from "../../assets/images";
+import { DevCredit } from "../../Components/common";
 
 const plants = [Plants1, Plants2, Plants3, Plants4];
 
@@ -97,6 +98,11 @@ export default function About() {
           ))}
         </ul>
       </section>
+
+      {/* En escritorio la firma ya está en el pie de la tienda. */}
+      <p className="font-Manrope text-sm text-black/50 lg:hidden">
+        <DevCredit prefix="Sitio desarrollado por" />
+      </p>
     </main>
   );
 }

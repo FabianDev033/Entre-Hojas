@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { Footer, Header, LeafGradientBackground } from "../Components/common";
+import { Footer, Header, LeafGradientBackground, SiteFooter } from "../Components/common";
 import { ScrollToTop } from "../Components/mainLayout";
 import { isStandalone } from "../utils/displayMode";
 import { leafBackgroundFor, leafBackgroundIsShort } from "../utils/leafBackground";
@@ -31,6 +31,7 @@ export default function MainLayout() {
             <Outlet />
           </div>
         </main>
+        {!isCartPage && !isCheckoutPage && <SiteFooter />}
         {!isCartPage && !isCheckoutPage && <Footer />}
       </div>
     </>
