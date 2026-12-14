@@ -16,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { isStandalone } from "../../utils/displayMode";
 import ThemeToggle from "../adminLayout/ThemeToggle";
+import DevCredit from "./DevCredit";
 export default function Menu() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -146,6 +147,7 @@ export default function Menu() {
           <LogOut aria-hidden="true" className="w-6 aspect-square" />
           Cerrar sesión
         </button>
+        <DevCredit prefix="Hecho por" className="pr-4 font-Manrope text-xs text-black/40" />
       </section>
     </aside>
   );
