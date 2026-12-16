@@ -322,7 +322,7 @@ export default function LocationModal({ initialLocation, onClose, onSave }: Loca
           <p className="flex items-start gap-2 rounded-lg bg-primary/20 px-3 py-2 font-Manrope text-xs text-primary-darkest">
             <Location className="mt-0.5 h-4 w-3 shrink-0 [&_path]:fill-current" aria-hidden="true" />
             {pin
-              ? "Con el pin el repartidor llega directo a tu casa."
+              ? "Con el pin te lo llevamos directo a tu casa."
               : "El pin es opcional, pero ayuda mucho si tu barrio no tiene calles con nombre."}
           </p>
         </section>
