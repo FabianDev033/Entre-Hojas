@@ -91,7 +91,8 @@ const statusByApiValue: Record<string, OrderStatus> = {
   canceled: "canceled",
   cancelled: "canceled",
 };
-const getOrderStatus = (status: string | null): OrderStatus => {
+//eslint-disable-next-line react-refresh/only-export-components
+export const getOrderStatus = (status: string | null): OrderStatus => {
   return statusByApiValue[status?.toLowerCase() ?? ""] ?? "pending";
 };
 const getOrder = (id: number) =>

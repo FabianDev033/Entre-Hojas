@@ -9,7 +9,15 @@ import { useMemo, useRef, useState } from "react";
 import { Skeleton, SkeletonStatus } from "../../Components/common";
 import { toast } from "react-toastify";
 
-import { Column, Item, LiveStatus, MobileOrders } from "../../Components/orders";
+import {
+  CityChips,
+  Column,
+  Item,
+  LiveStatus,
+  MobileOrders,
+} from "../../Components/orders";
+import { countByCity, matchesCity } from "../../Components/orders/orderMeta";
+import { useCityFilter } from "../../hooks/useOrderPrefs";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   moveOrder,
@@ -53,6 +61,7 @@ export default function Orders() {
   // esperan: aplicarlos movería la tarjeta que se tiene agarrada.
   const [isHoldingBoard, setIsHoldingBoard] = useState(false);
   const isDesktop = useIsDesktop();
+  const [city, setCity] = useCityFilter();
 
   if (orders !== syncedOrders && !isHoldingBoard) {
     setSyncedOrders(orders);
@@ -69,6 +78,18 @@ export default function Orders() {
         order.cliente.nombre.toLocaleLowerCase().includes(query),
     );
   }, [allOrders, search]);
+
+  const shown = useMemo(
+    () =>
+      Object.fromEntries(
+        statusIds.map((status) => [
+          status,
+          ordersDnd[status].filter((order) => matchesCity(order, city)),
+        ]),
+      ) as OrdersByStatus,
+    [ordersDnd, city],
+  );
+  const cityCounts = countByCity(Object.values(orders).flat());
 
   if (!isDesktop) return <MobileOrders />;
 
@@ -247,6 +268,7 @@ export default function Orders() {
               </div>
             )}
           </div>
+          <CityChips value={city} onChange={setCity} counts={cityCounts} />
           <LiveStatus />
         </div>
 
@@ -254,15 +276,15 @@ export default function Orders() {
           <div className="row-span-2 flex flex-col items-center max-h-[85vh] min-h-[85vh]">
             <h2 className="flex items-baseline gap-2 text-3xl">
               En proceso
-              <span className="font-Manrope text-base text-black/50">{ordersDnd.pending.length}</span>
+              <span className="font-Manrope text-base text-black/50">{shown.pending.length}</span>
             </h2>
 
-            <Column id="pending" empty={ordersDnd.pending.length === 0}>
-              {ordersDnd.pending.map((order) => (
+            <Column id="pending" empty={shown.pending.length === 0}>
+              {shown.pending.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.pending.indexOf(order)}
+                  index={index}
                   order={order}
                   column="pending">
                   Orden #{order.id}
@@ -274,15 +296,15 @@ export default function Orders() {
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2">
             <h2 className="flex items-baseline gap-2 text-3xl">
               Listo para envío
-              <span className="font-Manrope text-base text-black/50">{ordersDnd.ready.length}</span>
+              <span className="font-Manrope text-base text-black/50">{shown.ready.length}</span>
             </h2>
 
-            <Column id="ready" empty={ordersDnd.ready.length === 0}>
-              {ordersDnd.ready.map((order) => (
+            <Column id="ready" empty={shown.ready.length === 0}>
+              {shown.ready.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.ready.indexOf(order)}
+                  index={index}
                   order={order}
                   column="ready">
                   Orden #{order.id}
@@ -294,15 +316,15 @@ export default function Orders() {
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2 before:absolute before:h-[95%] before:border-l before:border-black before:-right-2">
             <h2 className="flex items-baseline gap-2 text-3xl">
               Enviado
-              <span className="font-Manrope text-base text-black/50">{ordersDnd.shipped.length}</span>
+              <span className="font-Manrope text-base text-black/50">{shown.shipped.length}</span>
             </h2>
 
-            <Column id="shipped" empty={ordersDnd.shipped.length === 0}>
-              {ordersDnd.shipped.map((order) => (
+            <Column id="shipped" empty={shown.shipped.length === 0}>
+              {shown.shipped.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.shipped.indexOf(order)}
+                  index={index}
                   order={order}
                   column="shipped">
                   Orden #{order.id}
@@ -314,15 +336,15 @@ export default function Orders() {
           <div className="max-h-[40vh] min-h-[40vh] flex flex-col items-center relative after:content-[''] after:absolute after:w-11/12 after:border-t after:border-black after:-bottom-2">
             <h2 className="flex items-baseline gap-2 text-3xl">
               Confirmado
-              <span className="font-Manrope text-base text-black/50">{ordersDnd.confirmed.length}</span>
+              <span className="font-Manrope text-base text-black/50">{shown.confirmed.length}</span>
             </h2>
 
-            <Column id="confirmed" empty={ordersDnd.confirmed.length === 0}>
-              {ordersDnd.confirmed.map((order) => (
+            <Column id="confirmed" empty={shown.confirmed.length === 0}>
+              {shown.confirmed.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.confirmed.indexOf(order)}
+                  index={index}
                   order={order}
                   column="confirmed">
                   Orden #{order.id}
@@ -334,15 +356,15 @@ export default function Orders() {
           <div className="col-start-4 row-start-2 flex flex-col items-center max-h-[40vh] min-h-[40vh]">
             <h2 className="flex items-baseline gap-2 text-3xl">
               Cancelado
-              <span className="font-Manrope text-base text-black/50">{ordersDnd.canceled.length}</span>
+              <span className="font-Manrope text-base text-black/50">{shown.canceled.length}</span>
             </h2>
 
-            <Column id="canceled" empty={ordersDnd.canceled.length === 0}>
-              {ordersDnd.canceled.map((order) => (
+            <Column id="canceled" empty={shown.canceled.length === 0}>
+              {shown.canceled.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.canceled.indexOf(order)}
+                  index={index}
                   order={order}
                   column="canceled">
                   Orden #{order.id}
