@@ -30,8 +30,13 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
   if (contact.detalleUbicacion !== undefined && typeof contact.detalleUbicacion !== "string") {
     throw new HttpError(400, "customer detalleUbicacion must be a string.");
   }
-  if (!isCoordinate(contact.latitude, 90) || !isCoordinate(contact.longitude, 180)) {
+  // Las coordenadas son opcionales (dirección escrita a mano, sin pin), pero van las dos juntas.
+  const hasCoordinates = contact.latitude != null || contact.longitude != null;
+  if (hasCoordinates && (!isCoordinate(contact.latitude, 90) || !isCoordinate(contact.longitude, 180))) {
     throw new HttpError(400, "customer latitude and longitude must be valid coordinates.");
+  }
+  if (contact.direccion.trim().length > 300) {
+    throw new HttpError(400, "customer direccion is too long.");
   }
   if (typeof paymentMethod !== "string" || !paymentMethods.includes(paymentMethod as PaymentMethod)) {
     throw new HttpError(400, "paymentMethod is invalid.");
@@ -72,8 +77,8 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
       direccion: contact.direccion.trim(),
       telefono: contact.telefono?.trim() || undefined,
       detalleUbicacion: contact.detalleUbicacion?.trim() || undefined,
-      latitude: contact.latitude,
-      longitude: contact.longitude,
+      latitude: hasCoordinates ? (contact.latitude as number) : undefined,
+      longitude: hasCoordinates ? (contact.longitude as number) : undefined,
     },
     paymentMethod: paymentMethod as PaymentMethod,
   };

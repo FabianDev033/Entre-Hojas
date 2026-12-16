@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Close, Location, Search } from "../../assets/icons";
+import { Location, Search } from "../../assets/icons";
+import DetailSheet from "../plantDetail/DetailSheet";
+import PinMap from "./PinMap";
 import {
-  getDeliveryCityFromAddress,
+  DELIVERY_CITIES,
   getDeliveryCityFromCoordinates,
-  getMapQuery,
+  type DeliveryCity,
   type SavedLocation,
 } from "../../utils/location";
 import {
   attachAddressAutocomplete,
   geocodeAddress,
   type GeocodedAddress,
+  type LatLngLiteral,
 } from "../../utils/googleMaps";
 
 type LocationModalProps = {
@@ -18,101 +21,105 @@ type LocationModalProps = {
   onSave: (location: SavedLocation) => void;
 };
 
-const DEFAULT_MAP_QUERY = "-33.6757,-65.4617";
+const OUT_OF_AREA = "Ese punto queda fuera de la zona de envío (Villa Mercedes y San Luis).";
 
-export default function LocationModal({
-  initialLocation,
-  onClose,
-  onSave,
-}: LocationModalProps) {
+function cityCenter(city: DeliveryCity): LatLngLiteral {
+  const found = DELIVERY_CITIES.find(({ name }) => name === city) ?? DELIVERY_CITIES[0];
+  return { lat: found.latitude, lng: found.longitude };
+}
+
+/** "Guayaquil 66, D5732 Villa Mercedes, San Luis, Argentina" → "Guayaquil 66". */
+function streetPart(formattedAddress: string): string {
+  return formattedAddress.split(",")[0]?.trim() ?? "";
+}
+
+/**
+ * Dónde entregamos. Tres partes, de la más a la menos importante:
+ * 1. la ciudad, 2. el pin en el mapa (opcional, para barrios sin calles con nombre
+ * el pin es lo que más sirve) y 3. la dirección o referencia escrita, que se guarda tal cual.
+ */
+export default function LocationModal({ initialLocation, onClose, onSave }: LocationModalProps) {
+  const initialPin =
+    initialLocation?.latitude != null && initialLocation.longitude != null
+      ? { lat: initialLocation.latitude, lng: initialLocation.longitude }
+      : null;
+  const [city, setCity] = useState<DeliveryCity>(initialLocation?.city ?? "Villa Mercedes");
+  const [pin, setPin] = useState<LatLngLiteral | null>(initialPin);
+  const [mapCenter, setMapCenter] = useState<LatLngLiteral>(initialPin ?? cityCenter(city));
+  const [recenterKey, setRecenterKey] = useState(0);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [address, setAddress] = useState(initialLocation?.address ?? "");
   const [details, setDetails] = useState(initialLocation?.details ?? "");
-  const [mapQuery, setMapQuery] = useState(
-    initialLocation ? getMapQuery(initialLocation) : DEFAULT_MAP_QUERY,
-  );
-  const [coordinates, setCoordinates] = useState<
-  Partial<Pick<SavedLocation, "latitude" | "longitude">>
->(
-  initialLocation
-    ? {
-        latitude: initialLocation.latitude,
-        longitude: initialLocation.longitude,
-      }
-    : {},
-);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [isLocating, setIsLocating] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const addressInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const selectGeocodedAddress = useCallback((result: GeocodedAddress) => {
-    const deliveryCity = getDeliveryCityFromCoordinates(
-      result.latitude,
-      result.longitude,
-    );
+  const moveTo = useCallback((position: LatLngLiteral, withPin: boolean) => {
+    setMapCenter(position);
+    setPin(withPin ? position : null);
+    setRecenterKey((key) => key + 1);
+  }, []);
 
-    if (!deliveryCity) {
-      setCoordinates({});
-      setError("Por ahora solo hacemos envíos en Villa Mercedes y San Luis.");
+  /** Punto elegido en el mapa (arrastre o toque). */
+  const pickPoint = useCallback((position: LatLngLiteral) => {
+    const pointCity = getDeliveryCityFromCoordinates(position.lat, position.lng);
+    setMapCenter(position);
+    if (!pointCity) {
+      setPin(null);
+      setError(OUT_OF_AREA);
       return;
     }
-
-    setAddress(result.formattedAddress);
-    setCoordinates({
-      latitude: result.latitude,
-      longitude: result.longitude,
-    });
-    setMapQuery(`${result.latitude},${result.longitude}`);
+    setPin(position);
+    setCity(pointCity);
     setError("");
   }, []);
 
-  useEffect(() => {
-    const input = addressInputRef.current;
-    if (!input) return;
+  const selectSearchResult = useCallback(
+    (result: GeocodedAddress) => {
+      const resultCity = getDeliveryCityFromCoordinates(result.latitude, result.longitude);
+      if (!resultCity) {
+        setError(OUT_OF_AREA);
+        return;
+      }
+      setCity(resultCity);
+      moveTo({ lat: result.latitude, lng: result.longitude }, true);
+      // Si todavía no escribió la dirección, la completamos con la calle encontrada.
+      setAddress((current) => (current.trim() ? current : streetPart(result.formattedAddress)));
+      setError("");
+    },
+    [moveTo],
+  );
 
+  useEffect(() => {
+    const input = searchInputRef.current;
+    if (!input || mapUnavailable) return;
     let removeAutocomplete: (() => void) | undefined;
     let isMounted = true;
-
-    void attachAddressAutocomplete(input, selectGeocodedAddress)
+    void attachAddressAutocomplete(input, selectSearchResult)
       .then((remove) => {
         if (isMounted) removeAutocomplete = remove;
         else remove();
       })
       .catch(() => {
-        // La búsqueda manual mantiene una explicación más útil si Google no carga.
+        // Sin autocompletado igual se puede buscar con el botón o mover el mapa.
       });
-
     return () => {
       isMounted = false;
       removeAutocomplete?.();
     };
-  }, [selectGeocodedAddress]);
+  }, [selectSearchResult, mapUnavailable]);
 
-  const showTypedAddress = async () => {
-    const trimmedAddress = address.trim();
-    if (!trimmedAddress) {
-      setError("Escribí una dirección para mostrarla en el mapa.");
-      return;
-    }
-
-    if (!getDeliveryCityFromAddress(trimmedAddress)) {
-      setError("Por ahora solo hacemos envíos en Villa Mercedes y San Luis.");
-      return;
-    }
-
+  const searchTyped = async () => {
+    const query = search.trim();
+    if (!query) return;
     setIsSearching(true);
     setError("");
-
     try {
-      const result = await geocodeAddress(trimmedAddress);
-      selectGeocodedAddress(result);
-    } catch (searchError) {
-      setCoordinates({});
-      setError(
-        searchError instanceof Error
-          ? searchError.message
-          : "No pudimos buscar esa dirección. Intentá nuevamente.",
-      );
+      selectSearchResult(await geocodeAddress(`${query}, ${city}, San Luis`));
+    } catch {
+      setError("No la encontramos. Mové el mapa hasta tu casa o escribí la dirección abajo.");
     } finally {
       setIsSearching(false);
     }
@@ -123,166 +130,203 @@ export default function LocationModal({
       setError("Este dispositivo no permite obtener la ubicación actual.");
       return;
     }
-
     setIsLocating(true);
     setError("");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const deliveryCity = getDeliveryCityFromCoordinates(
-          coords.latitude,
-          coords.longitude,
-        );
-        if (!deliveryCity) {
-          setError("Por ahora solo hacemos envíos en Villa Mercedes y San Luis.");
-          setIsLocating(false);
+        setIsLocating(false);
+        const position = { lat: coords.latitude, lng: coords.longitude };
+        const pointCity = getDeliveryCityFromCoordinates(position.lat, position.lng);
+        if (!pointCity) {
+          setError(OUT_OF_AREA);
           return;
         }
-
-        const nextCoordinates = {
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        };
-        setCoordinates(nextCoordinates);
-        setAddress(`Ubicación actual, ${deliveryCity}`);
-        setMapQuery(getMapQuery({ address: "", ...nextCoordinates }));
-        setIsLocating(false);
+        setCity(pointCity);
+        moveTo(position, true);
       },
       () => {
-        setError("No pudimos obtener tu ubicación. Revisá los permisos del navegador.");
         setIsLocating(false);
+        setError("No pudimos obtener tu ubicación. Revisá los permisos del navegador.");
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
     );
   };
 
-  const saveSelectedLocation = () => {
-    if (
-      coordinates.latitude === undefined ||
-      coordinates.longitude === undefined
-    ) {
-      setError("Primero ubicá la dirección en el mapa.");
+  const chooseCity = (next: DeliveryCity) => {
+    if (next === city) return;
+    setCity(next);
+    setError("");
+    // El pin de la otra ciudad ya no sirve.
+    moveTo(cityCenter(next), false);
+  };
+
+  const save = () => {
+    const trimmed = address.trim();
+    if (!trimmed) {
+      setError("Escribí tu dirección o una referencia, por ejemplo: Mzna 4522 casa 18, B° Feliciano.");
       return;
     }
-
-    const city = getDeliveryCityFromCoordinates(
-      coordinates.latitude,
-      coordinates.longitude,
-    );
-
-    if (!city) {
-      setError(
-        "Por ahora solo hacemos envíos en Villa Mercedes y San Luis.",
-      );
-      return;
-    }
-
     onSave({
       city,
-      address: address.trim(),
+      address: trimmed,
       details: details.trim() || undefined,
-      latitude: coordinates.latitude,
-      longitude: coordinates.longitude,
+      latitude: pin?.lat,
+      longitude: pin?.lng,
       updatedAt: new Date().toISOString(),
     });
   };
 
-  const mapUrl = `https://www.google.com/maps?output=embed&q=${encodeURIComponent(mapQuery)}`;
-
   return (
-    <div
-      className="fixed inset-0 z-30 animate-fade-in backdrop-blur-[1px] bg-black/75 flex flex-col justify-end"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        className="relative mx-auto h-[min(83.333svh,52rem)] w-full max-w-3xl animate-sheet-up overflow-y-auto bg-bg-dark flex flex-col gap-4 items-center rounded-t-md sm:rounded-t-xl pb-5"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="location-modal-title"
-      >
-        <button
-          className="absolute -top-8 right-2 cursor-pointer"
-          onClick={onClose}
-          aria-label="Cerrar selector de ubicación"
-        >
-          <Close className="text-bg" />
-        </button>
-        <section className="mt-4 w-11/12 flex flex-col gap-3 text-black font-normal">
-          <h2 id="location-modal-title" className="font-Outfit text-lg">
-            Elegí tu ubicación
-          </h2>
-          <div className="h-52 w-full overflow-hidden rounded-sm shadow-md bg-alt-faded/20">
-            <iframe
-              className="h-full w-full border-0"
-              title="Mapa de la ubicación seleccionada"
-              src={mapUrl}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
+    <DetailSheet
+      wide
+      title="¿Dónde te lo llevamos?"
+      subtitle="Hacemos envíos en Villa Mercedes y San Luis."
+      onClose={onClose}
+      footer={
+        <div className="flex flex-col gap-2">
+          {error && (
+            <p className="font-Manrope text-sm text-cancel" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={save}
+            className="h-12 w-full cursor-pointer rounded-lg bg-primary-dark font-Outfit text-lg text-bg-light shadow-sm hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest">
+            Guardar dirección
+          </button>
+        </div>
+      }>
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
+        <section className="flex flex-col gap-3" aria-label="Marcá tu casa en el mapa">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Ciudad">
+            {DELIVERY_CITIES.map(({ name }) => (
+              <button
+                key={name}
+                type="button"
+                role="radio"
+                aria-checked={city === name}
+                onClick={() => chooseCity(name)}
+                className={`h-10 cursor-pointer rounded-full border font-Outfit text-base transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
+                  city === name
+                    ? "border-primary-dark bg-primary-dark text-bg-light"
+                    : "border-black/15 bg-bg-light text-black/70 hover:bg-bg-dark"
+                }`}>
+                {name}
+              </button>
+            ))}
           </div>
-          
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void showTypedAddress();
-            }}>
-            <label className="relative flex items-center flex-1">
-              <Location className="absolute left-3 h-5" />
-              <input
-                type="text"
-                ref={addressInputRef}
-                value={address}
-                onChange={(event) => {
-                  setAddress(event.target.value);
-                  setCoordinates({});
-                }}
-                placeholder="Calle, número, ciudad"
-                className="font-Manrope font-light text-sm border border-alt-faded rounded-sm focus:outline-none h-10 pl-10 w-full shadow-sm"
-              />
-            </label>
-          </form>
-          <button
-            type="button"
-            onClick={() => void showTypedAddress()}
-            className="flex h-10 items-center justify-center gap-2 rounded-sm bg-primary-dark/35 px-3 font-Manrope text-lg font-medium text-primary-dark shadow-sm disabled:cursor-wait disabled:opacity-70"
-            disabled={isSearching}>
-            {isSearching ? "Buscando..." : "Buscar"}
-            <Search className="size-6 text-primary-dark" />
-          </button>
-          <button
-            type="button"
-            onClick={useCurrentLocation}
-            className="min-h-10 rounded-sm border border-primary-dark/30 px-3 font-Manrope text-sm font-medium text-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark disabled:cursor-wait disabled:opacity-70"
-            disabled={isLocating}>
-            {isLocating ? "Obteniendo ubicación..." : "Usar mi ubicación actual"}
-          </button>
-          {error && <p className="font-Manrope text-xs text-red-700">{error}</p>}
-          <p className="font-Manrope text-xs text-black/60">
-            Hacemos envíos únicamente en Villa Mercedes y San Luis.
-          </p>
+
+          {mapUnavailable ? (
+            <div className="flex flex-col gap-3 rounded-xl bg-bg-dark p-4 font-Manrope text-sm text-black/70">
+              <p>
+                No pudimos cargar el mapa. Podés guardar la dirección igual: con la referencia te encontramos y te
+                escribimos por WhatsApp si hace falta.
+              </p>
+              <button
+                type="button"
+                onClick={useCurrentLocation}
+                disabled={isLocating}
+                className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-primary-dark/30 font-Outfit text-base text-primary-dark disabled:cursor-wait disabled:opacity-70">
+                <Location className="h-5 w-4 [&_path]:fill-current" />
+                {isLocating ? "Obteniendo ubicación..." : pin ? "Ubicación guardada ✓" : "Usar mi ubicación actual"}
+              </button>
+            </div>
+          ) : (
+            <>
+              <form
+                className="relative flex items-center"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void searchTyped();
+                }}>
+                <Search className="pointer-events-none absolute left-3 size-5 text-alt-dark" aria-hidden="true" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Buscar calle o lugar (opcional)"
+                  aria-label="Buscar calle o lugar en el mapa"
+                  className="h-11 w-full rounded-full border border-black/15 bg-bg-dark pl-10 pr-24 font-Manrope text-sm text-black outline-none placeholder:text-black/50 focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25"
+                />
+                <button
+                  type="submit"
+                  disabled={isSearching || !search.trim()}
+                  className="absolute right-1 h-9 cursor-pointer rounded-full bg-primary-dark/15 px-4 font-Outfit text-sm text-primary-dark disabled:cursor-default disabled:opacity-50">
+                  {isSearching ? "Buscando..." : "Buscar"}
+                </button>
+              </form>
+
+              <div className="relative h-64 overflow-hidden rounded-xl border border-black/10 sm:h-72 lg:h-80">
+                <PinMap
+                  center={mapCenter}
+                  hasPin={pin !== null}
+                  recenterKey={recenterKey}
+                  onPick={pickPoint}
+                  onUnavailable={() => setMapUnavailable(true)}
+                />
+                <p className="pointer-events-none absolute inset-x-3 top-3 mx-auto w-fit rounded-full bg-bg-light/95 px-3 py-1 text-center font-Manrope text-xs text-black/80 shadow-sm">
+                  {pin ? "Pin marcado. Podés ajustarlo moviendo el mapa." : "Mové el mapa o tocá tu casa para marcarla"}
+                </p>
+                <button
+                  type="button"
+                  onClick={useCurrentLocation}
+                  disabled={isLocating}
+                  className="absolute bottom-3 left-3 flex h-10 cursor-pointer items-center gap-2 rounded-full bg-bg-light px-4 font-Outfit text-sm text-primary-dark shadow-md disabled:cursor-wait disabled:opacity-70">
+                  <Location className="h-4 w-3 [&_path]:fill-current" />
+                  {isLocating ? "Buscando..." : "Mi ubicación"}
+                </button>
+              </div>
+              {pin && (
+                <button
+                  type="button"
+                  onClick={() => moveTo(cityCenter(city), false)}
+                  className="w-fit cursor-pointer font-Manrope text-xs text-black/60 underline underline-offset-4 hover:text-black">
+                  Quitar pin
+                </button>
+              )}
+            </>
+          )}
         </section>
-        <section className="w-11/12 flex flex-col gap-3">
-          <label className="flex flex-col gap-1 font-Outfit text-lg text-black">
-            Detalles opcionales
+
+        <section className="flex flex-col gap-4" aria-label="Dirección escrita">
+          <label className="flex flex-col gap-1">
+            <span className="font-Outfit text-base text-black">Dirección o referencia</span>
+            <input
+              type="text"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              maxLength={150}
+              autoComplete="street-address"
+              placeholder="Ej.: Mzna 4522 casa 18, B° Feliciano"
+              className="h-11 rounded-lg border border-black/15 bg-bg-dark px-3 font-Manrope text-sm text-black outline-none placeholder:text-black/45 focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25"
+            />
+            <span className="font-Manrope text-xs font-light text-black/60">
+              Escribila como la conocés: calle y número, o manzana, casa y barrio.
+            </span>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-Outfit text-base text-black">
+              Indicaciones <span className="font-Manrope text-xs font-light text-black/60">(opcional)</span>
+            </span>
             <textarea
               value={details}
               onChange={(event) => setDetails(event.target.value)}
-              placeholder="Ej.: departamento, piso, entre calles o indicaciones de entrega"
-              className="min-h-10 resize-y rounded-sm border border-alt-faded px-3 py-2 font-Manrope text-sm font-light shadow-sm focus:outline-none"
               maxLength={250}
+              rows={2}
+              placeholder="Ej.: portón verde, al lado del kiosco"
+              className="min-h-20 resize-none rounded-lg border border-black/15 bg-bg-dark px-3 py-2 font-Manrope text-sm text-black outline-none placeholder:text-black/45 focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25"
             />
           </label>
-          <button
-            type="button"
-            className="h-10 rounded-sm bg-primary-dark text-white font-Manrope text-sm cursor-pointer shadow-md"
-            onClick={saveSelectedLocation}
-          >
-            Guardar ubicación
-          </button>
+          <p className="flex items-start gap-2 rounded-lg bg-primary/20 px-3 py-2 font-Manrope text-xs text-primary-darkest">
+            <Location className="mt-0.5 h-4 w-3 shrink-0 [&_path]:fill-current" aria-hidden="true" />
+            {pin
+              ? "Con el pin el repartidor llega directo a tu casa."
+              : "El pin es opcional, pero ayuda mucho si tu barrio no tiene calles con nombre."}
+          </p>
         </section>
       </div>
-    </div>
+    </DetailSheet>
   );
 }

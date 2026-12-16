@@ -17,8 +17,9 @@ export interface PlaceOrderInput {
   combos?: ComboLine[];
   customer: Customer & {
     detalleUbicacion?: string;
-    latitude: number;
-    longitude: number;
+    /** Van juntas o no van: sin pin la orden se entrega con la dirección escrita. */
+    latitude?: number;
+    longitude?: number;
   };
   paymentMethod: PaymentMethod;
 }

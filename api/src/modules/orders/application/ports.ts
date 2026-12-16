@@ -14,8 +14,9 @@ export interface NewOrder {
   total: Money;
   deliveryAddress: string;
   locationDetails?: string;
-  latitude: number;
-  longitude: number;
+  /** Pin del mapa. Opcional: en barrios sin nombres de calle la dirección es solo texto. */
+  latitude?: number;
+  longitude?: number;
   paymentMethod: PaymentMethod;
   trackingCode: string;
   lines: PricedLine[];

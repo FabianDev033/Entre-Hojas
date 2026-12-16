@@ -14,6 +14,7 @@ import {
 } from "../../contexts/OrdersContext";
 import {
   mapsUrl,
+  hasPin,
   orderDate,
   orderMoney,
   paymentLabel,
@@ -135,6 +136,9 @@ function OrderCard({
             {order.detalleUbicacion && (
               <p className="text-sm text-black/70">{order.detalleUbicacion}</p>
             )}
+            {!hasPin(order) && (
+              <p className="text-xs text-black/50">Sin pin en el mapa: Maps busca la dirección escrita.</p>
+            )}
             <p className="text-sm">{order.cliente.telefono ?? "Sin teléfono"}</p>
           </div>
 
@@ -148,7 +152,7 @@ function OrderCard({
             )}
             {maps ? (
               <a href={maps} target="_blank" rel="noreferrer" className={`${outlineButton} border-primary-dark text-primary-dark`}>
-                Maps
+                {hasPin(order) ? "Ver pin" : "Maps"}
               </a>
             ) : (
               <span className={`${outlineButton} border-black/20 text-black/40`}>Maps</span>

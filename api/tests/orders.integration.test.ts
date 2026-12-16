@@ -84,6 +84,21 @@ test(
       response = await setStatus(orderId, "pendiente");
       assert.equal(response.status, 409, "cancelled orders are final");
 
+      // Barrio sin nombres de calle: la dirección escrita se guarda tal cual y sin pin.
+      response = await fetch(`${base}/checkout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          items: [{ plantId: plant.id, quantity: 1 }],
+          customer: { nombre: customerName, direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes" },
+          paymentMethod: "efectivo",
+        }),
+      });
+      assert.equal(response.status, 201, await response.clone().text());
+      const manual = await (await fetch(`${base}/${((await response.json()) as { orderId: number }).orderId}`, { headers: admin })).json();
+      assert.equal(manual.direccion, "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes");
+      assert.equal(manual.latitud, null);
+      assert.equal(manual.longitud, null);
     } finally {
       await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);

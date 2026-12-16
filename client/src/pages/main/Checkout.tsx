@@ -10,6 +10,7 @@ import { isProductAvailable } from "../../utils/productAvailability";
 import {
   readSavedLocation,
   saveLocation,
+  shortAddress,
   type SavedLocation,
 } from "../../utils/location";
 import { priceWithOffer, type StoreOffer } from "../../utils/quantityOffer";
@@ -37,7 +38,7 @@ export default function Checkout() {
     readSavedLocation(),
   );
   const displayAddress = savedLocation
-    ? `${savedLocation.address.split(",")[0]}, ${savedLocation.city}`
+    ? shortAddress(`${savedLocation.address}, ${savedLocation.city}`)
     : "";
   const handleLocationSave = (location: SavedLocation) => {
     saveLocation(location);
