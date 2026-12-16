@@ -92,6 +92,14 @@ test("a combo is managed from the panel, sold with its plants' stock and restore
     const featured = (await (await fetch(`${base}/combos/destacados`)).json()) as ComboCardView[];
     assert.ok(featured.some((combo) => combo.id === comboId));
     assert.equal((await fetch(`${base}/combos/${comboId}`)).status, 200);
+    // Las plantas del combo lo muestran en su tarjeta y en su ficha.
+    const potusCard = ((await (await fetch(`${base}/plantas/familia/AllPlants`)).json()) as { id: number; combo: { id: number } | null; label: string }[])
+      .find((plant) => plant.id === potus.id);
+    assert.equal(potusCard?.combo?.id, comboId);
+    assert.equal(potusCard?.label, "oferta");
+    const combosOfPotus = async () =>
+      ((await (await fetch(`${base}/plantas/${potus.id}`)).json()) as { combos: { id: number }[] }).combos.map((combo) => combo.id);
+    assert.ok((await combosOfPotus()).includes(comboId));
 
     // 1 combo + 2 potus sueltos: los sueltos llevan su 10%.
     response = await checkout({
@@ -124,6 +132,7 @@ test("a combo is managed from the panel, sold with its plants' stock and restore
     const list = (await (await fetch(`${base}/ordenes`, { headers: auth })).json()) as OrderView[];
     assert.deepEqual(list.find((row) => row.id === onlyCombo.orderId)?.items, []);
     assert.equal((await storeCard())?.disponibles, 0, "no monsteras left: the combo shows out of stock");
+    assert.ok(!(await combosOfPotus()).includes(comboId), "a combo without stock is not offered on the plant");
 
     response = await checkout({ items: [], combos: [{ comboId, quantity: 1 }] });
     assert.equal(response.status, 409);

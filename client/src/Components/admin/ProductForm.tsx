@@ -15,7 +15,7 @@ import { offerTitle, type OfferConfig } from "../../utils/offers";
 import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
-import { productLabels } from "../../utils/productLabels";
+import { manualProductLabels } from "../../utils/productLabels";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import Notice from "../common/Notice";
 
@@ -148,7 +148,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
   const imageCount = galleryImages.length + pendingImages.length;
   const plural = (count: number, one: string, many: string) =>
     `${count} ${count === 1 ? one : many}`;
-  const selectedLabel = productLabels.find(
+  const selectedLabel = manualProductLabels.find(
     (option) => option.value === form.etiqueta,
   );
 
@@ -257,10 +257,6 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
     setSaved(false);
     if (!form.nombre.trim() || !form.precio.trim() || !form.discount.trim()) {
       setError("Completá nombre, precio y descuento.");
-      return;
-    }
-    if (form.etiquetas.includes("oferta") && Number(form.discount) === 0) {
-      setError("La etiqueta Oferta requiere un descuento mayor a cero.");
       return;
     }
     if (
@@ -481,7 +477,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 <input
                   name="discount"
                   type="number"
-                  min={form.etiquetas.includes("oferta") ? 1 : 0}
+                  min={0}
                   max="100"
                   step="1"
                   required
@@ -503,7 +499,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 Podés marcar varias y elegir cuál mostrar en la tarjeta.
               </p>
               <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
-                {productLabels.map((option) => (
+                {manualProductLabels.map((option) => (
                   <label
                     key={option.value}
                     title={option.help}
@@ -531,7 +527,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 {form.etiquetas.length === 0 && (
                   <option value="">Sin etiquetas</option>
                 )}
-                {productLabels
+                {manualProductLabels
                   .filter((option) => form.etiquetas.includes(option.value))
                   .map((option) => (
                     <option key={option.value} value={option.value}>

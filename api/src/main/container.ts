@@ -50,10 +50,11 @@ const orders = new MySqlOrders(db);
 const orderEvents = new InProcessEventBus<OrderEvent>();
 const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
-const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
+const comboQueries = new ComboQueries(new MySqlCombos(db));
+// La tienda marca "oferta" y "En combo" en las plantas que vienen en un combo disponible.
+const catalogQueries = new CatalogQueries(new MySqlCatalog(db), undefined, comboQueries);
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
 const offerUnitOfWork = new MySqlUnitOfWork(db, createOfferRepositories);
-const comboQueries = new ComboQueries(new MySqlCombos(db));
 const comboUnitOfWork = new MySqlUnitOfWork(db, createComboRepositories);
 const images = imageStorageConfig();
 const imageStorage = images.kind === "r2" ? new R2ImageStorage(images.config) : new LocalImageStorage(uploadsDirectory);

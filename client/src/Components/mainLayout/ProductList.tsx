@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { productImageUrl } from "../../utils/productImage";
-import { DiscountBadge, FadeInImage, LabelBadge, OfferBadge, ProductGridSkeleton } from "../common";
+import { ComboBadge, DiscountBadge, FadeInImage, LabelBadge, OfferBadge, ProductGridSkeleton } from "../common";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
@@ -22,6 +22,8 @@ export interface Plant {
   labels?: string[];
   /** Oferta por cantidad disponible ("3 por $18.000"). */
   offer?: { quantity: number; price: number } | null;
+  /** Primer combo disponible que lleva esta planta. */
+  combo?: { id: number; nombre: string } | null;
 }
 
 
@@ -174,6 +176,8 @@ export default function ProductList({
                   {isProductAvailable(plant) &&
                     (plant.offer ? (
                       <OfferBadge quantity={plant.offer.quantity} price={plant.offer.price} />
+                    ) : plant.combo && plant.discount === 0 ? (
+                      <ComboBadge />
                     ) : (
                       plant.labels &&
                       plant.labels.length > 0 && (

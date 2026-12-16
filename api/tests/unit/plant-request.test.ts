@@ -33,10 +33,10 @@ test("creation requires a valid initial stock and cannot set sales or remove exi
   assert.throws(() => parsePlantCreate({ ...validInput, stock: 1, nombre: " " }));
 });
 
-test("editing accepts all nine labels, preserves text and normalizes empty fields", () => {
+test("editing accepts every label (dropping the automatic ones), preserves text and normalizes empty fields", () => {
   for (const etiqueta of ["", "promo", "oferta", "ultimo", "top", "nuevo", "volvio", "elegido", "limitada", "regalo"]) {
     const { details: data } = parsePlantEdit({ ...validInput, etiqueta, etiquetas: etiqueta ? [etiqueta] : [], discount: 10, nombre: "  Potus  ", familia: " " });
-    assert.equal(data.etiqueta, etiqueta || null);
+    assert.equal(data.etiqueta, etiqueta === "" || etiqueta === "promo" || etiqueta === "oferta" ? null : etiqueta);
     assert.equal(data.nombre, "Potus");
     assert.equal(data.familia, null);
   }

@@ -1,15 +1,10 @@
 export const productLabels = [
   {
-    value: "promo",
-    label: "PROMO IMPERDIBLE",
-    help: "Combos o promociones especiales, por ejemplo: 3 potus por $20.000.",
-    color: "bg-alt-dark",
-  },
-  {
     value: "oferta",
     label: "OFERTA IMPERDIBLE",
-    help: "Productos con descuento sobre su precio habitual. Ingresá el porcentaje de descuento.",
+    help: "Se pone sola cuando la planta tiene descuento, oferta por cantidad o está en un combo.",
     color: "bg-alt-dark",
+    automatic: true,
   },
   {
     value: "ultimo",
@@ -54,3 +49,9 @@ export const productLabels = [
     color: "bg-secondary",
   },
 ] as const;
+
+/** Etiquetas que pone la tienda sola: no se eligen en el panel. */
+export const isAutomaticLabel = (value: string) => value === "oferta" || value === "promo";
+
+/** Las que Pedro elige a mano en el editor. */
+export const manualProductLabels = productLabels.filter((option) => !isAutomaticLabel(option.value));
