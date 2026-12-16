@@ -5,7 +5,6 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import { Arrow2, Location, Phone } from "../../assets/icons";
 import {
   mapsUrl as getMapsUrl,
-  hasPin,
   orderDate,
   paymentLabel,
   whatsappUrl as getWhatsappUrl,
@@ -129,9 +128,6 @@ export default function Item({ id, index, column, order }: ItemProps) {
                         {order.detalleUbicacion}
                       </span>
                     )}
-                    <span className="text-black/50">
-                      {hasPin(order) ? "Ver pin en Maps" : "Sin pin en el mapa"}
-                    </span>
                   </span>
                 </a>
               ) : (
@@ -181,9 +177,6 @@ export default function Item({ id, index, column, order }: ItemProps) {
                   </span>
                   <span className="wrap-break-word">
                     {[plant.familia, plant.nombre].filter(Boolean).join(" ")}
-                    {(plant.packs ?? 0) > 0 && (
-                      <span className="block text-xs text-alt-dark">Con oferta por cantidad</span>
-                    )}
                   </span>
                 </div>
               ))}

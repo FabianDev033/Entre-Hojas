@@ -49,8 +49,3 @@ export function orderDate(order: Order | undefined): string {
 export function orderAddress(order: Pick<Order, "direccion"> | undefined): string {
   return shortAddress(order?.direccion) || "Sin dirección";
 }
-
-/** true si el cliente marcó el pin: el link de Maps lleva a las coordenadas exactas. */
-export function hasPin(order: Pick<Order, "latitud" | "longitud"> | undefined): boolean {
-  return order?.latitud != null && order.longitud != null;
-}
