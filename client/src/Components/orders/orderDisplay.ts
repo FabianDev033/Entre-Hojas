@@ -45,7 +45,21 @@ export function orderDate(order: Order | undefined): string {
     : "Sin fecha";
 }
 
-/** Dirección corta para mostrar (ver shortAddress). */
+const cityAbbreviation: [string, string][] = [
+  ["Villa Mercedes", "VM"],
+  ["San Luis", "SL"],
+];
+
+/**
+ * Dirección corta para el panel (ver shortAddress), con la ciudad abreviada:
+ * "Guayaquil 66, Villa Mercedes" queda "Guayaquil 66, VM", así no se parte en dos renglones.
+ */
 export function orderAddress(order: Pick<Order, "direccion"> | undefined): string {
-  return shortAddress(order?.direccion) || "Sin dirección";
+  const address = shortAddress(order?.direccion);
+  if (!address) return "Sin dirección";
+  for (const [city, short] of cityAbbreviation) {
+    if (address === city) return short;
+    if (address.endsWith(`, ${city}`)) return `${address.slice(0, -city.length)}${short}`;
+  }
+  return address;
 }
