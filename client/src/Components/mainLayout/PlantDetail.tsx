@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import * as Images from "../../assets/images";
 import {
   Search,
@@ -12,7 +12,8 @@ import {
   Close,
 } from "../../assets/icons";
 import React from "react";
-import { DiscountBadge, FadeInImage, PlantDetailSkeleton } from "../common";
+import { ComboCollage, DiscountBadge, FadeInImage, PlantDetailSkeleton } from "../common";
+import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import ProductSearch from "../common/ProductSearch";
@@ -53,6 +54,8 @@ interface Plant {
   imagenes: PlantImage[];
   /** Oferta por cantidad disponible hoy, si tiene. */
   oferta?: StoreOffer | null;
+  /** Combos a la venta y con stock que llevan esta planta. */
+  combos?: ComboCard[];
 }
 
 const sharePlant = (name: string) =>
@@ -370,6 +373,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                   onChoose={setSelectedQuantity}
                 />
               )}
+              {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
             </section>
             <section className="flex flex-col gap-3">
               <div className="flex gap-2 items-center text-center">
@@ -501,6 +505,31 @@ export default function PlantDetail({ id }: { id?: number }) {
         />
       )}
     </main>
+  );
+}
+
+/** La planta también viene en un combo: muestra el combo y lleva a su ficha. */
+function ComboNotice({ combo }: { combo: ComboCard }) {
+  return (
+    <Link
+      to={`/combo/${combo.id}`}
+      className="mt-2 flex items-center gap-3 rounded-md border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
+      <span className="size-14 shrink-0 overflow-hidden rounded-sm">
+        <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate">
+          <span className="font-semibold text-alt-dark">En combo:</span> {combo.nombre}
+        </span>
+        <span>
+          <span className="font-semibold">{storeMoney.format(combo.precio)}</span>{" "}
+          {combo.precioSuelto > combo.precio && (
+            <span className="text-black/50 line-through">{storeMoney.format(combo.precioSuelto)}</span>
+          )}
+        </span>
+      </span>
+      <span className="shrink-0 font-semibold text-alt-dark">Ver combo</span>
+    </Link>
   );
 }
 

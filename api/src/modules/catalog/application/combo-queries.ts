@@ -160,6 +160,11 @@ export class ComboQueries {
     return (await this.readModel.list()).filter((record) => this.onSale(record)).map(card);
   }
 
+  /** Combos a la venta y con stock (para marcar las plantas que vienen en un combo). */
+  async available(): Promise<ComboCardView[]> {
+    return (await this.storeCards()).filter((combo) => combo.disponibles > 0);
+  }
+
   /** Combos destacados para el carrusel del hero: a la venta y con stock. */
   async featured(): Promise<ComboCardView[]> {
     return (await this.readModel.list())

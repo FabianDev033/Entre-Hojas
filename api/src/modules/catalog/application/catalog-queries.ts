@@ -1,5 +1,6 @@
 import { todayInStore } from "../../../shared/domain/store-date.js";
-import { catalogErrors } from "../domain/plant.js";
+import { catalogErrors, manualLabels, storeLabels } from "../domain/plant.js";
+import type { ComboCardView } from "./combo-queries.js";
 
 /** Oferta por cantidad tal como la ve la tienda: solo si se puede usar hoy. */
 export interface OfferView {
@@ -50,6 +51,9 @@ export interface PlantView {
   oferta: OfferView | null;
 }
 
+/** Ficha de la tienda: suma los combos disponibles que llevan esta planta. */
+export type PublicPlantView = PlantView & { combos: ComboCardView[] };
+
 /** Lo que solo ve el panel: la oferta completa y el umbral de stock bajo. */
 export interface PlantAdminFields {
   ofertaConfig: OfferConfigView | null;
@@ -75,6 +79,19 @@ export interface PlantCardView {
   /** Oferta por cantidad disponible hoy ("3 por $18.000"). */
   offer: { quantity: number; price: number } | null;
 }
+
+/** Tarjeta de la tienda con el primer combo disponible que lleva la planta. */
+export type StoreCardView = PlantCardView & { combo: { id: number; nombre: string } | null };
+
+/** Combos que la tienda puede vender ahora (a la venta y con stock). */
+export interface AvailableCombos {
+  available(): Promise<ComboCardView[]>;
+}
+
+const noCombos: AvailableCombos = { available: async () => [] };
+
+const combosWith = (combos: ComboCardView[], plantId: number) =>
+  combos.filter((combo) => combo.plantas.some((plant) => plant.plantId === plantId));
 
 /** Oferta destacada para el hero de la tienda. */
 export interface FeaturedOfferView {
@@ -153,10 +170,28 @@ export class CatalogQueries {
   constructor(
     private readonly readModel: CatalogReadModel,
     private readonly today: () => string = todayInStore,
+    private readonly combos: AvailableCombos = noCombos,
   ) {}
 
-  cardsByFamily(family: string): Promise<PlantCardView[]> {
-    return this.readModel.cards(family === allFamilies ? null : family, this.today());
+  /** Tarjetas de la tienda, con "oferta" puesta sola si hay descuento, oferta por cantidad o combo. */
+  async cardsByFamily(family: string): Promise<StoreCardView[]> {
+    const [cards, combos] = await Promise.all([
+      this.readModel.cards(family === allFamilies ? null : family, this.today()),
+      this.combos.available(),
+    ]);
+    return cards.map((card) => {
+      const [combo] = combosWith(combos, card.id);
+      const { etiqueta, etiquetas } = storeLabels(
+        { etiqueta: card.label || null, etiquetas: card.labels },
+        { discount: card.discount, hasQuantityOffer: card.offer !== null, inCombo: combo !== undefined },
+      );
+      return {
+        ...card,
+        label: etiqueta ?? "",
+        labels: etiquetas,
+        combo: combo ? { id: combo.id, nombre: combo.nombre } : null,
+      };
+    });
   }
 
   async getById(id: number): Promise<PlantView> {
@@ -170,16 +205,23 @@ export class CatalogQueries {
   }
 
   /** Ficha de la tienda: una planta oculta no existe para el público. */
-  async getPublicById(id: number): Promise<PlantView> {
+  async getPublicById(id: number): Promise<PublicPlantView> {
     const plant = await this.getById(id);
     if (!plant.visible) throw catalogErrors.plantNotFound();
-    return plant;
+    const combos = combosWith(await this.combos.available(), id);
+    const labels = storeLabels(plant, {
+      discount: plant.discount,
+      hasQuantityOffer: plant.oferta !== null,
+      inCombo: combos.length > 0,
+    });
+    return { ...plant, ...labels, combos };
   }
 
+  /** Editor del panel: solo las etiquetas elegidas a mano (las automáticas no se eligen). */
   async getForEdit(id: number): Promise<PlantEditView> {
     const plant = await this.readModel.findById(id, this.today());
     if (!plant) throw catalogErrors.plantNotFound();
-    return { ...plant, ventas: await this.readModel.unitsSold(id) };
+    return { ...plant, ...manualLabels(plant), ventas: await this.readModel.unitsSold(id) };
   }
 
   inventory(): Promise<InventoryRowView[]> {
