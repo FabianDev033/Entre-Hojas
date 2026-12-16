@@ -4,6 +4,7 @@ import {
   type OrderCombo,
   type OrderStatus,
 } from "../../contexts/OrdersContext";
+import CopyMessage from "./CopyMessage";
 import { useSeenOrders } from "../../hooks/useOrderPrefs";
 import { cityShort, orderCity, orderTime, statusBar } from "./orderMeta";
 import { useSortable } from "@dnd-kit/react/sortable";
@@ -13,6 +14,7 @@ import {
   mapsUrl as getMapsUrl,
   orderDate,
   paymentLabel,
+  customerMessage,
   whatsappUrl as getWhatsappUrl,
   orderAddress,
 } from "./orderDisplay";
@@ -73,7 +75,6 @@ export default function Item({ id, index, column, order }: ItemProps) {
   const { isNew, markSeen } = useSeenOrders();
 
   const displayPaymentMethod = paymentLabel(order);
-  const whatsappUrl = getWhatsappUrl(order);
   const mapsUrl = getMapsUrl(order);
   const address = orderAddress(order);
   const displayDate = orderDate(order);
@@ -82,6 +83,8 @@ export default function Item({ id, index, column, order }: ItemProps) {
     column && column in statusBar ? (column as OrderStatus) : getOrderStatus(order?.estado ?? null);
   const city = order ? orderCity(order) : null;
   const time = order ? orderTime(order) : "";
+  const message = order ? customerMessage(order, status) : "";
+  const whatsappUrl = getWhatsappUrl(order, message);
   const showNew = !!order && status === "pending" && isNew(order);
 
   const toggle = () => {
@@ -159,6 +162,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
                 </div>
               )}
 
+              <div className="flex flex-wrap items-center gap-2">
               {whatsappUrl ? (
                 <a
                   href={whatsappUrl}
@@ -177,6 +181,8 @@ export default function Item({ id, index, column, order }: ItemProps) {
                   </span>
                 </div>
               )}
+              {message && <CopyMessage text={message} className="h-6 text-xs" />}
+              </div>
             </section>
 
             <section className="min-w-0 flex flex-col gap-3">

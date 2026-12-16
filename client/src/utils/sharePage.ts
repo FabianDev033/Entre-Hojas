@@ -26,7 +26,7 @@ export async function sharePage({ title, text, url = window.location.href }: Sha
   }
 }
 
-async function copyText(value: string) {
+export async function copyText(value: string) {
   if (navigator.clipboard && window.isSecureContext) {
     await navigator.clipboard.writeText(value);
     return;

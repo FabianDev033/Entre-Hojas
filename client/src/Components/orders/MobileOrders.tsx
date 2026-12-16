@@ -18,10 +18,12 @@ import {
   orderMoney,
   paymentLabel,
   whatsappUrl,
+  customerMessage,
   orderAddress,
 } from "./orderDisplay";
 import Notice from "../common/Notice";
 import CityChips from "./CityChips";
+import CopyMessage from "./CopyMessage";
 import { cityShort, countByCity, matchesCity, orderCity, orderTime, statusBar } from "./orderMeta";
 import { useCityFilter, useSeenOrders } from "../../hooks/useOrderPrefs";
 
@@ -69,7 +71,8 @@ function OrderCard({
   const [isSaving, setIsSaving] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const step = nextStep[status];
-  const whatsapp = whatsappUrl(order);
+  const message = customerMessage(order, status);
+  const whatsapp = whatsappUrl(order, message);
   const maps = mapsUrl(order);
   const panelId = `orden-${order.id}`;
   const city = orderCity(order);
@@ -144,7 +147,10 @@ function OrderCard({
             {order.detalleUbicacion && (
               <p className="text-sm text-black/70">{order.detalleUbicacion}</p>
             )}
-            <p className="text-sm">{order.cliente.telefono ?? "Sin teléfono"}</p>
+            <p className="flex items-center gap-2 text-sm">
+              {order.cliente.telefono ?? "Sin teléfono"}
+              <CopyMessage text={message} className="ml-auto h-8 text-sm" />
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
