@@ -136,8 +136,8 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
         clientesId: order.customerId,
         direccionEntrega: order.deliveryAddress,
         detalleUbicacion: order.locationDetails ?? null,
-        latitud: String(order.latitude),
-        longitud: String(order.longitude),
+        latitud: order.latitude == null ? null : String(order.latitude),
+        longitud: order.longitude == null ? null : String(order.longitude),
         medioPago: order.paymentMethod,
         codigoSeguimiento: order.trackingCode,
       });

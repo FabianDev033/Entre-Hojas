@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Cart, LeafCategory, AcceptMini, IdealGift } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { OrderSkeleton } from "../../Components/common";
+import { shortAddress } from "../../utils/location";
 
 interface OrderItem {
   plantId: number;
@@ -99,9 +100,7 @@ export default function Order() {
     );
   }
 
-  const displayAddress = order.direccion
-    ? `${order.direccion.split(",")[0].trim()}, ${order.direccion.split(",").at(-1)?.trim()}`
-    : null;
+  const displayAddress = shortAddress(order.direccion) || null;
 
   return (
     <main className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center bg-bg-order px-4 pb-24 pt-6 text-black sm:px-6 sm:pt-8">

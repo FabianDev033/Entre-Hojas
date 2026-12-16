@@ -12,12 +12,15 @@ export default function DetailSheet({
   onClose,
   children,
   footer,
+  wide = false,
 }: {
   title: string;
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** En la PC, tarjeta más ancha (p. ej. para un mapa). */
+  wide?: boolean;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -42,7 +45,7 @@ export default function DetailSheet({
         aria-modal="true"
         aria-labelledby="detail-sheet-title"
         onClick={(event) => event.stopPropagation()}
-        className="mx-auto flex max-h-[88svh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-bg-light shadow-xl animate-sheet-up lg:mx-0 lg:max-w-md lg:rounded-2xl lg:animate-pop-in">
+        className={`mx-auto flex ${wide ? "max-h-[92svh]" : "max-h-[88svh]"} w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-bg-light shadow-xl animate-sheet-up lg:mx-0 lg:rounded-2xl ${wide ? "lg:max-w-3xl" : "lg:max-w-md"} lg:animate-pop-in`}>
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-black/15 lg:hidden" aria-hidden="true" />
         <header className="flex shrink-0 items-start justify-between gap-4 px-5 pt-3 pb-4 lg:px-6 lg:pt-6">
           <div className="flex flex-col gap-1">

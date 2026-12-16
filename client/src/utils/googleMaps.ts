@@ -8,8 +8,36 @@ type GoogleGeocodeResult = {
   };
 };
 
-type GoogleMapsApi = {
+export type LatLngLiteral = { lat: number; lng: number };
+
+type GoogleLatLng = { lat: () => number; lng: () => number };
+type GoogleListener = { remove: () => void };
+
+/** Lo justo del mapa de Google que usa el selector de pin (Maps JavaScript API). */
+export type GoogleMap = {
+  getCenter: () => GoogleLatLng | undefined;
+  panTo: (position: LatLngLiteral) => void;
+  setZoom: (zoom: number) => void;
+  getZoom: () => number | undefined;
+  addListener: (
+    eventName: "dragstart" | "dragend" | "click" | "idle",
+    handler: (event?: { latLng?: GoogleLatLng | null }) => void,
+  ) => GoogleListener;
+};
+
+export type GoogleMapsApi = {
   maps: {
+    Map: new (
+      element: HTMLElement,
+      options: {
+        center: LatLngLiteral;
+        zoom: number;
+        disableDefaultUI?: boolean;
+        zoomControl?: boolean;
+        clickableIcons?: boolean;
+        gestureHandling?: "greedy" | "cooperative" | "auto";
+      },
+    ) => GoogleMap;
     Geocoder: new () => {
       geocode: (request: { address: string; region: string }) => Promise<{
         results: GoogleGeocodeResult[];
@@ -46,7 +74,7 @@ declare global {
 
 let googleMapsPromise: Promise<GoogleMapsApi> | null = null;
 
-function loadGoogleMaps(): Promise<GoogleMapsApi> {
+export function loadGoogleMaps(): Promise<GoogleMapsApi> {
   if (window.google?.maps?.Geocoder) return Promise.resolve(window.google);
   if (googleMapsPromise) return googleMapsPromise;
 
@@ -68,7 +96,10 @@ function loadGoogleMaps(): Promise<GoogleMapsApi> {
         reject(new Error("No se pudo inicializar Google Maps."));
       }
     };
-    script.onerror = () => reject(new Error("No se pudo cargar Google Maps."));
+    script.onerror = () => {
+      googleMapsPromise = null;
+      reject(new Error("No se pudo cargar Google Maps."));
+    };
     document.head.append(script);
   });
 

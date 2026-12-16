@@ -1,3 +1,4 @@
+import { shortAddress } from "../../utils/location";
 import type { Order as FullOrder } from "../../contexts/OrdersContext";
 
 type Order = Pick<
@@ -44,29 +45,12 @@ export function orderDate(order: Order | undefined): string {
     : "Sin fecha";
 }
 
-/**
- * Dirección corta para mostrar: calle y número + ciudad de entrega.
- * La dirección guardada viene del geocoder más la ciudad elegida
- * (p. ej. "Guayaquil 66, D5732 Villa Mercedes, San Luis, Villa Mercedes"),
- * así que se queda con la calle y con "Villa Mercedes" o "San Luis".
- */
-export function orderAddress(order: Order | undefined): string {
-  const parts =
-    order?.direccion
-      ?.split(",")
-      .map((part) => part.trim())
-      .filter(Boolean) ?? [];
-  if (parts.length === 0) return "Sin dirección";
+/** Dirección corta para mostrar (ver shortAddress). */
+export function orderAddress(order: Pick<Order, "direccion"> | undefined): string {
+  return shortAddress(order?.direccion) || "Sin dirección";
+}
 
-  const street = parts[0].replace(/^[A-Z]\d{4}\s*/, "");
-  const rest = parts.slice(1).join(" ").toLowerCase();
-  const city = rest.includes("villa mercedes")
-    ? "Villa Mercedes"
-    : rest.includes("san luis")
-      ? "San Luis"
-      : null;
-
-  return city && street.toLowerCase() !== city.toLowerCase()
-    ? `${street}, ${city}`
-    : street;
+/** true si el cliente marcó el pin: el link de Maps lleva a las coordenadas exactas. */
+export function hasPin(order: Pick<Order, "latitud" | "longitud"> | undefined): boolean {
+  return order?.latitud != null && order.longitud != null;
 }
