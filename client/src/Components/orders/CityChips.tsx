@@ -12,7 +12,7 @@ export default function CityChips({ value, onChange, counts }: CityChipsProps) {
     <div
       role="radiogroup"
       aria-label="Ciudad"
-      className="flex h-10 w-fit shrink-0 items-center gap-1 rounded-full border border-black/20 bg-bg-light p-1 font-Manrope text-sm text-black">
+      className="flex w-fit shrink-0 items-center gap-4 font-Manrope text-sm">
       {cityFilters.map(({ id, label }) => (
         <button
           key={id}
@@ -20,11 +20,11 @@ export default function CityChips({ value, onChange, counts }: CityChipsProps) {
           role="radio"
           aria-checked={value === id}
           onClick={() => onChange(id)}
-          className={`flex h-8 cursor-pointer items-center gap-2 rounded-full px-3 transition focus-visible:outline-2 focus-visible:outline-plum ${
-            value === id ? "bg-mauve" : "hover:bg-black/5"
+          className={`flex h-8 cursor-pointer items-center gap-1 border-b-2 transition focus-visible:outline-2 focus-visible:outline-plum ${
+            value === id ? "border-plum text-black" : "border-transparent text-black/50 hover:text-black/80"
           }`}>
           {label}
-          <span className="text-black/60">{counts[id]}</span>
+          <span className="text-xs opacity-70">{counts[id]}</span>
         </button>
       ))}
     </div>

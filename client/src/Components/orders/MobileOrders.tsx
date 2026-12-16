@@ -22,7 +22,7 @@ import {
 } from "./orderDisplay";
 import Notice from "../common/Notice";
 import CityChips from "./CityChips";
-import { cityShort, countByCity, matchesCity, orderCity, orderPlace, orderTime, statusBar } from "./orderMeta";
+import { cityShort, countByCity, matchesCity, orderCity, orderTime, statusBar } from "./orderMeta";
 import { useCityFilter, useSeenOrders } from "../../hooks/useOrderPrefs";
 
 type Tab = "pending" | "ready" | "shipped" | "history";
@@ -73,7 +73,6 @@ function OrderCard({
   const maps = mapsUrl(order);
   const panelId = `orden-${order.id}`;
   const city = orderCity(order);
-  const place = orderPlace(order);
   const time = orderTime(order);
 
   const changeStatus = async (next: OrderStatus) => {
@@ -105,21 +104,14 @@ function OrderCard({
         <span className="flex w-full items-center gap-2">
           {showNew && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-plum" />}
           <span className="min-w-0 truncate font-Outfit text-xl text-black">{order.cliente.nombre}</span>
-          {city && (
-            <span className="shrink-0 rounded-full bg-bg-darker/70 px-2 font-Manrope text-xs leading-5 text-black/80">
-              {cityShort[city]}
-            </span>
-          )}
           <span className="ml-auto shrink-0 font-Outfit text-lg text-black">{orderMoney.format(order.total)}</span>
           <Arrow2
             aria-hidden="true"
             className={`h-4 w-4 shrink-0 text-black transition-transform ${isOpen ? "-rotate-90" : "rotate-90"}`}
           />
         </span>
-        <span className="flex min-w-0 items-center gap-1 font-Manrope text-sm text-black/60">
-          <span className="shrink-0">#{order.id}</span>
-          {place && <span className="min-w-0 truncate">· {place}</span>}
-          {time && <span className="ml-auto shrink-0 pl-2">{time}</span>}
+        <span className="font-Manrope text-sm text-black/50">
+          {[city && cityShort[city], time].filter(Boolean).join(" · ")}
         </span>
       </button>
 
@@ -214,7 +206,10 @@ function OrderCard({
             </div>
           )}
 
-          <p className="self-end text-base text-black/70">{orderDate(order)}</p>
+          <p className="flex justify-between text-base text-black/70">
+            <span>#{order.id}</span>
+            <span>{orderDate(order)}</span>
+          </p>
         </div>
       )}
     </li>
@@ -316,7 +311,11 @@ export default function MobileOrders() {
         </div>
       )}
 
-      {!query && <CityChips value={city} onChange={setCity} counts={cityCounts} />}
+      {!query && (
+        <div className="-mt-4 flex justify-end">
+          <CityChips value={city} onChange={setCity} counts={cityCounts} />
+        </div>
+      )}
 
       {isLoading && <AdminListSkeleton label="Cargando órdenes..." rows={5} />}
       {error && <Notice>{error}</Notice>}

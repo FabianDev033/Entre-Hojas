@@ -234,7 +234,11 @@ export default function Orders() {
             </Item>
           )}
         </DragOverlay>
-        <div className="relative z-10 mr-60 mb-5 flex items-center gap-4">
+        <div className="relative z-10 mb-5 flex w-full justify-center">
+        <div className="absolute right-6 top-0 flex h-10 items-center">
+          <CityChips value={city} onChange={setCity} counts={cityCounts} />
+        </div>
+        <div className="mr-60 flex items-center gap-4">
           <div className="relative flex h-10 items-center py-2 px-4 bg-bg-light rounded-sm shadow-md border border-alt-dark">
             <input
               className="text-sm font-Manrope focus:outline-none"
@@ -268,8 +272,8 @@ export default function Orders() {
               </div>
             )}
           </div>
-          <CityChips value={city} onChange={setCity} counts={cityCounts} />
           <LiveStatus />
+        </div>
         </div>
 
         <section className="grid grid-cols-4 grid-rows-2 gap-3 w-full max-h-svh h-svh font-Outfit text-lg text-black">

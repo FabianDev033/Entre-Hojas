@@ -5,7 +5,7 @@ import {
   type OrderStatus,
 } from "../../contexts/OrdersContext";
 import { useSeenOrders } from "../../hooks/useOrderPrefs";
-import { cityShort, orderCity, orderPlace, orderTime, statusBar } from "./orderMeta";
+import { cityShort, orderCity, orderTime, statusBar } from "./orderMeta";
 import { useSortable } from "@dnd-kit/react/sortable";
 
 import { Location, Phone } from "../../assets/icons";
@@ -81,7 +81,6 @@ export default function Item({ id, index, column, order }: ItemProps) {
   const status: OrderStatus =
     column && column in statusBar ? (column as OrderStatus) : getOrderStatus(order?.estado ?? null);
   const city = order ? orderCity(order) : null;
-  const place = order ? orderPlace(order) : "";
   const time = order ? orderTime(order) : "";
   const showNew = !!order && status === "pending" && isNew(order);
 
@@ -118,15 +117,8 @@ export default function Item({ id, index, column, order }: ItemProps) {
             {currencyFormatter.format(order?.total ?? 0)}
           </span>
         </span>
-        <span className="flex min-w-0 items-center gap-1 font-Manrope text-xs text-black/60">
-          {city && (
-            <span className="mr-1 shrink-0 rounded-full bg-bg-darker/70 px-2 leading-5 text-black/80">
-              {cityShort[city]}
-            </span>
-          )}
-          <span className="shrink-0">#{order?.id}</span>
-          {place && <span className="min-w-0 truncate">· {place}</span>}
-          {time && <span className="ml-auto shrink-0 pl-2">{time}</span>}
+        <span className="flex items-center gap-1 font-Manrope text-xs text-black/50">
+          {[city && cityShort[city], time].filter(Boolean).join(" · ")}
         </span>
       </button>
 
@@ -223,7 +215,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
 
             <div className="mt-3 border-t border-black/30 pt-3">
               <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-black/80">
-                <span>{displayPaymentMethod}</span>
+                <span>#{order?.id} · {displayPaymentMethod}</span>
                 <time>{displayDate}</time>
               </div>
             </div>
