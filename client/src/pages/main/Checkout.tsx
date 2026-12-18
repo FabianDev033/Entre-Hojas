@@ -227,7 +227,7 @@ export default function Checkout() {
   ];
 
   return (
-    <main className="relative isolate min-h-svh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
+    <main className="relative isolate min-h-dvh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
       {/* Desktop: el mapa ocupa toda la página y las tarjetas flotan encima. */}
       <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
         <BgLocation className="h-full w-full opacity-80" />

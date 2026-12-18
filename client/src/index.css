@@ -165,8 +165,17 @@
   --font-Outfit: "Outfit", sans-serif;
 }
 
+/* Color del lienzo: es lo que se ve cuando el navegador deja ver más allá de la página
+   (rebote al llegar al final, o Firefox en Android al esconder su barra). Va con el fondo
+   de la tienda y, en el admin oscuro, con el suyo, para que no aparezca una franja negra. */
+html,
 body {
-  background-color: #2e2e2e;
+  background-color: var(--bg1);
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] body {
+  background-color: var(--bg3);
 }
 
 .scrollbar-none {

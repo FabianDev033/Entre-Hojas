@@ -14,7 +14,7 @@ export default function MainLayout() {
 
   return (
     <>
-      <div className="relative isolate flex min-h-svh flex-col bg-bg-light">
+      <div className="relative isolate flex min-h-dvh flex-col bg-bg-light">
         <ScrollToTop />
         {leafBackground && (
           <LeafGradientBackground
