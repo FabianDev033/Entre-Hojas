@@ -74,8 +74,9 @@ export default function Category() {
                 key={name}
                 onClick={() => handleNavigate(name)}
                 aria-label={`${name}, ${formatCount(amount)}`}
+                // w-full en los hijos: Safari viejo no estira los hijos de un <button> flex.
                 className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-black/10 bg-bg-light text-left transition-shadow hover:shadow-md ${focusRing}`}>
-                <span className="flex h-36 items-center justify-center bg-bg-dark p-3 lg:h-44">
+                <span className="flex h-36 w-full items-center justify-center bg-bg-dark p-3 lg:h-44">
                   {image ? (
                     <img
                       src={image}
@@ -88,7 +89,7 @@ export default function Category() {
                     <LeafCategory aria-hidden="true" className="h-12 w-12 text-primary-dark/70" />
                   )}
                 </span>
-                <span className="flex flex-col gap-1 px-3 py-3 lg:px-4">
+                <span className="flex w-full flex-col gap-1 px-3 py-3 lg:px-4">
                   <span className="text-lg font-semibold leading-tight">{name}</span>
                   <span className="font-Manrope text-xs text-black/60 sm:text-sm">
                     {formatCount(amount)}
