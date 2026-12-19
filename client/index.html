@@ -27,6 +27,16 @@
           document.head.appendChild(meta);
         }
       } catch {}
+
+      // iPhone/iPad: Safari hace zoom al tocar un campo con letra de menos de 16px y la
+      // página queda agrandada. maximum-scale=1 evita ese zoom automático; en iOS el
+      // usuario igual puede hacer zoom con los dedos. Solo en iOS: en Android sí bloquearía el zoom.
+      try {
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (viewport) viewport.content += ", maximum-scale=1";
+        }
+      } catch {}
     </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
