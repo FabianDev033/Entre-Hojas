@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Whatsapp,
@@ -9,9 +10,92 @@ import {
   Plants4,
   Logo,
 } from "../../assets/images";
-import { DevCredit } from "../../Components/common";
+import { DevCredit, ImageViewer } from "../../Components/common";
 
 const plants = [Plants1, Plants2, Plants3, Plants4];
+
+/** Segundos que tarda en pasar una tanda completa de fotos. */
+const SECONDS_PER_LOOP = 40;
+/** Pausa del desplazamiento automático después de que la persona lo toca. */
+const RESUME_DELAY_MS = 2500;
+
+/**
+ * Carrusel que avanza solo pero que también se puede deslizar a mano. Las
+ * fotos van repetidas tres veces y, cuando nadie lo toca, el scroll se
+ * recoloca en la tanda del medio para que nunca llegue a un borde.
+ */
+function usePlantsCarousel(paused: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const idleAt = useRef(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    let position = 0;
+    let lastTime = 0;
+    let frame = 0;
+    const loopWidth = () => el.scrollWidth / 3;
+
+    const recenter = () => {
+      const width = loopWidth();
+      if (!width) return;
+      let shift = 0;
+      while (el.scrollLeft + shift < width * 0.5) shift += width;
+      while (el.scrollLeft + shift >= width * 1.5) shift -= width;
+      if (!shift) return;
+      el.scrollLeft += shift;
+      position += shift;
+    };
+
+    const tick = (time: number) => {
+      const delta = lastTime ? Math.min(time - lastTime, 100) : 0;
+      lastTime = time;
+      if (!paused && !reduceMotion && time >= idleAt.current) {
+        // Si la persona movió el carrusel, seguimos desde donde lo dejó.
+        // (scrollLeft se redondea, por eso se guarda la posición aparte).
+        if (Math.abs(el.scrollLeft - position) > 2) position = el.scrollLeft;
+        position += (loopWidth() / SECONDS_PER_LOOP) * (delta / 1000);
+        el.scrollLeft = position;
+        recenter();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    const hold = () => {
+      idleAt.current = performance.now() + RESUME_DELAY_MS;
+    };
+    // Cuando termina de moverse a mano, se recoloca sin cortarle el impulso.
+    let settleTimer = 0;
+    const onScroll = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(recenter, 200);
+    };
+
+    position = el.scrollLeft;
+    recenter();
+    el.addEventListener("pointerdown", hold);
+    el.addEventListener("touchstart", hold, { passive: true });
+    el.addEventListener("touchmove", hold, { passive: true });
+    el.addEventListener("wheel", hold, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+      el.removeEventListener("pointerdown", hold);
+      el.removeEventListener("touchstart", hold);
+      el.removeEventListener("touchmove", hold);
+      el.removeEventListener("wheel", hold);
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [paused]);
+
+  return ref;
+}
 
 const contacts = [
   { label: "WhatsApp", value: "2657 20-2434", icon: Whatsapp },
@@ -21,7 +105,9 @@ const contacts = [
 
 export default function About() {
   const navigate = useNavigate();
-  const carouselPlants = [...plants, ...plants];
+  const carouselPlants = [...plants, ...plants, ...plants];
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const carouselRef = usePlantsCarousel(viewerIndex !== null);
 
   return (
     <main className="flex min-h-[calc(100svh-3.75rem)] w-full flex-col items-center gap-7 bg-bg-dark px-4 lg:bg-transparent pb-28 pt-6 text-black sm:gap-9 sm:pt-8 lg:pb-16">
@@ -54,20 +140,34 @@ export default function About() {
 
       <section
         aria-label="Plantas de Entre Hojas"
-        className="w-full max-w-5xl overflow-hidden">
-        <div className="flex w-max animate-scroll">
+        className="w-full max-w-5xl">
+        <div
+          ref={carouselRef}
+          className="flex overflow-x-auto overscroll-x-contain scrollbar-none">
           {carouselPlants.map((plant, index) => (
-            <div
+            <button
+              type="button"
               key={`${index}-${plant}`}
-              className="w-56 shrink-0 px-2 sm:w-72">
+              onClick={() => setViewerIndex(index % plants.length)}
+              aria-label={`Ver planta ${(index % plants.length) + 1} en pantalla completa`}
+              className="block w-56 shrink-0 cursor-zoom-in px-2 sm:w-72 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary">
               <img
                 src={plant}
-                alt={`Planta de Entre Hojas ${(index % plants.length) + 1}`}
+                alt=""
+                draggable={false}
                 className="h-40 w-full rounded-xl object-cover shadow-sm sm:h-52"
               />
-            </div>
+            </button>
           ))}
         </div>
+        <ImageViewer
+          index={viewerIndex}
+          onClose={() => setViewerIndex(null)}
+          images={plants.map((src, index) => ({
+            src,
+            alt: `Planta de Entre Hojas ${index + 1}`,
+          }))}
+        />
       </section>
 
       <div className="flex flex-col gap-2 text-center font-Outfit text-2xl font-medium leading-snug">
