@@ -62,7 +62,8 @@ export function customerMessage(order: MessageOrder, status: OrderStatus): strin
       return [
         `Hola ${name}, te escribimos de Entre Hojas. Recibimos tu pedido #${order.id}:`,
         ...lines,
-        `${payment} Te avisamos cuando esté listo. 🌿`,
+        payment,
+        "En breve nos ponemos en contacto para coordinar la entrega.",
       ].join("\n");
     }
     case "ready":
