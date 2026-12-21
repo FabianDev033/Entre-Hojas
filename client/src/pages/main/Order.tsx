@@ -101,7 +101,7 @@ export default function Order() {
 
   if (trackingCode && isLoading) {
     return (
-      <main className="flex min-h-[calc(100svh-3rem)] flex-col items-center bg-bg-order px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
+      <main className="flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
         <OrderSkeleton />
       </main>
     );
@@ -109,10 +109,10 @@ export default function Order() {
 
   if (!trackingCode || isLoading || error || !order) {
     return (
-      <main className="flex min-h-[calc(100svh-3rem)] items-center justify-center bg-[color-mix(in_srgb,var(--pri1)_30%,var(--bg1))] px-4 font-Manrope text-black">
+      <main className="flex min-h-[calc(100svh-3rem)] items-center justify-center px-4 font-Manrope text-black">
         <p
           role={!trackingCode || error ? "alert" : "status"}
-          className={error || !trackingCode ? "text-cancel" : ""}>
+          className={`rounded-2xl bg-[#fff] px-6 py-4 text-center shadow-md ${error || !trackingCode ? "text-cancel" : ""}`}>
           {!trackingCode
             ? "El identificador de la orden no es válido."
             : isLoading
@@ -129,9 +129,11 @@ export default function Order() {
   const date = order.fecha ? new Date(order.fecha).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
 
   return (
-    <main className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center bg-bg-order px-4 pb-28 pt-6 text-black sm:px-6 sm:pt-8">
-      <article className="relative z-10 w-full max-w-2xl animate-fade-in overflow-visible rounded-3xl bg-[#fff] shadow-md">
-        <section className="flex flex-col items-center px-5 pb-6 pt-6 text-center sm:px-8 sm:pt-8">
+    <main className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-28 pt-6 text-black sm:px-6 sm:pt-8">
+      {/* Ticket en dos partes con las muescas recortadas de verdad, para que se vean las hojas de atrás.
+          La sombra va como filtro porque sigue el recorte. */}
+      <article className="relative z-10 w-full max-w-2xl animate-fade-in drop-shadow-md">
+        <section className="ticket-top flex flex-col items-center px-5 pb-6 pt-6 text-center sm:px-8 sm:pt-8">
           <div className="flex size-14 items-center justify-center rounded-full bg-primary-dark text-white">
             <AcceptMini />
           </div>
@@ -149,68 +151,70 @@ export default function Order() {
           <WhatsappButton orderId={order.id} className="mt-4 flex w-full sm:w-auto lg:hidden" />
         </section>
 
-        <div className="relative border-t-4 border border-bg-order before:absolute before:-left-3 before:-top-3 before:size-6 before:rounded-full before:bg-bg-order after:absolute after:-right-3 after:-top-3 after:size-6 after:rounded-full after:bg-bg-order" />
+        <div className="ticket-bottom">
+          <div className="mx-3 border-t-4 border-bg-order" />
 
-        <section aria-labelledby="order-summary" className="px-5 py-5 sm:px-8 sm:py-6">
-          <h2 id="order-summary" className="mb-3 font-Outfit text-lg font-semibold text-primary-darkest">Tu pedido</h2>
-          <ul className="divide-y divide-bg-darker">
-            {order.items.map((item) => {
-              const icon = item.familia ? familyIcon(item.familia) : undefined;
-              return (
-                <li key={item.plantId} className="flex items-center gap-3 py-3 first:pt-0">
-                  <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg-dark text-primary-dark">
-                    {icon ? <img src={icon} alt="" className="size-12 object-contain" /> : <LeafCategory aria-hidden="true" className="size-8" />}
+          <section aria-labelledby="order-summary" className="px-5 py-5 sm:px-8 sm:py-6">
+            <h2 id="order-summary" className="mb-3 font-Outfit text-lg font-semibold text-primary-darkest">Tu pedido</h2>
+            <ul className="divide-y divide-bg-darker">
+              {order.items.map((item) => {
+                const icon = item.familia ? familyIcon(item.familia) : undefined;
+                return (
+                  <li key={item.plantId} className="flex items-center gap-3 py-3 first:pt-0">
+                    <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-bg-dark text-primary-dark">
+                      {icon ? <img src={icon} alt="" className="size-12 object-contain" /> : <LeafCategory aria-hidden="true" className="size-8" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-Manrope text-sm font-medium leading-snug text-primary-darkest sm:text-base">
+                        {[item.familia, item.nombre].filter(Boolean).join(" ")}
+                      </p>
+                      <p className="font-Manrope text-sm text-primary-darkest/60">× {item.cantidad}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-Outfit text-base font-semibold text-primary-darkest">{formatMoney(item.subtotal)}</p>
+                      {(item.descuento ?? 0) > 0 && <p className="font-Manrope text-xs text-alt-dark">−{formatMoney(item.descuento ?? 0)}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+              {(order.combos ?? []).map((combo) => (
+                <li key={`combo-${combo.comboId}`} className="flex items-center gap-3 py-3 first:pt-0">
+                  <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-alt-dark/15 text-alt-dark">
+                    <IdealGift aria-hidden="true" className="size-8" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-Manrope text-sm font-medium leading-snug text-primary-darkest sm:text-base">
-                      {[item.familia, item.nombre].filter(Boolean).join(" ")}
-                    </p>
-                    <p className="font-Manrope text-sm text-primary-darkest/60">× {item.cantidad}</p>
+                    <p className="font-Manrope text-sm font-medium text-primary-darkest sm:text-base">{combo.nombre}</p>
+                    <p className="font-Manrope text-sm text-primary-darkest/60">× {combo.cantidad}</p>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-Outfit text-base font-semibold text-primary-darkest">{formatMoney(item.subtotal)}</p>
-                    {(item.descuento ?? 0) > 0 && <p className="font-Manrope text-xs text-alt-dark">−{formatMoney(item.descuento ?? 0)}</p>}
-                  </div>
+                  <p className="shrink-0 font-Outfit text-base font-semibold text-primary-darkest">{formatMoney(combo.subtotal)}</p>
                 </li>
-              );
-            })}
-            {(order.combos ?? []).map((combo) => (
-              <li key={`combo-${combo.comboId}`} className="flex items-center gap-3 py-3 first:pt-0">
-                <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-alt-dark/15 text-alt-dark">
-                  <IdealGift aria-hidden="true" className="size-8" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-Manrope text-sm font-medium text-primary-darkest sm:text-base">{combo.nombre}</p>
-                  <p className="font-Manrope text-sm text-primary-darkest/60">× {combo.cantidad}</p>
-                </div>
-                <p className="shrink-0 font-Outfit text-base font-semibold text-primary-darkest">{formatMoney(combo.subtotal)}</p>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 flex items-center justify-between border-t border-bg-darker pt-3 font-Outfit font-semibold text-primary-darkest">
-            <span className="text-lg">Total</span>
-            <span className="text-2xl">{formatMoney(order.total)}</span>
-          </div>
-        </section>
+              ))}
+            </ul>
+            <div className="mt-2 flex items-center justify-between border-t border-bg-darker pt-3 font-Outfit font-semibold text-primary-darkest">
+              <span className="text-lg">Total</span>
+              <span className="text-2xl">{formatMoney(order.total)}</span>
+            </div>
+          </section>
 
-        <section className="grid gap-3 border-t-4 border-dashed border-bg-order px-5 py-5 font-Manrope text-sm text-primary-darkest sm:grid-cols-3 sm:px-8 sm:text-base">
-          {payment && (
-            <div className="flex items-start gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><Wallet className="size-4" /></span>
-              <span className="pt-1">{payment}</span>
+          <section className="grid gap-3 border-t-4 border-dashed border-bg-order px-5 py-5 font-Manrope text-sm text-primary-darkest sm:grid-cols-3 sm:px-8 sm:text-base">
+            {payment && (
+              <div className="flex items-start gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><Wallet className="size-4" /></span>
+                <span className="pt-1">{payment}</span>
+              </div>
+            )}
+            {displayAddress && (
+              <div className="flex items-start gap-3 sm:col-span-2">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><Location className="size-4" /></span>
+                <span className="break-words pt-1">{displayAddress}</span>
+              </div>
+            )}
+            <div className="flex items-start gap-3 sm:col-span-3">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><User className="size-4" /></span>
+              <span className="pt-1">{order.cliente.nombre}{order.cliente.telefono ? ` · ${order.cliente.telefono}` : ""}</span>
             </div>
-          )}
-          {displayAddress && (
-            <div className="flex items-start gap-3 sm:col-span-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><Location className="size-4" /></span>
-              <span className="break-words pt-1">{displayAddress}</span>
-            </div>
-          )}
-          <div className="flex items-start gap-3 sm:col-span-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary-dark"><User className="size-4" /></span>
-            <span className="pt-1">{order.cliente.nombre}{order.cliente.telefono ? ` · ${order.cliente.telefono}` : ""}</span>
-          </div>
-        </section>
+          </section>
+        </div>
       </article>
 
       <div className="mt-6 flex w-full max-w-2xl flex-col gap-3 sm:flex-row">
