@@ -16,7 +16,8 @@
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1",
     "react-toastify": "^11.1.0",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "yet-another-react-lightbox": "^3.33.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
