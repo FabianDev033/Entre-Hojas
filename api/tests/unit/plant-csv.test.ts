@@ -26,8 +26,9 @@ test("una fila válida se convierte en ficha con stock y fotos", () => {
   assert.equal(row.details.nombre, "Lemon");
   assert.equal(row.details.precio.cents, 800_050);
   assert.equal(row.details.discount, 10);
-  assert.deepEqual(row.details.etiquetas, ["oferta", "nuevo"]);
-  assert.equal(row.details.etiqueta, "oferta");
+  // "oferta" la pone la tienda sola (la planta tiene 10%): del CSV queda solo la manual.
+  assert.deepEqual(row.details.etiquetas, ["nuevo"]);
+  assert.equal(row.details.etiqueta, "nuevo");
   assert.equal(row.details.tamano, "Mediano");
   assert.equal(row.details.petFriendly, true);
   assert.equal(row.details.habilitado, true);
@@ -39,17 +40,17 @@ test("junta los errores de todas las filas con su número de línea", () => {
     "Sin precio,,3,",
     "Miles,7.000,3,",
     ",7000,3,",
-    "Oferta,7000,3,oferta",
+    "Oferta sin descuento,7000,3,oferta",
     "Bien,7000,3,",
   ].join("\n");
   const { rows, errors } = readPlantCsv(csv);
-  assert.deepEqual(rows.map((row) => row.details.nombre), ["Bien"]);
+  // Antes "oferta" sin descuento era un error; ahora la etiqueta se descarta y la fila entra.
+  assert.deepEqual(rows.map((row) => row.details.nombre), ["Oferta sin descuento", "Bien"]);
   assert.deepEqual(
     errors.map((error) => error.line),
-    [2, 3, 4, 5],
+    [2, 3, 4],
   );
   assert.match(errors[1].message, /Línea 3: precio inválido "7.000"/);
-  assert.match(errors[3].message, /Oferta requiere un descuento/);
 });
 
 test("rechaza encabezados desconocidos o incompletos", () => {

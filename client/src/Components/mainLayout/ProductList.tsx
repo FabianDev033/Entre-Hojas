@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { productImageUrl } from "../../utils/productImage";
-import { DiscountBadge, FadeInImage, LabelBadge, OfferBadge, ProductGridSkeleton } from "../common";
+import { ComboBadge, DiscountBadge, FadeInImage, LabelBadge, OfferBadge, ProductGridSkeleton } from "../common";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { filterPlants } from "../../utils/productSearch";
 import { isProductAvailable } from "../../utils/productAvailability";
@@ -22,6 +22,8 @@ export interface Plant {
   labels?: string[];
   /** Oferta por cantidad disponible ("3 por $18.000"). */
   offer?: { quantity: number; price: number } | null;
+  /** Primer combo disponible que lleva esta planta. */
+  combo?: { id: number; nombre: string } | null;
 }
 
 
@@ -108,22 +110,25 @@ export default function ProductList({
     return price - price * (discount / 100);
   };
 
+  // Bloque y no flex: en Safari de iPhone (WebKit viejo) una grilla dentro de
+  // un flex en columna calculaba las filas sin la altura de la imagen
+  // (aspect-ratio) y las tarjetas quedaban aplastadas.
   return (
-    <section className="flex min-h-[calc(100svh-64px)] w-full flex-col items-center pt-0">
+    <section className="min-h-[calc(100svh-64px)] w-full pt-0">
       {showTitle && title && (
-        <h2 className="mx-auto w-full max-w-6xl self-start px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-8 lg:pt-4 lg:text-2xl">
+        <h2 className="mx-auto w-full max-w-6xl px-4 font-Outfit text-3xl font-medium text-primary-darkest sm:px-6 sm:text-4xl lg:px-8 lg:pt-4 lg:text-2xl">
           {title}
         </h2>
       )}
 
       {isLoading && <ProductGridSkeleton compact={compactMobileCards} />}
       {error && (
-        <p className="mt-6 px-4 font-Manrope text-black" role="alert">
+        <p className="mx-auto mt-6 w-fit max-w-full px-4 font-Manrope text-black" role="alert">
           {error}
         </p>
       )}
       {!isLoading && !error && filteredPlants.length === 0 && (
-        <p className="mt-6 px-4 font-Manrope text-black" role="status">
+        <p className="mx-auto mt-6 w-fit max-w-full px-4 font-Manrope text-black" role="status">
           {query
             ? "No encontramos plantas con esa búsqueda. Probá con otro nombre."
             : "No hay plantas disponibles."}
@@ -174,6 +179,8 @@ export default function ProductList({
                   {isProductAvailable(plant) &&
                     (plant.offer ? (
                       <OfferBadge quantity={plant.offer.quantity} price={plant.offer.price} />
+                    ) : plant.combo && plant.discount === 0 ? (
+                      <ComboBadge />
                     ) : (
                       plant.labels &&
                       plant.labels.length > 0 && (

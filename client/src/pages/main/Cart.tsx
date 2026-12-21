@@ -534,7 +534,7 @@ export default function Cart() {
       </section>
 
       {!isEmpty && (
-      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 shadow-[0_-8px_20px_rgba(0,0,0,0.13)] md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[calc(100%-3rem)] md:max-w-3xl md:-translate-x-1/2 md:border lg:sticky lg:top-8 lg:left-auto lg:bottom-auto lg:w-auto lg:max-w-none lg:translate-x-0 lg:rounded-2xl lg:p-6 lg:shadow-sm">
+      <aside className="font-Manrope fixed inset-x-0 bottom-0 z-20 border-t border-black/15 rounded-3xl bg-bg-light px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_20px_rgba(0,0,0,0.13)] md:inset-x-auto md:bottom-4 md:pb-4 md:left-1/2 md:w-[calc(100%-3rem)] md:max-w-3xl md:-translate-x-1/2 md:border lg:sticky lg:top-8 lg:left-auto lg:bottom-auto lg:w-auto lg:max-w-none lg:translate-x-0 lg:rounded-2xl lg:p-6 lg:shadow-sm">
         <h2 className="mb-4 hidden font-Outfit text-xl text-primary-darkest lg:block">
           Resumen
         </h2>

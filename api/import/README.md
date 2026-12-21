@@ -17,7 +17,7 @@ catálogo de fotos que ya tiene el client, con **precios y stock de prueba**.
 | `precio` | sí | `7000` o `7000,50` (sin separador de miles) |
 | `stock` | sí | Entero |
 | `descuento` | no | Entero de 0 a 100 (vacío = 0) |
-| `etiquetas` | no | Separadas por `\|`: promo, oferta, ultimo, top, nuevo, volvio, elegido, limitada, regalo |
+| `etiquetas` | no | Separadas por `\|`: ultimo, top, nuevo, volvio, elegido, limitada, regalo (oferta se pone sola) |
 | `etiqueta` | no | La que se ve en la tarjeta (vacío = la primera de `etiquetas`) |
 | `origen`, `tipo`, `descripcion` | no | Texto libre |
 | `iluminacion`, `resistencia` | no | Poca, Media o Mucha |

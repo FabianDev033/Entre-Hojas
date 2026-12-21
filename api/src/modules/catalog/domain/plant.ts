@@ -5,6 +5,44 @@ import { maxStock } from "../../../shared/domain/limits.js";
 export const plantLabels = ["promo", "oferta", "ultimo", "top", "nuevo", "volvio", "elegido", "limitada", "regalo"] as const;
 export type PlantLabel = (typeof plantLabels)[number];
 
+/**
+ * Etiquetas que pone el sistema: "oferta" sale sola cuando la planta tiene
+ * descuento, oferta por cantidad o está en un combo disponible. "promo" era la
+ * misma idea con otro nombre y ya no se usa. Ninguna se guarda desde el panel.
+ */
+export const automaticLabels: readonly PlantLabel[] = ["oferta", "promo"];
+export const dealLabel: PlantLabel = "oferta";
+const isManualLabel = (label: string) => !automaticLabels.includes(label as PlantLabel);
+
+/** Lo que hace que una planta esté "en oferta" para la tienda. */
+export interface PlantDeal {
+  discount: number;
+  hasQuantityOffer: boolean;
+  inCombo: boolean;
+}
+
+export const hasDeal = (deal: PlantDeal): boolean => deal.discount > 0 || deal.hasQuantityOffer || deal.inCombo;
+
+/** Etiquetas elegidas a mano, sin las automáticas que hayan quedado guardadas de antes. */
+export function manualLabels(stored: { etiqueta: string | null; etiquetas: string[] }): {
+  etiqueta: string | null;
+  etiquetas: string[];
+} {
+  const etiquetas = stored.etiquetas.filter(isManualLabel);
+  const etiqueta = stored.etiqueta !== null && etiquetas.includes(stored.etiqueta) ? stored.etiqueta : (etiquetas[0] ?? null);
+  return { etiqueta, etiquetas };
+}
+
+/** Etiquetas de la tienda: las manuales más "oferta" si corresponde, que pasa a ser la visible. */
+export function storeLabels(
+  stored: { etiqueta: string | null; etiquetas: string[] },
+  deal: PlantDeal,
+): { etiqueta: string | null; etiquetas: string[] } {
+  const manual = manualLabels(stored);
+  if (!hasDeal(deal)) return manual;
+  return { etiqueta: dealLabel, etiquetas: [dealLabel, ...manual.etiquetas] };
+}
+
 /** Atributos que el panel elige de una lista fija. */
 export const attributeOptions = {
   tamano: ["Pequeño", "Mediano", "Grande"],
@@ -68,8 +106,6 @@ export const catalogErrors = {
       "plant_visible_label",
       "La etiqueta visible debe ser una de las etiquetas asignadas.",
     ),
-  offerWithoutDiscount: () =>
-    new DomainError("invalid", "plant_offer_discount", "La etiqueta Oferta requiere un descuento mayor a cero."),
   invalidDiscount: () =>
     new DomainError("invalid", "plant_invalid_discount", "El descuento debe ser un entero entre 0 y 100."),
   foreignImage: () =>
@@ -109,7 +145,8 @@ function attribute(name: Attribute, value: string | null): string | null {
 /**
  * Arma una ficha válida. Reglas: nombre obligatorio, atributos de la lista,
  * etiquetas conocidas y sin repetir, la visible tiene que estar asignada (o no
- * haber ninguna), "oferta" exige descuento y el umbral de stock bajo es un entero >= 0.
+ * haber ninguna) y el umbral de stock bajo es un entero >= 0. Las etiquetas
+ * automáticas que lleguen ("oferta", "promo") se descartan: las pone la tienda.
  */
 export function plantDetails(
   input: Omit<PlantDetails, "etiqueta" | "etiquetas"> & { etiqueta: string | null; etiquetas: unknown[] },
@@ -117,15 +154,17 @@ export function plantDetails(
   if (!input.nombre.trim()) throw catalogErrors.nameRequired();
   if (input.etiqueta !== null && !isLabel(input.etiqueta)) throw catalogErrors.invalidLabel();
   if (!input.etiquetas.every(isLabel)) throw catalogErrors.invalidLabels();
-  const etiquetas = [...new Set(input.etiquetas)];
-  const etiqueta = input.etiqueta;
-  if (etiquetas.length ? etiqueta === null || !etiquetas.includes(etiqueta) : etiqueta !== null) {
+  const assigned = [...new Set(input.etiquetas)];
+  if (assigned.length ? input.etiqueta === null || !assigned.includes(input.etiqueta) : input.etiqueta !== null) {
     throw catalogErrors.visibleLabelNotAssigned();
   }
+  const { etiqueta, etiquetas } = manualLabels({ etiqueta: input.etiqueta, etiquetas: assigned }) as {
+    etiqueta: PlantLabel | null;
+    etiquetas: PlantLabel[];
+  };
   if (!Number.isInteger(input.discount) || input.discount < 0 || input.discount > 100) {
     throw catalogErrors.invalidDiscount();
   }
-  if (etiquetas.includes("oferta") && input.discount === 0) throw catalogErrors.offerWithoutDiscount();
   if (
     input.stockMinimo !== undefined &&
     (!Number.isInteger(input.stockMinimo) || input.stockMinimo < 0 || input.stockMinimo > maxStock)
