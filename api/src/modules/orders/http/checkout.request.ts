@@ -5,6 +5,12 @@ import type { PlaceOrderInput } from "../application/place-order.js";
 const isCoordinate = (value: unknown, limit: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= -limit && value <= limit;
 
+/** Con código de área son 10 dígitos o más; 15 es el máximo internacional y 50 lo que entra en la columna. */
+const isPhone = (value: string): boolean => {
+  const digits = value.replace(/\D/g, "").length;
+  return value.length <= 50 && digits >= 10 && digits <= 15;
+};
+
 /** Valida el body del checkout (frontera del sistema) y lo pasa al formato del caso de uso. */
 export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
   const { items, combos = [], customer, paymentMethod } = (body ?? {}) as Record<string, unknown>;
@@ -24,8 +30,9 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
   ) {
     throw new HttpError(400, "customer nombre and direccion are required.");
   }
-  if (contact.telefono !== undefined && typeof contact.telefono !== "string") {
-    throw new HttpError(400, "customer telefono must be a string.");
+  // Sin teléfono no hay forma de coordinar la entrega. El mensaje lo ve el cliente en el checkout.
+  if (typeof contact.telefono !== "string" || !isPhone(contact.telefono.trim())) {
+    throw new HttpError(400, "Ingresá tu WhatsApp con código de área.");
   }
   if (contact.detalleUbicacion !== undefined && typeof contact.detalleUbicacion !== "string") {
     throw new HttpError(400, "customer detalleUbicacion must be a string.");
@@ -75,7 +82,7 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
     customer: {
       nombre: contact.nombre.trim(),
       direccion: contact.direccion.trim(),
-      telefono: contact.telefono?.trim() || undefined,
+      telefono: contact.telefono.trim(),
       detalleUbicacion: contact.detalleUbicacion?.trim() || undefined,
       latitude: hasCoordinates ? (contact.latitude as number) : undefined,
       longitude: hasCoordinates ? (contact.longitude as number) : undefined,

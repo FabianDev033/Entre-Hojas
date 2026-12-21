@@ -51,6 +51,19 @@ function formatMoney(value: number) {
   return `$ ${Math.round(value).toLocaleString("es-AR")}`;
 }
 
+function WhatsappButton({ orderId, className }: { orderId: number; className: string }) {
+  return (
+    <a
+      href={whatsappLink(`¡Hola! Hice el pedido #${orderId} en Entre Hojas.`)}
+      target="_blank"
+      rel="noreferrer"
+      className={`items-center justify-center gap-2 rounded-full bg-primary-dark px-6 py-3 font-Manrope text-base text-white transition-colors hover:bg-primary-darkest ${className}`}>
+      <img src={Whatsapp} alt="" className="size-5 rounded-full" />
+      Escribir por WhatsApp
+    </a>
+  );
+}
+
 export default function Order() {
   const { trackingCode } = useParams();
   const navigate = useNavigate();
@@ -124,7 +137,16 @@ export default function Order() {
           </div>
           <h1 className="mt-3 font-Outfit text-2xl font-semibold text-primary-darkest sm:text-3xl">{title}</h1>
           <p className="mt-1 font-Manrope text-sm text-primary-darkest/60">Pedido #{order.id} · {date}</p>
-
+          {order.estado === "pendiente" && (
+            <p className="mt-3 max-w-sm font-Manrope text-base text-primary-darkest">
+              {order.cliente.telefono
+                ? "Te escribimos por WhatsApp para coordinar la entrega."
+                : "Escribinos por WhatsApp para coordinar la entrega."}{" "}
+              Pagás al recibir.
+            </p>
+          )}
+          {/* Hasta lg va acá arriba: al pie lo tapaba el menú de abajo. */}
+          <WhatsappButton orderId={order.id} className="mt-4 flex w-full sm:w-auto lg:hidden" />
         </section>
 
         <div className="relative border-t-4 border border-bg-order before:absolute before:-left-3 before:-top-3 before:size-6 before:rounded-full before:bg-bg-order after:absolute after:-right-3 after:-top-3 after:size-6 after:rounded-full after:bg-bg-order" />
@@ -192,14 +214,7 @@ export default function Order() {
       </article>
 
       <div className="mt-6 flex w-full max-w-2xl flex-col gap-3 sm:flex-row">
-        <a
-          href={whatsappLink(`¡Hola! Hice el pedido #${order.id} en Entre Hojas.`)}
-          target="_blank"
-          rel="noreferrer"
-          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary-dark px-6 py-3 font-Manrope text-base text-white transition-colors hover:bg-primary-darkest">
-          <img src={Whatsapp} alt="" className="size-5 rounded-full" />
-          Escribir por WhatsApp
-        </a>
+        <WhatsappButton orderId={order.id} className="hidden flex-1 lg:flex" />
         <button
           type="button"
           onClick={() => void sharePage({ title: `Pedido #${order.id} · Entre Hojas` })}

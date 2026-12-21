@@ -38,7 +38,7 @@ test("a hidden plant leaves the store but stays in the panel, and checkout rejec
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         items: [{ plantId: plant.id, quantity: 1 }],
-        customer: { nombre: customerName, direccion: "Prueba", latitude: -33.3, longitude: -66.3 },
+        customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Prueba", latitude: -33.3, longitude: -66.3 },
         paymentMethod: "efectivo",
       }),
     });

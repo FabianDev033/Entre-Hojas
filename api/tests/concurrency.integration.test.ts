@@ -13,7 +13,7 @@ test("two buyers race for the last unit and a double cancel restores stock once"
   const order = () =>
     container.placeOrder.execute({
       items: [{ plantId: plant.id, quantity: 1 }],
-      customer: { nombre: customerName, direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
+      customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
       paymentMethod: "efectivo",
     });
   try {

@@ -4,7 +4,7 @@ import { parseCheckoutRequest } from "../../src/modules/orders/http/checkout.req
 
 const body = (customer: Record<string, unknown>) => ({
   items: [{ plantId: 1, quantity: 1 }],
-  customer: { nombre: "Cliente", direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes", ...customer },
+  customer: { nombre: "Cliente", telefono: "2657 55-1234", direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes", ...customer },
   paymentMethod: "efectivo",
 });
 
@@ -27,4 +27,12 @@ test("coordinates go together and must be valid", () => {
     assert.throws(() => parseCheckoutRequest(body(coords)), /latitude and longitude/);
   }
   assert.throws(() => parseCheckoutRequest(body({ direccion: "x".repeat(301) })), /too long/);
+});
+
+test("the phone is required, with area code, so the delivery can be arranged by WhatsApp", () => {
+  for (const telefono of [undefined, null, "", "   ", 2657551234, "55-1234", "sin número", "1".repeat(16), `2657551234${" ".repeat(50)}1`]) {
+    assert.throws(() => parseCheckoutRequest(body({ telefono })), /WhatsApp/);
+  }
+  assert.equal(parseCheckoutRequest(body({ telefono: " 2657 55-1234 " })).customer.telefono, "2657 55-1234");
+  assert.equal(parseCheckoutRequest(body({ telefono: "+54 9 2657 55-1234" })).customer.telefono, "+54 9 2657 55-1234");
 });

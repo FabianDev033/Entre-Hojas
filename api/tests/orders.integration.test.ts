@@ -25,7 +25,7 @@ test(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           items: [{ plantId: plant.id, quantity: 2 }],
-          customer: { nombre: customerName, direccion: "Calle 1", detalleUbicacion: "timbre", latitude: -33.5, longitude: -65.5 },
+          customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 1", detalleUbicacion: "timbre", latitude: -33.5, longitude: -65.5 },
           paymentMethod: "transferencia",
         }),
       });
@@ -90,7 +90,7 @@ test(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           items: [{ plantId: plant.id, quantity: 1 }],
-          customer: { nombre: customerName, direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes" },
+          customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes" },
           paymentMethod: "efectivo",
         }),
       });
