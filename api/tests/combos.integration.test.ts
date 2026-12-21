@@ -59,7 +59,7 @@ test("a combo is managed from the panel, sold with its plants' stock and restore
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         ...body,
-        customer: { nombre: customerName, direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
+        customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
         paymentMethod: "efectivo",
       }),
     });

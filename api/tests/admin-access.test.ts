@@ -133,7 +133,7 @@ test("catalog, checkout and customer order pages remain public", async () => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       items: [{ plantId: 1, quantity: 1 }],
-      customer: { nombre: "Cliente", direccion: "Calle 1", latitude: 0, longitude: 0 },
+      customer: { nombre: "Cliente", telefono: "2657 55-1234", direccion: "Calle 1", latitude: 0, longitude: 0 },
       paymentMethod: "efectivo",
     }),
   });

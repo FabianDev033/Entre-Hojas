@@ -30,7 +30,7 @@ test("availability persists without changing stock and checkout rejects disabled
   };
   const checkout = (items: { plantId: number; quantity: number }[]) => fetch(`${base}/api/ordenes/checkout`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ items, customer: { nombre: customerName, direccion: "Prueba", latitude: -33.3, longitude: -66.3 }, paymentMethod: "efectivo" }),
+    body: JSON.stringify({ items, customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Prueba", latitude: -33.3, longitude: -66.3 }, paymentMethod: "efectivo" }),
   });
   try {
     const body = new FormData();

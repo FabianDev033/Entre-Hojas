@@ -10,7 +10,7 @@ const tones: Record<NoticeTone, string> = {
   warning: "border-warn/40 bg-warn/10 text-warn",
 };
 
-function NoticeIcon({ tone }: { tone: NoticeTone }) {
+export function NoticeIcon({ tone }: { tone: NoticeTone }) {
   return (
     <svg
       aria-hidden="true"

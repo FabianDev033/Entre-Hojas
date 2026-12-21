@@ -23,7 +23,7 @@ test("an order that leaves a plant at its threshold shows it as low stock", {
     const { orderId } = await container.placeOrder.execute({
       // La misma planta en dos líneas: se suma.
       items: [{ plantId: plant.id, quantity: 1 }, { plantId: plant.id, quantity: 1 }],
-      customer: { nombre: customerName, direccion: "Calle 123", latitude: -34.6, longitude: -58.4 },
+      customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 123", latitude: -34.6, longitude: -58.4 },
       paymentMethod: "efectivo",
     });
 
