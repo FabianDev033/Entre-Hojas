@@ -301,3 +301,17 @@ body {
 .pac-container {
   z-index: 60;
 }
+
+/* Ticket de la orden: cada mitad tiene dos esquinas redondeadas y dos muescas transparentes. */
+@utility ticket-top {
+  border-radius: 1.5rem 1.5rem 0 0;
+  background:
+    radial-gradient(circle at 0 100%, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) right / 51% 100% no-repeat;
+}
+@utility ticket-bottom {
+  border-radius: 0 0 1.5rem 1.5rem;
+  background:
+    radial-gradient(circle at 0 0, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) right / 51% 100% no-repeat;
+}
