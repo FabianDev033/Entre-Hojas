@@ -12,7 +12,7 @@
 
 - Root Directory: `client`. Todo lo demás lo define `client/vercel.json`: instala pnpm 11.11.0 fuera del proyecto, corre `pnpm build` y publica `dist/`.
 - `vercel.json` reenvía `/api/*` a la API de Railway y el resto a `index.html` (rutas de React Router).
-- Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY`. Son de build: si cambian, hay que redeployar.
+- Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY` (con Places, Geocoding y Maps JavaScript API habilitadas, para el pin del checkout). Son de build: si cambian, hay que redeployar.
 
 Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 
@@ -29,6 +29,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 | `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
 | `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
 | `NODE_ENV` | `production` |
+| `TRUST_PROXY` | Sin definir (por defecto `true`): la IP del cliente sale de `X-Forwarded-For`, para el límite de pedidos del checkout |
 | `IMAGE_STORAGE` | `r2` |
 | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Del bucket de R2 y su token "Object Read & Write" |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | De `pnpm push:keys`; no cambiarlas después |
@@ -41,7 +42,6 @@ El primer usuario del panel se crea con `pnpm create-user` apuntando a la base d
 
 - Bucket con acceso público. Hoy se usa la URL `r2.dev`, que Cloudflare limita y recomienda solo para desarrollo.
 - Con dominio propio: conectarlo al bucket y actualizar `R2_PUBLIC_URL`. Las fotos ya subidas guardan la URL completa con la que se subieron: siguen funcionando mientras `r2.dev` esté activo, pero la API ya no las borra del bucket al eliminarlas (no coinciden con el prefijo nuevo).
-- `IMAGE_STORAGE=cloudflare` usa Cloudflare Images (pago) en lugar de R2, si algún día hacen falta variantes automáticas.
 
 ## Checklist de una versión
 

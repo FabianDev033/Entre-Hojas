@@ -34,14 +34,14 @@ En `api/.env` completá como mínimo:
 
 Los `DB_*` del ejemplo ya coinciden con `docker-compose.yml`. `IMAGE_STORAGE=local` guarda las fotos en `api/uploads/`.
 
-En `client/.env`, dejá `VITE_API_URL` vacío: Vite reenvía `/api` y `/uploads` a la API en el puerto 3000. `VITE_GOOGLE_MAPS_API_KEY` solo hace falta para buscar direcciones en el checkout.
+En `client/.env`, dejá `VITE_API_URL` vacío: Vite reenvía `/api` y `/uploads` a la API en el puerto 3000. `VITE_GOOGLE_MAPS_API_KEY` solo hace falta para buscar direcciones y poner el pin en el checkout; sin ella, la dirección se escribe a mano.
 
 ## Base de datos
 
 ```sh
 docker compose up -d          # MySQL 8 en 127.0.0.1:3306
 pnpm --dir api db:migrate     # aplica solo las migraciones pendientes
-pnpm --dir api db:seed        # catálogo de 15 plantas, órdenes y una compra inventadas + admin
+pnpm --dir api db:seed        # catálogo de 15 plantas, órdenes, una compra y un combo inventados + admin
 ```
 
 Para empezar de cero: `docker compose down -v` borra el volumen de MySQL; después repetí migrate y seed.

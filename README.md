@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="Logo de Entre Hojas" width="96" />
+  <img src="client/public/pwa/icon-192.png" alt="Logo de Entre Hojas" width="88" />
 </p>
 
 <h1 align="center">Entre Hojas</h1>
@@ -19,12 +19,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/tienda-inicio-desk.png" alt="Inicio de la tienda en escritorio con la oferta destacada, las categorías y el catálogo" width="900" />
+  <img src="docs/assets/portada-tienda.webp" alt="La tienda en una notebook y la ficha de la Monstera Deliciosa en un celular" width="900" />
 </p>
 
-El cliente arma su pedido desde el celular y **paga cuando lo recibe**: la tienda no cobra online ni hace envíos por correo. El dueño del vivero maneja todo desde un panel que se instala como app en su celular: le avisa al instante cuando entra una orden o cuando una planta se está quedando sin stock.
+El cliente arma su pedido desde el celular y **paga cuando lo recibe**: no hay cobro online ni envíos por correo. El vivero recibe la orden al instante en un panel que se instala como app en el celular, coordina la entrega por WhatsApp y lleva el stock, las ofertas, los combos y las compras desde el mismo lugar.
 
-> Todas las capturas y los GIF usan los datos inventados de `pnpm db:seed`. Ningún cliente real aparece en este repositorio.
+> Todas las capturas y los GIF usan datos inventados (clientes, órdenes y compras de prueba). Ningún cliente real aparece en este repositorio.
 
 ## Contenido
 
@@ -42,71 +42,96 @@ El cliente arma su pedido desde el celular y **paga cuando lo recibe**: la tiend
 
 <table>
   <tr>
-    <th>Comprar desde el celu con una oferta 3 x $</th>
-    <th>Panel en el celu del dueño</th>
+    <th width="50%">Comprar desde el celu</th>
+    <th width="50%">El panel en el celu del vivero</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/assets/demo-tienda.gif" alt="Demo de la tienda: se abre la Monstera en oferta, se eligen 3 unidades, se agregan al carrito y se ve el precio del pack" width="300" /></td>
-    <td align="center"><img src="docs/assets/demo-panel-celu.gif" alt="Demo del panel en el celular: ganancias del mes, órdenes en proceso y filtro de stock bajo" width="300" /></td>
+    <td align="center"><img src="docs/assets/demos/tienda-celu.gif" alt="Compra en el celular: oferta 2 x $32.000, carrito, datos de contacto y pedido recibido" width="300" /></td>
+    <td align="center"><img src="docs/assets/demos/admin-celu.gif" alt="Panel en el celular: dashboard, una orden nueva que entra en vivo y carga rápida de stock" width="300" /></td>
+  </tr>
+  <tr>
+    <td>Oferta por cantidad, carrito, checkout con WhatsApp y la página del pedido.</td>
+    <td>Dashboard, una orden que entra en vivo con su aviso y stock sumado en dos toques.</td>
   </tr>
 </table>
 
-**Órdenes en vivo.** Una compra nueva aparece sola en el tablero (con aviso), se abre para ver la entrega y se arrastra a "Listo para envío".
+**En la compu.** El panel recibe una orden en vivo, se arrastra a "Listo para envío", se suma stock a dos plantas de una vez y se pasa al tema oscuro.
 
 <p align="center">
-  <img src="docs/assets/demo-ordenes-en-vivo.gif" alt="Demo del tablero de órdenes: entra una orden nueva en vivo y se arrastra a la columna Listo para envío" width="800" />
+  <img src="docs/assets/demos/admin-compu.gif" alt="Panel en escritorio: historial del dashboard, orden nueva en vivo arrastrada de columna, stock en grupo y tema oscuro" width="820" />
 </p>
+
+<details>
+<summary><b>La compra completa en escritorio</b></summary>
+<br />
+<p align="center">
+  <img src="docs/assets/demos/tienda-compu.gif" alt="Compra en escritorio: inicio, ficha con oferta, carrito y checkout" width="820" />
+</p>
+</details>
 
 ## Funcionalidades
 
 ### Tienda
 
 - **Catálogo por familias** con imagen propia de cada familia, búsqueda y etiquetas (nuevo, volvió, últimos, edición limitada…).
-- **Ficha de cada planta** con galería, cuidados, luz, tamaño y si es apta para mascotas.
-- **Ofertas por cantidad** del tipo "3 x $25.000": la destacada ocupa el inicio y el botón "Elegir 3 unidades" arma el pack. El precio lo calcula el servidor en el checkout.
-- **Carrito y checkout** con dirección en el mapa (Google Maps). El cliente elige cómo va a pagar al recibir: efectivo, transferencia o Mercado Pago.
-- **Seguimiento del pedido** con un link privado (código aleatorio, no expone datos de otras órdenes).
-- **Responsive de verdad**: diseño propio para celular, tablet y escritorio, probado en celus angostos (360 px) y con letra agrandada. Esqueletos de carga y transiciones suaves que respetan "reducir movimiento".
+- **Ofertas por cantidad** del tipo "2 x $32.000" y **combos** de plantas a precio fijo, con su ficha y un carrusel en el inicio. La etiqueta de oferta se pone sola cuando una planta tiene descuento, oferta o está en un combo.
+- **Ficha de cada planta** con galería a pantalla completa con zoom, cuidados, luz, tamaño, si es apta para mascotas y los combos en los que está.
+- **Checkout simple**: nombre, WhatsApp (obligatorio), dirección escrita a mano o con un pin en el mapa para barrios sin calles, y cómo va a pagar al recibir (efectivo, transferencia o Mercado Pago). Los errores se marcan en cada campo.
+- **Página del pedido** con un link privado: lo que pidió, el total y el aviso de que le escriben por WhatsApp.
+- **Responsive de verdad**: diseño propio para celular, tablet y escritorio, probado en celus angostos, con letra agrandada y en Safari de iPhone. Esqueletos de carga y transiciones suaves que respetan "reducir movimiento".
 
 ### Panel de administración
 
-- **Instalable como app (PWA)** en el celular del dueño, con navegación inferior pensada para una mano.
-- **Órdenes en vivo** por Server-Sent Events: tablero por columnas en escritorio y lista por estado en el celu. Flujo `pendiente → listo → enviado → confirmado`, con cancelación que devuelve el stock.
-- **Notificaciones push** al celular cuando entra una orden nueva o una planta cruza su umbral de stock bajo.
-- **Productos**: alta y edición con fotos (comprimidas en el navegador), miniatura para la tarjeta, visible u oculto en la tienda, habilitado o sin stock, y carga rápida de stock.
-- **Stock bajo**: umbral por planta y filtro "Stock bajo" en la lista.
-- **Ofertas**: una por planta, con cupo de packs y fecha de fin opcionales, y una destacada para el inicio.
-- **Familias** con su imagen para las categorías de la tienda.
+- **Instalable como app (PWA)** en el celular, con navegación inferior pensada para una mano y **tema claro u oscuro**.
+- **Órdenes en vivo** por Server-Sent Events: columnas por estado en escritorio y pestañas en el celu, filtro por ciudad, punto en las órdenes que todavía no se abrieron y arrastrar para cambiar de estado. Flujo `pendiente → listo → enviado → confirmado`; cancelar devuelve el stock.
+- **Mensaje de WhatsApp listo** para cada estado de la orden, con botón para abrir el chat o copiar el texto.
+- **Notificaciones push** al celular cuando entra una orden o una planta cruza su umbral de stock bajo.
+- **Productos**: alta y edición con fotos (comprimidas en el navegador), miniatura para la tarjeta, visible u oculto, habilitado o sin stock.
+- **Pantalla de stock** ordenada por prioridad (stock bajo primero) que guarda varias plantas juntas.
+- **Ofertas y combos** con cupo y fecha de fin opcionales, y destacados para el inicio.
 - **Compras a proveedores** que suman stock; editarlas o anularlas ajusta el inventario.
-- **Dashboard** con ventas, compras, ganancia y órdenes del mes contra el mes anterior.
+- **Dashboard** con ventas, órdenes, ticket promedio, ganancia, resumen de órdenes, stock bajo y el historial de los últimos 12 meses.
 
 ## Capturas
 
+<p align="center">
+  <img src="docs/assets/portada-administracion.webp" alt="Dashboard del panel en una notebook y una orden abierta en el celular" width="900" />
+</p>
+
 <table>
   <tr>
-    <td><img src="docs/assets/admin-dashboard-desk.png" alt="Dashboard del panel en escritorio" /></td>
-    <td><img src="docs/assets/admin-ordenes-desk.png" alt="Tablero de órdenes por estado en escritorio" /></td>
+    <td width="50%"><img src="docs/assets/panel/ordenes-compu.webp" alt="Tablero de órdenes por estado" /></td>
+    <td width="50%"><img src="docs/assets/panel/stock-compu.webp" alt="Pantalla de stock por prioridad" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Dashboard</sub></td>
-    <td align="center"><sub>Tablero de órdenes</sub></td>
+    <td align="center"><sub>Órdenes por estado, con filtro por ciudad</sub></td>
+    <td align="center"><sub>Stock por prioridad, con guardado en grupo</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/admin-productos-desk.png" alt="Lista de productos con marcas de stock bajo y ofertas" /></td>
-    <td><img src="docs/assets/tienda-ficha-desk.png" alt="Ficha de la Monstera Deliciosa con la oferta por cantidad" /></td>
+    <td><img src="docs/assets/panel/combos-compu.webp" alt="Lista de combos del panel" /></td>
+    <td><img src="docs/assets/panel/dashboard-historial-compu.webp" alt="Dashboard con el historial de 12 meses" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Productos con stock bajo y ofertas</sub></td>
-    <td align="center"><sub>Ficha de planta con oferta</sub></td>
+    <td align="center"><sub>Combos</sub></td>
+    <td align="center"><sub>Historial de 12 meses</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/tienda/combo-compu.webp" alt="Ficha de un combo en la tienda" /></td>
+    <td><img src="docs/assets/tienda/checkout-compu.webp" alt="Checkout en escritorio" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Ficha de un combo</sub></td>
+    <td align="center"><sub>Checkout</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/assets/tienda-inicio-celu.png" alt="Inicio de la tienda en el celular" width="220" />
-  <img src="docs/assets/admin-dashboard-celu.png" alt="Dashboard del panel en el celular" width="220" />
-  <img src="docs/assets/admin-ordenes-celu.png" alt="Órdenes por estado en el celular" width="220" />
-  <img src="docs/assets/admin-productos-celu.png" alt="Productos en el celular" width="220" />
+  <img src="docs/assets/celus-tienda.webp" alt="Cuatro pantallas de la tienda en celulares: inicio, ficha, carrito y pedido recibido" width="900" />
+  <img src="docs/assets/celus-administracion.webp" alt="Cuatro pantallas del panel en celulares: dashboard, orden abierta, stock y combos" width="900" />
+  <img src="docs/assets/portada-tema-oscuro.webp" alt="El panel en tema oscuro en notebook y celular" width="900" />
 </p>
+
+Todas las pantallas, en escritorio y celular, están en [docs/capturas.md](docs/capturas.md).
 
 ## Stack
 
@@ -115,7 +140,8 @@ El cliente arma su pedido desde el celular y **paga cuando lo recibe**: la tiend
 | Cliente (`client/`) | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Recharts, dnd-kit, react-toastify |
 | API (`api/`) | Node.js 22, Express 5, TypeScript, Drizzle ORM + drizzle-kit, mysql2, web-push, aws4fetch (R2) |
 | Datos | MySQL 8 (local con Docker Compose, producción en Railway) |
-| Imágenes | Carpeta local en desarrollo, Cloudflare R2 en producción (Cloudflare Images como alternativa) |
+| Imágenes | Carpeta local en desarrollo, Cloudflare R2 en producción |
+| Mapas | Google Maps (búsqueda de direcciones y pin del checkout) |
 | Calidad | ESLint, `tsc --noEmit`, tests con `node:test` (unitarios con fakes en memoria e integración contra MySQL), GitHub Actions |
 
 ## Arquitectura
@@ -126,7 +152,7 @@ La API está organizada en **módulos hexagonales** (puertos y adaptadores). Cad
 api/src/
 ├── modules/
 │   ├── orders/          # checkout, estados, seguimiento, eventos en vivo
-│   ├── catalog/         # plantas, stock, ofertas, familias, imágenes
+│   ├── catalog/         # plantas, stock, ofertas, combos, familias, imágenes
 │   ├── purchases/       # compras a proveedores
 │   ├── statistics/      # dashboard (consultas de solo lectura)
 │   ├── notifications/   # push al celular del panel
@@ -134,15 +160,16 @@ api/src/
 │       ├── domain/          # reglas puras: sin Express ni base de datos
 │       ├── application/     # casos de uso y puertos (interfaces)
 │       ├── infrastructure/  # adaptadores: MySQL con Drizzle, R2, web-push…
-│       └── http/            # validación del request y rutas de Express
-├── shared/              # Money (centavos), DomainError, UnitOfWork, manejo de errores
+│       └── http/            # validación del request y router (fábrica que recibe sus casos de uso)
+├── shared/              # Money (centavos), DomainError, UnitOfWork, errores HTTP, límite por IP
 ├── main/container.ts    # arma las dependencias a mano (inyección sin framework)
+├── app.ts               # createApp(container): los tests de HTTP le pasan stubs
 └── db/                  # schema.ts (fuente de verdad), migrate.ts, seed.ts
 ```
 
-- Las reglas del negocio (precio con oferta, flujo de estados, stock bajo) se prueban en `api/tests/unit` sin base de datos.
-- Las escrituras que tocan varias tablas (checkout, compras, cancelaciones) corren en una transacción con `UnitOfWork`.
-- Los módulos se comunican por eventos de dominio: `order.placed` alimenta el tablero en vivo (SSE) y las notificaciones push.
+- Las reglas del negocio (precio con oferta y combos, flujo de estados, stock bajo, etiquetas automáticas) se prueban en `api/tests/unit` sin base de datos.
+- Las escrituras que tocan varias tablas (checkout, compras, cancelaciones, stock en grupo) corren en una transacción con `UnitOfWork`.
+- Los módulos se avisan por eventos: una orden nueva alimenta el tablero en vivo (SSE) y las notificaciones push.
 
 Más detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
@@ -173,7 +200,7 @@ cp client/.env.example client/.env  # VITE_API_URL vacío usa el proxy de Vite
 # Base de datos
 docker compose up -d                # MySQL 8 en el puerto 3306
 pnpm --dir api db:migrate           # aplica las migraciones pendientes
-pnpm --dir api db:seed              # 15 plantas, órdenes y una compra de prueba + usuario admin
+pnpm --dir api db:seed              # catálogo, órdenes, una compra y un combo de prueba + usuario admin
 
 # API (3000) y cliente (5173) juntos
 pnpm dev
@@ -194,7 +221,6 @@ Para probar desde el celu en la misma red, las notificaciones push o el import m
 | `api/` | `pnpm import-plants -- <csv> [--dry-run]` | Alta masiva de plantas desde un CSV ([cómo](api/import/README.md)) |
 | `api/` | `pnpm create-user` | Crea un usuario del panel |
 | `api/` | `pnpm push:keys` | Genera las claves VAPID para las notificaciones push |
-| raíz | `node docs/demo/capturar.cjs` | Renueva las capturas y los GIF de este README ([cómo](docs/capturas.md)) |
 
 La CI corre en cada PR: lint, typecheck y tests unitarios de la API, tests de integración contra un MySQL de servicio, y lint + build del cliente. `main` está protegida y solo acepta PRs con los checks en verde.
 
@@ -219,9 +245,9 @@ Variables, pasos y checklist en [docs/despliegue.md](docs/despliegue.md).
 | --- | --- |
 | [Desarrollo local](docs/desarrollo.md) | Instalación, variables, base de datos, tests, celu en la red local, push |
 | [Arquitectura](docs/arquitectura.md) | Módulos, capas, eventos, cómo sumar un caso de uso |
-| [Reglas de negocio](docs/reglas-de-negocio.md) | Estados de órdenes, stock, ofertas, visibilidad, compras, estadísticas |
+| [Reglas de negocio](docs/reglas-de-negocio.md) | Órdenes, stock, ofertas, combos, etiquetas, compras, estadísticas |
 | [Despliegue](docs/despliegue.md) | Vercel, Railway, R2 y variables de producción |
-| [Capturas y GIF](docs/capturas.md) | Cómo regenerar las imágenes de este README |
+| [Capturas](docs/capturas.md) | Galería completa y cómo renovar las imágenes |
 | [Importar plantas](api/import/README.md) | Carga masiva del catálogo desde un CSV |
 
 ## Equipo
