@@ -360,6 +360,7 @@ export default function Checkout() {
                 type="text"
                 id="nombre"
                 autoComplete="name"
+                maxLength={100}
                 placeholder="Nombre completo"
                 aria-label="Nombre completo"
                 aria-required="true"

@@ -2,6 +2,10 @@ import { HttpError } from "../../../shared/http/http-error.js";
 import { paymentMethods, type PaymentMethod } from "../domain/order.js";
 import type { PlaceOrderInput } from "../application/place-order.js";
 
+/** Largos de las columnas `clientes.nombre` y `ordenes.detalle_ubicacion`. */
+const maxNameLength = 100;
+const maxLocationDetailsLength = 255;
+
 const isCoordinate = (value: unknown, limit: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= -limit && value <= limit;
 
@@ -30,12 +34,18 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
   ) {
     throw new HttpError(400, "customer nombre and direccion are required.");
   }
+  if (contact.nombre.trim().length > maxNameLength) {
+    throw new HttpError(400, `El nombre puede tener hasta ${maxNameLength} caracteres.`);
+  }
   // Sin teléfono no hay forma de coordinar la entrega. El mensaje lo ve el cliente en el checkout.
   if (typeof contact.telefono !== "string" || !isPhone(contact.telefono.trim())) {
     throw new HttpError(400, "Ingresá tu WhatsApp con código de área.");
   }
   if (contact.detalleUbicacion !== undefined && typeof contact.detalleUbicacion !== "string") {
     throw new HttpError(400, "customer detalleUbicacion must be a string.");
+  }
+  if ((contact.detalleUbicacion?.trim().length ?? 0) > maxLocationDetailsLength) {
+    throw new HttpError(400, `El detalle de la ubicación puede tener hasta ${maxLocationDetailsLength} caracteres.`);
   }
   // Las coordenadas son opcionales (dirección escrita a mano, sin pin), pero van las dos juntas.
   const hasCoordinates = contact.latitude != null || contact.longitude != null;

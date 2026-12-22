@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import multer from "multer";
 import { DomainError, type DomainErrorKind } from "../domain/domain-error.js";
+import { loggableError } from "../infrastructure/mysql/loggable-error.js";
 import { HttpError } from "./http-error.js";
 
 const statusByKind: Record<DomainErrorKind, number> = {
@@ -10,6 +11,12 @@ const statusByKind: Record<DomainErrorKind, number> = {
   conflict: 409,
   rate_limited: 429,
 };
+
+/** Errores 4xx de Express y body-parser (JSON roto, URL mal codificada, body enorme): la culpa es del pedido. */
+function badRequestStatus(error: unknown): number | null {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" && status >= 400 && status < 500 ? status : null;
+}
 
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
   if (error instanceof multer.MulterError) {
@@ -25,6 +32,8 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
   if (error instanceof HttpError) {
     return response.status(error.statusCode).json({ error: error.message });
   }
-  console.error(error);
+  const status = badRequestStatus(error);
+  if (status !== null) return response.status(status).json({ error: "Invalid request." });
+  console.error(loggableError(error));
   return response.status(500).json({ error: "Internal server error." });
 };
