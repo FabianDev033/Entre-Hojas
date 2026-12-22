@@ -1,5 +1,5 @@
-import { HttpError } from "../../../utils/http-error.js";
-import { Money } from "../../../shared/domain/money.js";
+import { HttpError } from "../../../shared/http/http-error.js";
+import { parseMoney } from "../../../shared/http/money.request.js";
 import type { QuantityOffer } from "../domain/offer.js";
 
 // Validación de forma del formulario de oferta (frontera). Las reglas de negocio
@@ -15,14 +15,7 @@ export function parseOffer(body: unknown): QuantityOffer {
   }
   const { cantidad, precio, activa, destacada, hasta, cupo } = input;
   if (typeof cantidad !== "number") throw new HttpError(400, "La cantidad debe ser un número.");
-  if (
-    typeof precio !== "number" ||
-    !Number.isFinite(precio) ||
-    precio > 99_999_999.99 ||
-    Math.abs(precio * 100 - Math.round(precio * 100)) > 0.00001
-  ) {
-    throw new HttpError(400, "El precio del pack debe ser un número con hasta dos decimales.");
-  }
+  const packPrice = parseMoney(precio, "El precio del pack debe ser un número con hasta dos decimales.");
   if (typeof activa !== "boolean") throw new HttpError(400, "activa debe ser verdadero o falso.");
   if (destacada !== undefined && typeof destacada !== "boolean") {
     throw new HttpError(400, "destacada debe ser verdadero o falso.");
@@ -35,7 +28,7 @@ export function parseOffer(body: unknown): QuantityOffer {
   }
   return {
     quantity: cantidad,
-    packPrice: Money.fromCents(Math.round(precio * 100)),
+    packPrice,
     active: activa,
     featured: destacada ?? false,
     endsOn: hasta || null,

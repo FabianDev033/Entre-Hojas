@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Request, Response } from "express";
 import { sameOriginWrites } from "../../src/shared/http/same-origin-writes.js";
+import { rateLimit } from "../../src/shared/http/rate-limit.js";
 import { sessionCookieSameSite } from "../../src/modules/auth/http/session-cookie.js";
 
 const run = (method: string, origin?: string) => {
@@ -38,4 +39,31 @@ test("SESSION_COOKIE_SAMESITE acepta lax, strict o none", () => {
   assert.equal(sessionCookieSameSite({}), "lax");
   assert.equal(sessionCookieSameSite({ SESSION_COOKIE_SAMESITE: "None" }), "none");
   assert.throws(() => sessionCookieSameSite({ SESSION_COOKIE_SAMESITE: "off" }), /inválido/);
+});
+
+test("el límite por IP corta con 429 y se reinicia al pasar la ventana", () => {
+  let now = 0;
+  const limiter = rateLimit({ limit: 2, windowMs: 1000, message: "Esperá", now: () => now });
+  const hit = (ip: string) => {
+    let status = 200;
+    let retryAfter: string | undefined;
+    const response = {
+      setHeader: (_name: string, value: string) => (retryAfter = value),
+      status(code: number) {
+        status = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    } as unknown as Response;
+    limiter({ ip } as Request, response, () => {});
+    return { status, retryAfter };
+  };
+  assert.equal(hit("1.1.1.1").status, 200);
+  assert.equal(hit("1.1.1.1").status, 200);
+  assert.deepEqual(hit("1.1.1.1"), { status: 429, retryAfter: "1" });
+  assert.equal(hit("2.2.2.2").status, 200, "otra IP tiene su propio cupo");
+  now = 1000;
+  assert.equal(hit("1.1.1.1").status, 200);
 });

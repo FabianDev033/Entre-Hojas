@@ -23,7 +23,7 @@ test("an order that leaves a plant at its threshold shows it as low stock", {
     const { orderId } = await container.placeOrder.execute({
       // La misma planta en dos líneas: se suma.
       items: [{ plantId: plant.id, quantity: 1 }, { plantId: plant.id, quantity: 1 }],
-      customer: { nombre: customerName, direccion: "Calle 123", latitude: -34.6, longitude: -58.4 },
+      customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 123", latitude: -34.6, longitude: -58.4 },
       paymentMethod: "efectivo",
     });
 
@@ -34,8 +34,13 @@ test("an order that leaves a plant at its threshold shows it as low stock", {
     assert.equal(after?.stock, 3);
     assert.equal(after?.stockMinimo, 3);
     assert.equal(after?.stockBajo, true);
+    // El dashboard la muestra en "Stock bajo" con su mínimo.
+    const dashboard = await container.getDashboard.execute();
+    assert.deepEqual(
+      dashboard.lowStock.find((row) => row.id === plant.id),
+      { id: plant.id, nombre: plant.nombre, stock: 3, stockMinimo: 3 },
+    );
   } finally {
-    await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

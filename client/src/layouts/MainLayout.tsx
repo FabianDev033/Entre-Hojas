@@ -1,8 +1,8 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { Footer, Header, LeafGradientBackground } from "../Components/common";
+import { Footer, Header, LeafGradientBackground, SiteFooter } from "../Components/common";
 import { ScrollToTop } from "../Components/mainLayout";
 import { isStandalone } from "../utils/displayMode";
-import { leafBackgroundFor } from "../utils/leafBackground";
+import { leafBackgroundFor, leafBackgroundIsShort } from "../utils/leafBackground";
 export default function MainLayout() {
   const location = useLocation();
   const isCartPage = location.pathname === "/cart";
@@ -14,12 +14,13 @@ export default function MainLayout() {
 
   return (
     <>
-      <div className="relative isolate flex min-h-svh flex-col bg-bg-light">
+      <div className="relative isolate flex min-h-dvh flex-col bg-bg-light">
         <ScrollToTop />
         {leafBackground && (
           <LeafGradientBackground
             underHeader={false}
             desktopOnly={leafBackground === "desktop"}
+            short={leafBackgroundIsShort(location.pathname)}
           />
         )}
         <Header />
@@ -30,6 +31,7 @@ export default function MainLayout() {
             <Outlet />
           </div>
         </main>
+        {!isCartPage && !isCheckoutPage && <SiteFooter />}
         {!isCartPage && !isCheckoutPage && <Footer />}
       </div>
     </>

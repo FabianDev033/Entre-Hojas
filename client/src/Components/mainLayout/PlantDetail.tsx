@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import * as Images from "../../assets/images";
 import {
   Search,
@@ -12,13 +12,15 @@ import {
   Close,
 } from "../../assets/icons";
 import React from "react";
-import { DiscountBadge, FadeInImage, PlantDetailSkeleton } from "../common";
+import { ComboCollage, DiscountBadge, FadeInImage, ImageViewer, PlantDetailSkeleton } from "../common";
+import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import ProductSearch from "../common/ProductSearch";
 import { productImageUrl } from "../../utils/productImage";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { sharePage } from "../../utils/sharePage";
 import {
   discountedUnit,
   priceWithOffer,
@@ -52,7 +54,15 @@ interface Plant {
   imagenes: PlantImage[];
   /** Oferta por cantidad disponible hoy, si tiene. */
   oferta?: StoreOffer | null;
+  /** Combos a la venta y con stock que llevan esta planta. */
+  combos?: ComboCard[];
 }
+
+const sharePlant = (name: string) =>
+  sharePage({
+    title: `${name} · Entre Hojas`,
+    text: `Mirá esta ${name} en Entre Hojas`,
+  });
 
 export default function PlantDetail({ id }: { id?: number }) {
   const navigate = useNavigate();
@@ -149,6 +159,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   ];
 
   const [currentImage, setCurrentImage] = useState(0);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const handleScroll = () => {
     if (!scrollRef.current) return;
@@ -235,8 +246,8 @@ export default function PlantDetail({ id }: { id?: number }) {
         <div
           className={`absolute inset-y-0 left-14 right-3 z-10 flex items-center gap-2 origin-right transition-[opacity,transform] duration-200 ease-out sm:left-16 sm:right-6 ${
             showSearch
-              ? "scale-x-100 opacity-100 w-7/12 ml-auto"
-              : "pointer-events-none scale-x-95 opacity-0 w-7/12 ml-auto"
+              ? "scale-x-100 opacity-100"
+              : "pointer-events-none scale-x-95 opacity-0"
           }`}
           inert={!showSearch}>
           <ProductSearch expanded focusOnOpen={showSearch} />
@@ -266,9 +277,15 @@ export default function PlantDetail({ id }: { id?: number }) {
             onClick={() => setShowSearch(true)}>
             <Search className="h-4 w-4" />
           </button>
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/70">
+          <button
+            type="button"
+            aria-label="Compartir planta"
+            tabIndex={showSearch ? -1 : 0}
+            disabled={!plant}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70 disabled:cursor-default"
+            onClick={() => plant && void sharePlant(`${plant.familia} ${plant.nombre}`)}>
             <Share className="h-4 w-4" />
-          </div>
+          </button>
         </div>
       </header>
 
@@ -292,15 +309,35 @@ export default function PlantDetail({ id }: { id?: number }) {
                   ref={scrollRef}
                   onScroll={handleScroll}
                   className="relative left-1/2 w-screen -translate-x-1/2 h-64 sm:h-80 flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-none shadow-[0_4px_4px_rgba(0,0,0,0.15)] lg:left-auto lg:w-full lg:translate-x-0 lg:h-full lg:rounded-md">
-                  {detailImages?.map((imagen) => (
+                  {detailImages?.map((imagen, index) => (
                     <FadeInImage
                       key={imagen.id}
                       src={productImageUrl(imagen.url)}
                       alt={plant.nombre}
-                      className="w-full shrink-0 snap-center object-cover sm:object-contain"
+                      onClick={() => setViewerIndex(index)}
+                      className="w-full shrink-0 snap-center cursor-zoom-in object-cover sm:object-contain"
                     />
                   ))}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setViewerIndex(currentImage)}
+                  aria-label="Ver foto en pantalla completa"
+                  className="absolute right-3 bottom-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                </button>
+
+                <ImageViewer
+                  index={viewerIndex}
+                  onClose={() => setViewerIndex(null)}
+                  images={detailImages!.map((imagen) => ({
+                    src: productImageUrl(imagen.url) ?? "",
+                    alt: plant.nombre,
+                  }))}
+                />
 
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 z-20">
                   {detailImages?.map((_, index) => (
@@ -326,11 +363,21 @@ export default function PlantDetail({ id }: { id?: number }) {
                 onClick={() => handleNavigate(plant.familia)}>
                 Ver mas plantas {plant.familia}
               </span>
-              <h1 className="font-Outfit font-normal text-xl text-black text-shadow-xs lg:text-3xl">
-                {plant.familia} {plant.nombre}
-              </h1>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
+                  {plant.familia} {plant.nombre}
+                </h1>
+                <button
+                  type="button"
+                  title="Compartir"
+                  onClick={() => void sharePlant(`${plant.familia} ${plant.nombre}`)}
+                  className="hidden h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-bg-light/80 px-4 font-Outfit text-sm text-black shadow-sm transition hover:bg-bg-light lg:flex">
+                  <Share aria-hidden="true" className="h-4 w-4" />
+                  Compartir
+                </button>
+              </div>
               <div className="flex flex-wrap gap-4 items-center pt-2">
-                <span className="font-Manrope font-light text-4xl text-black text-shadow-xs">
+                <span className="font-Manrope font-light text-4xl text-black">
                   ${" "}
                   {calcPrice(plant.precio, plant.discount).toLocaleString(
                     "es-AR",
@@ -347,6 +394,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                   onChoose={setSelectedQuantity}
                 />
               )}
+              {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
             </section>
             <section className="flex flex-col gap-3">
               <div className="flex gap-2 items-center text-center">
@@ -379,7 +427,7 @@ export default function PlantDetail({ id }: { id?: number }) {
               </div>
             </section>
             <section className="flex flex-col gap-3">
-              <span className="font-Manrope font-semibold  text-sm text-black text-shadow-xs">
+              <span className="font-Manrope font-semibold  text-sm text-black">
                 Stock Disponible
               </span>
               <div
@@ -437,10 +485,10 @@ export default function PlantDetail({ id }: { id?: number }) {
                     <div className="bg-bg-darker/40 flex justify-center items-center w-7 h-7 rounded-2xl">
                       <Check className="" />
                     </div>
-                    <span className="text-shadow-[0_4px_4px_rgba(0,0,0,0.10)] ml-2">
+                    <span className="ml-2">
                       {detail.label}:
                     </span>
-                    <span className="font-bold text-shadow-[0_4px_4px_rgba(0,0,0,0.10)]">
+                    <span className="font-bold">
                       {detail.value}
                     </span>
                   </div>
@@ -465,6 +513,9 @@ export default function PlantDetail({ id }: { id?: number }) {
           }}
           setSelectedQuantity={setSelectedQuantity}
           selectedQuantity={selectedQuantity}
+          unit={discountedUnit(plant.precio, plant.discount)}
+          stock={plant.stock}
+          offer={plant.oferta}
         />
       )}
       {showShippingModal && (
@@ -478,9 +529,34 @@ export default function PlantDetail({ id }: { id?: number }) {
   );
 }
 
+/** La planta también viene en un combo: muestra el combo y lleva a su ficha. */
+function ComboNotice({ combo }: { combo: ComboCard }) {
+  return (
+    <Link
+      to={`/combo/${combo.id}`}
+      className="mt-2 flex items-center gap-3 rounded-md border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
+      <span className="size-14 shrink-0 overflow-hidden rounded-sm">
+        <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate">
+          <span className="font-semibold text-alt-dark">En combo:</span> {combo.nombre}
+        </span>
+        <span>
+          <span className="font-semibold">{storeMoney.format(combo.precio)}</span>{" "}
+          {combo.precioSuelto > combo.precio && (
+            <span className="text-black/50 line-through">{storeMoney.format(combo.precioSuelto)}</span>
+          )}
+        </span>
+      </span>
+      <span className="shrink-0 font-semibold text-alt-dark">Ver combo</span>
+    </Link>
+  );
+}
+
 /**
- * Aviso de la oferta por cantidad en la ficha. Antes de llegar a la cantidad
- * invita a elegirla; después muestra el total con el descuento ya aplicado.
+ * Aviso de la oferta por cantidad en la ficha. Muestra el precio del pack contra el normal; si todavía no se eligió esa cantidad,
+ * invita a elegirla con un botón.
  */
 function OfferNotice({
   offer,
@@ -496,28 +572,23 @@ function OfferNotice({
   onChoose: (quantity: number) => void;
 }) {
   const pricing = priceWithOffer(unit, quantity, offer);
-  const packSaving = unit * offer.cantidad - offer.precio;
   return (
     <div className="mt-2 flex flex-col gap-2 rounded-md border border-alt-dark/40 bg-alt-dark/10 px-4 py-3 font-Manrope text-sm text-black">
       <p>
         <span className="font-semibold text-alt-dark">Oferta:</span> llevando {offer.cantidad} pagás{" "}
-        <span className="font-semibold">{storeMoney.format(offer.precio)}</span> (ahorrás {storeMoney.format(packSaving)}).
-        {offer.cupo != null && offer.cupo <= 5 && ` Quedan ${offer.cupo} packs.`}
+        <span className="font-semibold">{storeMoney.format(offer.precio)}</span>{" "}
+        <span className="text-black/50 line-through">{storeMoney.format(unit * offer.cantidad)}</span>
+        {offer.cupo != null && offer.cupo <= 5 && (
+          <span className="text-black/60"> · Quedan {offer.cupo} packs</span>
+        )}
       </p>
-      {pricing.packs > 0 ? (
-        <p className="text-alt-dark" aria-live="polite">
-          Con {quantity} unidades pagás {storeMoney.format(pricing.total)} en vez de{" "}
-          <span className="line-through">{storeMoney.format(unit * quantity)}</span>.
-        </p>
-      ) : (
-        stock >= offer.cantidad && (
+      {pricing.packs === 0 && stock >= offer.cantidad && (
           <button
             type="button"
             onClick={() => onChoose(offer.cantidad)}
             className="w-fit cursor-pointer font-semibold text-alt-dark underline">
             Elegir {offer.cantidad} unidades
           </button>
-        )
       )}
     </div>
   );

@@ -50,6 +50,27 @@
       "when": 1797090770960,
       "tag": "0006_plantas_stock_minimo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1797120526646,
+      "tag": "0007_sin_fotos_mensuales",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797122045778,
+      "tag": "0008_sin_orden_eventos",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1797177070259,
+      "tag": "0009_combos",
+      "breakpoints": true
     }
   ]
 }

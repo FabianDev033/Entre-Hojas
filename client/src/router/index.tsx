@@ -8,6 +8,7 @@ import {
   About,
   Checkout,
   Order,
+  ComboDetail,
   LogIn,
   Dashboard,
   Orders,
@@ -21,6 +22,8 @@ import EditProduct from "../pages/admin/EditProduct";
 import PurchaseEditor from "../pages/admin/PurchaseEditor";
 import Offers from "../pages/admin/Offers";
 import Families from "../pages/admin/Families";
+import Combos from "../pages/admin/Combos";
+import ComboEditor from "../pages/admin/ComboEditor";
 
 export const router = createBrowserRouter([
   {
@@ -42,6 +45,10 @@ export const router = createBrowserRouter([
       {
         path: "/detalle/:id",
         element: <PlantDetail />,
+      },
+      {
+        path: "/combo/:id",
+        element: <ComboDetail />,
       },
       {
         path: "/cart",
@@ -88,6 +95,18 @@ export const router = createBrowserRouter([
       {
         path: "ofertas",
         element: <Offers />,
+      },
+      {
+        path: "combos",
+        element: <Combos />,
+      },
+      {
+        path: "combos/nuevo",
+        element: <ComboEditor />,
+      },
+      {
+        path: "combos/:id/editar",
+        element: <ComboEditor />,
       },
       {
         path: "familias",

@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import axios from "axios";
 import { User, Phone } from "../../assets/icons";
 import { Bank, Wallet, CardCheckout, BgLocation } from "../../assets/icons";
+import FieldError from "../../Components/checkout/FieldError";
 import LocationModal from "../../Components/checkout/LocationModal";
+import { Notice } from "../../Components/common";
 import { Logo } from "../../assets/images";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
@@ -10,12 +12,31 @@ import { isProductAvailable } from "../../utils/productAvailability";
 import {
   readSavedLocation,
   saveLocation,
+  shortAddress,
   type SavedLocation,
 } from "../../utils/location";
 import { priceWithOffer, type StoreOffer } from "../../utils/quantityOffer";
+import { isValidPhone } from "../../utils/phone";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { comboContents, type ComboDetail } from "../../utils/combos";
 
 type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
+
+/** Datos obligatorios, en el orden en que aparecen en la pantalla. */
+const requiredFields = ["direccion", "nombre", "telefono", "pago"] as const;
+type RequiredField = (typeof requiredFields)[number];
+
+const NORMAL_FIELD =
+  "border-alt/30 bg-bg-dark focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25";
+const ERROR_FIELD = "border-cancel bg-cancel/10 ring-1 ring-cancel focus-visible:ring-2";
+
+/** Lleva la pantalla al dato que falta y deja el foco ahí. */
+function goToField(field: RequiredField) {
+  const element = document.getElementById(field);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+}
 
 function formatMoney(value: number) {
   return `$ ${Math.round(value).toLocaleString("es-AR")}`;
@@ -35,12 +56,16 @@ export default function Checkout() {
   const [savedLocation, setSavedLocation] = useState<SavedLocation | null>(() =>
     readSavedLocation(),
   );
+  const [errors, setErrors] = useState<Partial<Record<RequiredField, string>>>({});
+  const clearError = (field: RequiredField) =>
+    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
   const displayAddress = savedLocation
-    ? `${savedLocation.address.split(",")[0]}, ${savedLocation.city}`
+    ? shortAddress(`${savedLocation.address}, ${savedLocation.city}`)
     : "";
   const handleLocationSave = (location: SavedLocation) => {
     saveLocation(location);
     setSavedLocation(location);
+    clearError("direccion");
     setShowLocationModal(false);
   };
 
@@ -60,8 +85,16 @@ export default function Checkout() {
     oferta?: StoreOffer | null;
   }
 
+  interface CheckoutCombo {
+    comboId: number;
+    quantity: number;
+  }
+
   const location = useLocation();
-  const items = (location.state as { items?: CheckoutItem[] } | null)?.items;
+  const checkoutState = location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null;
+  const items = checkoutState?.items;
+  const comboItems = checkoutState?.combos;
+  const [combos, setCombos] = useState<ComboDetail[]>([]);
   const [plants, setPlants] = useState<CheckoutPlant[]>([]);
   const [isLoadingPlants, setIsLoadingPlants] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -69,10 +102,10 @@ export default function Checkout() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const navigate = useNavigate();
-  const { removeItem } = useCart();
+  const { removeItem, removeCombo } = useCart();
 
   useEffect(() => {
-    if (!items || items.length === 0) {
+    if ((items?.length ?? 0) + (comboItems?.length ?? 0) === 0) {
       navigate("/", { replace: true });
       return;
     }
@@ -83,18 +116,30 @@ export default function Checkout() {
       setIsLoadingPlants(true);
       setLoadError(null);
       try {
-        const responses = await Promise.all(
-          items.map((item) =>
-            axios.get<CheckoutPlant>(
-              `${API_BASE_URL}/api/plantas/${item.plantId}`,
-              { signal: controller.signal },
+        const [responses, comboResponses] = await Promise.all([
+          Promise.all(
+            (items ?? []).map((item) =>
+              axios.get<CheckoutPlant>(
+                `${API_BASE_URL}/api/plantas/${item.plantId}`,
+                { signal: controller.signal },
+              ),
             ),
           ),
-        );
+          Promise.all(
+            (comboItems ?? []).map((item) =>
+              axios.get<ComboDetail>(`${API_BASE_URL}/api/combos/${item.comboId}`, { signal: controller.signal }),
+            ),
+          ),
+        ]);
         if (!controller.signal.aborted) {
           const loadedPlants = responses.map((response) => response.data);
+          const loadedCombos = comboResponses.map((response) => response.data);
           setPlants(loadedPlants);
-          if (loadedPlants.some((plant) => !isProductAvailable(plant))) {
+          setCombos(loadedCombos);
+          const comboShort = loadedCombos.some(
+            (combo) => combo.disponibles < (comboItems?.find(({ comboId }) => comboId === combo.id)?.quantity ?? 1),
+          );
+          if (loadedPlants.some((plant) => !isProductAvailable(plant)) || comboShort) {
             setLoadError(
               "Uno de los productos está sin stock. Volvé al carrito para revisar tu compra.",
             );
@@ -111,7 +156,7 @@ export default function Checkout() {
 
     void fetchPlants();
     return () => controller.abort();
-  }, [items, navigate]);
+  }, [items, comboItems, navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,33 +167,35 @@ export default function Checkout() {
       plants.some((plant) => !isProductAvailable(plant))
     )
       return;
-    if (!items || !savedLocation) {
-      setSubmitError("Completá tus datos y agregá una dirección de entrega.");
-      return;
-    }
-
     const formData = new FormData(event.currentTarget);
     const nombre = String(formData.get("nombre") ?? "").trim();
     const telefono = String(formData.get("telefono") ?? "").trim();
-    if (!nombre) {
-      setSubmitError("Ingresá tu nombre completo.");
-      return;
-    }
-    if (!paymentMethod) {
-      setSubmitError("Elegí un medio de pago.");
-      return;
-    }
+    const missing: typeof errors = {
+      direccion: savedLocation ? undefined : "Falta la dirección.",
+      nombre: nombre ? undefined : "Ingresá tu nombre completo.",
+      telefono: isValidPhone(telefono)
+        ? undefined
+        : telefono
+          ? "Revisá el número: va con código de área."
+          : "Ingresá tu WhatsApp con código de área.",
+      pago: paymentMethod ? undefined : "Elegí un medio de pago.",
+    };
+    setErrors(missing);
+    setSubmitError(null);
+    const firstMissing = requiredFields.find((field) => missing[field]);
+    if (firstMissing) goToField(firstMissing);
+    if (firstMissing || !savedLocation || !paymentMethod) return;
 
     setIsSubmitting(true);
-    setSubmitError(null);
     try {
       const response = await axios.post<{ orderId: number; trackingCode: string }>(
         `${API_BASE_URL}/api/ordenes/checkout`,
         {
-          items,
+          items: items ?? [],
+          combos: comboItems ?? [],
           customer: {
             nombre,
-            telefono: telefono || undefined,
+            telefono,
             direccion: [savedLocation.address, savedLocation.city]
               .filter(Boolean)
               .join(", "),
@@ -159,7 +206,8 @@ export default function Checkout() {
           paymentMethod,
         },
       );
-      items.forEach(({ plantId }) => removeItem(plantId));
+      items?.forEach(({ plantId }) => removeItem(plantId));
+      comboItems?.forEach(({ comboId }) => removeCombo(comboId));
       navigate(`/orden/${response.data.trackingCode}`, { replace: true });
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -179,13 +227,19 @@ export default function Checkout() {
     const item = items?.find(({ plantId }) => plantId === plant.id);
     return item ? total + plant.precio * item.quantity : total;
   }, 0);
-  const total = plants.reduce((sum, plant) => {
-    const item = items?.find(({ plantId }) => plantId === plant.id);
-    return item
-      ? sum + lineTotal(plant, item.quantity)
-      : sum;
-  }, 0);
-  const totalDiscount = originalTotal - total;
+  const comboQuantity = (comboId: number) => comboItems?.find((item) => item.comboId === comboId)?.quantity ?? 0;
+  // Los combos se cobran a precio fijo; su ahorro frente a las plantas sueltas entra en "Descuentos y ofertas".
+  const comboOriginal = combos.reduce(
+    (sum, combo) => sum + Math.max(combo.precio, combo.precioSuelto) * comboQuantity(combo.id),
+    0,
+  );
+  const comboTotal = combos.reduce((sum, combo) => sum + combo.precio * comboQuantity(combo.id), 0);
+  const total =
+    plants.reduce((sum, plant) => {
+      const item = items?.find(({ plantId }) => plantId === plant.id);
+      return item ? sum + lineTotal(plant, item.quantity) : sum;
+    }, 0) + comboTotal;
+  const totalDiscount = originalTotal + comboOriginal - total;
 
   const paymentOptions: Array<{
     value: PaymentMethod;
@@ -197,7 +251,7 @@ export default function Checkout() {
   ];
 
   return (
-    <main className="relative isolate min-h-svh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
+    <main className="relative isolate min-h-dvh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
       {/* Desktop: el mapa ocupa toda la página y las tarjetas flotan encima. */}
       <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
         <BgLocation className="h-full w-full opacity-80" />
@@ -239,12 +293,14 @@ export default function Checkout() {
             </svg>
           </div>
         </div>
-        <div className="absolute inset-x-4 bottom-6 z-10 mx-auto flex min-h-20 max-w-2xl items-center justify-between gap-3 rounded-[28px] lg:inset-x-8 lg:max-w-5xl lg:px-8 border border-white/70 bg-bg-light px-4 py-3 shadow-[0_8px_20px_rgba(42,66,38,0.18)] sm:px-6">
+        <div className={`absolute inset-x-4 bottom-6 z-10 mx-auto flex min-h-20 max-w-2xl items-center justify-between gap-3 rounded-[28px] lg:inset-x-8 lg:max-w-5xl lg:px-8 border bg-bg-light px-4 py-3 shadow-[0_8px_20px_rgba(42,66,38,0.18)] sm:px-6 ${
+            errors.direccion ? "border-cancel ring-1 ring-cancel" : "border-white/70"
+          }`}>
           <div className="min-w-0">
             <p className="text-sm text-primary-dark font-medium sm:text-sm">
               Entrega en
             </p>
-            <p className="truncate font-Outfit text-base font-semibold text-primary-darkest sm:text-lg">
+            <p className="line-clamp-2 break-words font-Outfit text-base font-semibold text-primary-darkest sm:text-lg">
               {displayAddress || "Tu ubicación"}
             </p>
             {savedLocation?.details && (
@@ -254,10 +310,15 @@ export default function Checkout() {
             )}
             <button
               type="button"
+              id="direccion"
+              aria-describedby={errors.direccion ? "direccion-error" : undefined}
               onClick={() => setShowLocationModal(true)}
               className="mt-1 cursor-pointer text-left text-sm font-Outfit font-base text-alt-dark underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark">
               {savedLocation ? "Cambiar dirección" : "Agregar dirección"}
             </button>
+            <div className={errors.direccion ? "mt-1" : undefined}>
+              <FieldError id="direccion-error">{errors.direccion}</FieldError>
+            </div>
           </div>
           <span className="shrink-0 rounded-xs bg-primary-dark px-2 py-1.5 text-sm font-Outfit font-base text-white sm:text-xs">
             Envío gratis!
@@ -290,9 +351,14 @@ export default function Checkout() {
                 autoComplete="name"
                 placeholder="Nombre completo"
                 aria-label="Nombre completo"
-                className="h-12 w-full rounded-2xl border border-alt/30 bg-bg-dark pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25 sm:text-base"
+                aria-required="true"
+                aria-invalid={!!errors.nombre}
+                aria-describedby={errors.nombre ? "nombre-error" : undefined}
+                onChange={() => clearError("nombre")}
+                className={`h-12 w-full rounded-2xl border pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded sm:text-base ${errors.nombre ? ERROR_FIELD : NORMAL_FIELD}`}
               />
             </label>
+            <FieldError id="nombre-error">{errors.nombre}</FieldError>
             <label className="relative flex min-h-12 items-center">
               <Phone
                 className="pointer-events-none absolute left-3 size-5 text-alt-dark"
@@ -303,16 +369,22 @@ export default function Checkout() {
                 type="tel"
                 id="telefono"
                 autoComplete="tel"
-                placeholder="Número"
-                aria-label="Número de teléfono (opcional)"
-                className="h-12 w-full rounded-2xl border border-alt/30 bg-bg-dark pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded focus-visible:border-primary-dark focus-visible:ring-2 focus-visible:ring-primary-dark/25 sm:text-base"
+                placeholder="WhatsApp"
+                aria-label="WhatsApp con código de área"
+                maxLength={50}
+                aria-required="true"
+                aria-invalid={!!errors.telefono}
+                aria-describedby={errors.telefono ? "telefono-error" : undefined}
+                onChange={() => clearError("telefono")}
+                className={`h-12 w-full rounded-2xl border pl-10 pr-3 placeholder:font-medium placeholder:text-base placeholder:font-Outfit text-sm text-primary-darkest shadow-sm outline-none placeholder:text-alt-faded sm:text-base ${errors.telefono ? ERROR_FIELD : NORMAL_FIELD}`}
               />
             </label>
+            <FieldError id="telefono-error">{errors.telefono}</FieldError>
           </section>
 
           <fieldset
             className="flex flex-col gap-3"
-            aria-describedby="payment-hint">
+            aria-describedby={errors.pago ? "payment-hint pago-error" : "payment-hint"}>
             <legend className="mb-1 font-Outfit text-xl font-medium text-primary-darkest">
               Medios de pago
             </legend>
@@ -326,17 +398,23 @@ export default function Checkout() {
                   <label key={value} className="block cursor-pointer">
                     <input
                       className="peer sr-only"
+                      id={value === paymentOptions[0].value ? "pago" : undefined}
                       name="pago"
                       type="radio"
                       value={value}
                       checked={isSelected}
-                      onChange={() => setPaymentMethod(value)}
+                      onChange={() => {
+                        setPaymentMethod(value);
+                        clearError("pago");
+                      }}
                     />
                     <span
                       className={`flex min-h-25 flex-col items-center justify-center gap-2 bg-bg-light rounded-2xl border px-2 py-3 text-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-dark sm:min-h-32 sm:gap-3 ${
                         isSelected
                           ? "border-primary-dark/60 bg-bg-order"
-                          : "border-bg-darker bg-bg-light hover:bg-bg-dark/70"
+                          : errors.pago
+                            ? "border-cancel bg-cancel/5 hover:bg-cancel/10"
+                            : "border-bg-darker bg-bg-light hover:bg-bg-dark/70"
                       }`}>
                       {value === "transferencia" ? (
                         <Bank className="w-7" />
@@ -353,6 +431,7 @@ export default function Checkout() {
                 );
               })}
             </div>
+            <FieldError id="pago-error">{errors.pago}</FieldError>
           </fieldset>
 
           <section
@@ -389,6 +468,19 @@ export default function Checkout() {
                 </div>
               );
             })}
+            {combos.map((combo) => (
+              <div key={`combo-${combo.id}`} className="flex items-start justify-between gap-4 text-base text-primary-darkest">
+                <span className="min-w-0">
+                  {combo.nombre} x{comboQuantity(combo.id)}
+                  <span className="block text-xs text-primary-dark/75">
+                    {comboContents(combo.plantas)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-Outfit text-lg">
+                  {formatMoney(combo.precio * comboQuantity(combo.id))}
+                </span>
+              </div>
+            ))}
             {totalDiscount > 0 && (
               <div className="flex justify-between gap-4 text-base text-primary-dark">
                 <span>Descuentos y ofertas</span>
@@ -411,9 +503,7 @@ export default function Checkout() {
                 </span>
               </div>
               {submitError && (
-                <p className="text-sm text-cancel" role="alert">
-                  {submitError}
-                </p>
+                <Notice>{submitError}</Notice>
               )}
               <button
                 type="submit"
@@ -437,11 +527,9 @@ export default function Checkout() {
             </span>
           </div>
           {submitError && (
-            <p
-              className="absolute -top-6 mb-2 text-center text-sm text-cancel"
-              role="alert">
-              {submitError}
-            </p>
+            <div className="absolute inset-x-0 bottom-full mb-2 rounded-xl bg-bg-light shadow-md">
+              <Notice>{submitError}</Notice>
+            </div>
           )}
           <div className="flex h-full min-w-0 flex-1 items-center justify-center sm:w-full">
             <button

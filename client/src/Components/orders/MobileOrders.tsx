@@ -18,8 +18,14 @@ import {
   orderMoney,
   paymentLabel,
   whatsappUrl,
+  customerMessage,
   orderAddress,
 } from "./orderDisplay";
+import Notice from "../common/Notice";
+import CityChips from "./CityChips";
+import CopyMessage from "./CopyMessage";
+import { cityShort, countByCity, matchesCity, orderCity, orderTime, statusBar } from "./orderMeta";
+import { useCityFilter, useSeenOrders } from "../../hooks/useOrderPrefs";
 
 type Tab = "pending" | "ready" | "shipped" | "history";
 
@@ -52,20 +58,25 @@ function OrderCard({
   order,
   status,
   isOpen,
+  showNew,
   onToggle,
 }: {
   order: Order;
   status: OrderStatus;
   isOpen: boolean;
+  showNew: boolean;
   onToggle: () => void;
 }) {
   const { updateOrderStatus } = useOrders();
   const [isSaving, setIsSaving] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const step = nextStep[status];
-  const whatsapp = whatsappUrl(order);
+  const message = customerMessage(order, status);
+  const whatsapp = whatsappUrl(order, message);
   const maps = mapsUrl(order);
   const panelId = `orden-${order.id}`;
+  const city = orderCity(order);
+  const time = orderTime(order);
 
   const changeStatus = async (next: OrderStatus) => {
     setIsSaving(true);
@@ -84,21 +95,27 @@ function OrderCard({
   };
 
   return (
-    <li className="rounded-xl border border-black/30 bg-bg-light shadow-sm">
+    <li className="relative overflow-hidden rounded-xl border border-black/20 bg-bg-light shadow-sm">
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${statusBar[status]}`} />
       <button
         type="button"
         aria-expanded={isOpen}
         aria-controls={panelId}
+        aria-label={`Orden ${order.id} de ${order.cliente.nombre}${showNew ? " (nueva)" : ""}`}
         onClick={onToggle}
-        className="flex min-h-16 w-full cursor-pointer items-center gap-4 px-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-plum">
-        <span className="min-w-0 flex-1 truncate font-Outfit text-xl text-black">
-          {order.cliente.nombre}
+        className="flex min-h-16 w-full cursor-pointer flex-col gap-1 py-3 pl-5 pr-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-plum">
+        <span className="flex w-full items-center gap-2">
+          {showNew && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-plum" />}
+          <span className="min-w-0 truncate font-Outfit text-xl text-black">{order.cliente.nombre}</span>
+          <span className="ml-auto shrink-0 font-Outfit text-lg text-black">{orderMoney.format(order.total)}</span>
+          <Arrow2
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-black transition-transform ${isOpen ? "-rotate-90" : "rotate-90"}`}
+          />
         </span>
-        <span className="font-Manrope text-sm text-black/70">#{order.id}</span>
-        <Arrow2
-          aria-hidden="true"
-          className={`h-4 w-4 text-black transition-transform ${isOpen ? "-rotate-90" : "rotate-90"}`}
-        />
+        <span className="font-Manrope text-sm text-black/50">
+          {[city && cityShort[city], time].filter(Boolean).join(" · ")}
+        </span>
       </button>
 
       {isOpen && (
@@ -113,20 +130,27 @@ function OrderCard({
             {order.items.map((item) => (
               <li key={item.plantId}>
                 x{item.cantidad} {[item.familia, item.nombre].filter(Boolean).join(" ")}
-                {(item.packs ?? 0) > 0 && <span className="ml-2 text-sm text-alt-dark">oferta</span>}
+              </li>
+            ))}
+            {order.combos?.map((combo, index) => (
+              <li key={`combo-${index}`}>
+                x{combo.cantidad} {combo.nombre}
+                <span className="block text-sm text-black/70">
+                  {combo.plantas.map((plant) => `${plant.cantidad}× ${[plant.familia, plant.nombre].filter(Boolean).join(" ")}`).join(", ")}
+                </span>
               </li>
             ))}
           </ul>
-          <p className="flex items-baseline gap-4">
-            <span className="text-3xl">{orderMoney.format(order.total)}</span>
-            <span className="text-sm text-black/60">{paymentLabel(order)}</span>
-          </p>
+          <p className="text-base text-black/70">{paymentLabel(order)}</p>
           <div className="flex flex-col gap-1">
             <p className="text-base">{orderAddress(order)}</p>
             {order.detalleUbicacion && (
               <p className="text-sm text-black/70">{order.detalleUbicacion}</p>
             )}
-            <p className="text-sm">{order.cliente.telefono ?? "Sin teléfono"}</p>
+            <p className="flex items-center gap-2 text-sm">
+              {order.cliente.telefono ?? "Sin teléfono"}
+              <CopyMessage text={message} className="ml-auto h-8 text-sm" />
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -152,7 +176,7 @@ function OrderCard({
                 type="button"
                 disabled={isSaving}
                 onClick={() => changeStatus(step.status)}
-                className={`${outlineButton} cursor-pointer border-primary-dark bg-primary text-black disabled:opacity-60`}>
+                className={`${outlineButton} cursor-pointer border-primary-dark bg-primary text-ink disabled:opacity-60`}>
                 {isSaving ? "Guardando..." : step.label}
               </button>
               <button
@@ -188,7 +212,10 @@ function OrderCard({
             </div>
           )}
 
-          <p className="self-end text-base text-black/70">{orderDate(order)}</p>
+          <p className="flex justify-between text-base text-black/70">
+            <span>#{order.id}</span>
+            <span>{orderDate(order)}</span>
+          </p>
         </div>
       )}
     </li>
@@ -204,6 +231,8 @@ export default function MobileOrders() {
   const [header, setHeader] = useState<"search" | "status">("search");
   const searchInput = useRef<HTMLInputElement>(null);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [city, setCity] = useCityFilter();
+  const { isNew, markSeen } = useSeenOrders();
 
   const statusOf = useMemo(() => {
     const map = new Map<number, OrderStatus>();
@@ -220,12 +249,15 @@ export default function MobileOrders() {
           String(order.id).includes(query) ||
           order.cliente.nombre.toLocaleLowerCase().includes(query),
       )
-    : tab === "history"
-      ? [...orders.confirmed, ...orders.canceled].sort((a, b) => b.id - a.id)
-      : orders[tab];
+    : inTab(tab).filter((order) => matchesCity(order, city));
 
-  const count = (id: Tab) =>
-    id === "history" ? orders.confirmed.length + orders.canceled.length : orders[id].length;
+  function inTab(id: Tab) {
+    return id === "history"
+      ? [...orders.confirmed, ...orders.canceled].sort((a, b) => b.id - a.id)
+      : orders[id];
+  }
+  const count = (id: Tab) => inTab(id).filter((order) => matchesCity(order, city)).length;
+  const cityCounts = countByCity(Object.values(orders).flat());
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 sm:px-6">
@@ -285,8 +317,14 @@ export default function MobileOrders() {
         </div>
       )}
 
+      {!query && (
+        <div className="-mt-4 flex justify-end">
+          <CityChips value={city} onChange={setCity} counts={cityCounts} />
+        </div>
+      )}
+
       {isLoading && <AdminListSkeleton label="Cargando órdenes..." rows={5} />}
-      {error && <p className="font-Manrope text-cancel" role="alert">{error}</p>}
+      {error && <Notice>{error}</Notice>}
 
       {!isLoading && !error && (
         <ul className="flex flex-col gap-4">
@@ -296,7 +334,11 @@ export default function MobileOrders() {
               order={order}
               status={statusOf.get(order.id) ?? "pending"}
               isOpen={openId === order.id}
-              onToggle={() => setOpenId((current) => (current === order.id ? null : order.id))}
+              showNew={statusOf.get(order.id) === "pending" && isNew(order)}
+              onToggle={() => {
+                if (openId !== order.id) markSeen(order.id);
+                setOpenId((current) => (current === order.id ? null : order.id));
+              }}
             />
           ))}
           {visible.length === 0 && (

@@ -9,7 +9,7 @@ test("availability persists without changing stock and checkout rejects disabled
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { token } = createAuthToken({ id: 1, user: "availability-test" });
   const headers = { cookie: `auth_token=${token}` };
@@ -30,7 +30,7 @@ test("availability persists without changing stock and checkout rejects disabled
   };
   const checkout = (items: { plantId: number; quantity: number }[]) => fetch(`${base}/api/ordenes/checkout`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ items, customer: { nombre: customerName, direccion: "Prueba", latitude: -33.3, longitude: -66.3 }, paymentMethod: "efectivo" }),
+    body: JSON.stringify({ items, customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Prueba", latitude: -33.3, longitude: -66.3 }, paymentMethod: "efectivo" }),
   });
   try {
     const body = new FormData();
@@ -81,7 +81,6 @@ test("availability persists without changing stock and checkout rejects disabled
     response = await checkout([{ plantId: created.id, quantity: 1 }]);
     assert.equal(response.status, 409, "an enabled product with zero units cannot be purchased");
   } finally {
-    await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

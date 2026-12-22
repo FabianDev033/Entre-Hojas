@@ -1,5 +1,6 @@
 import { Money } from "../../../shared/domain/money.js";
 import { orderStatuses, saleStatuses, type OrderStatus } from "../../orders/domain/order.js";
+import { isLowStock } from "../../catalog/domain/plant.js";
 
 /** Cantidad de órdenes por estado. */
 export type StatusCounts = Record<OrderStatus, number>;
@@ -43,6 +44,8 @@ export interface Dashboard {
   averageOrderValuePrev: number;
   summaryOrders: StatusCounts;
   stock: { id: number; nombre: string; stock: number; actualizado: Date | null }[];
+  /** Plantas en stock bajo según su propio umbral, la más urgente primero. */
+  lowStock: PlantThreshold[];
   purchasesTotal: number;
   purchasesPrev: number;
   history: MonthlyStats[];
@@ -52,6 +55,27 @@ export interface Dashboard {
     previous: PeriodStats;
     days: { day: number; current: DailyStats; previous: DailyStats }[];
   };
+}
+
+/** Stock de una planta y su umbral de aviso (0 = sin aviso). */
+export interface PlantThreshold {
+  id: number;
+  nombre: string;
+  stock: number;
+  stockMinimo: number;
+}
+
+/**
+ * Las plantas en stock bajo (misma regla que el catálogo), ordenadas por urgencia:
+ * agotadas primero y después las que están más lejos de su mínimo.
+ */
+export function lowStockFirst(plants: readonly PlantThreshold[]): PlantThreshold[] {
+  return plants
+    .filter((plant) => isLowStock(plant.stock, plant.stockMinimo))
+    .sort(
+      (a, b) =>
+        a.stock / a.stockMinimo - b.stock / b.stockMinimo || a.stock - b.stock || a.nombre.localeCompare(b.nombre, "es"),
+    );
 }
 
 export const emptyCounts = (): StatusCounts =>
@@ -116,24 +140,26 @@ const monthOnly = ({ month, sales, orders, confirmedOrders, averageOrderValue, p
 const emptyPeriod = (month: string): PeriodStats => summarize(month, [], []);
 
 /**
- * Arma el dashboard: el mes en curso se calcula en vivo y los anteriores salen
- * de las fotos mensuales guardadas (un mes cerrado no cambia).
+ * Arma el dashboard con los últimos 12 meses calculados en vivo, así una orden
+ * confirmada después de fin de mes cuenta en el mes en que se hizo.
  */
 export function buildDashboard(input: {
   month: string; // mes en curso, AAAA-MM
   day: number; // día del mes en curso
   current: PeriodStats;
-  saved: ReadonlyMap<string, PeriodStats>;
+  /** Totales de los meses anteriores (AAAA-MM); un mes sin actividad puede faltar. */
+  pastMonths: ReadonlyMap<string, PeriodStats>;
   /** Días del mes anterior y del actual, para la comparación día a día. */
   dailyOrders: readonly DailyOrders[];
   dailyPurchases: readonly DailyPurchases[];
   stock: Dashboard["stock"];
+  thresholds: readonly PlantThreshold[];
 }): Dashboard {
-  const { month, day, current, saved } = input;
+  const { month, day, current, pastMonths } = input;
   const months = (from: string, count: number) =>
     Array.from({ length: count }, (_, offset) => {
       const label = addMonths(from, offset);
-      return monthOnly(label === month ? current : (saved.get(label) ?? emptyPeriod(label)));
+      return monthOnly(label === month ? current : (pastMonths.get(label) ?? emptyPeriod(label)));
     });
   const history = months(addMonths(month, -3), 4);
   const previousMonth = addMonths(month, -1);
@@ -158,13 +184,14 @@ export function buildDashboard(input: {
     averageOrderValuePrev: percentageChange(current.averageOrderValue, previous.averageOrderValue),
     summaryOrders: current.summaryOrders,
     stock: input.stock,
+    lowStock: lowStockFirst(input.thresholds),
     purchasesTotal: current.purchases,
     purchasesPrev: previous.purchases,
     history,
     performance: months(addMonths(month, -11), 12).map((stats) => ({ ...stats, revenue: stats.sales })),
     performanceComparison: {
       current,
-      previous: saved.get(previousMonth) ?? emptyPeriod(previousMonth),
+      previous: pastMonths.get(previousMonth) ?? emptyPeriod(previousMonth),
       days: Array.from({ length: day }, (_, index) => ({
         day: index + 1,
         current: dayStats(month, index + 1),

@@ -15,7 +15,6 @@ import {
   mysqlTable,
   primaryKey,
   text,
-  timestamp,
   uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
@@ -24,7 +23,6 @@ import { purchaseItemTypes } from "../modules/purchases/domain/purchase.js";
 
 export { orderStatuses, paymentMethods };
 
-export const orderEventTypes = ["creada", "estado_cambiado"] as const;
 
 export const users = mysqlTable(
   "users",
@@ -74,7 +72,7 @@ export const imagenes = mysqlTable(
   "imagenes",
   {
     id: int("id").autoincrement().primaryKey(),
-    // Nombre de un asset del cliente, ruta en /uploads (desarrollo) o url pública de R2 / Cloudflare Images.
+    // Nombre de un asset del cliente, ruta en /uploads (desarrollo) o url pública de R2.
     url: varchar("url", { length: 255 }).notNull(),
     plantasId: int("plantas_id")
       .notNull()
@@ -119,25 +117,6 @@ export const ordenes = mysqlTable(
   ],
 );
 
-// Historial de cada orden: una fila por evento (creada, cambio de estado).
-// usuario_id es null cuando el cambio no lo hizo un administrador (el checkout).
-export const ordenEventos = mysqlTable(
-  "orden_eventos",
-  {
-    id: int("id").autoincrement().primaryKey(),
-    ordenId: int("orden_id")
-      .notNull()
-      .references(() => ordenes.id),
-    tipo: mysqlEnum("tipo", orderEventTypes).notNull(),
-    estadoAnterior: mysqlEnum("estado_anterior", orderStatuses),
-    estadoNuevo: mysqlEnum("estado_nuevo", orderStatuses).notNull(),
-    // Sin foreign key: si se borra el usuario, el historial queda y el nombre sale null.
-    usuarioId: int("usuario_id"),
-    fecha: datetime("fecha").notNull().default(sql`CURRENT_TIMESTAMP`),
-  },
-  (table) => [index("idx_orden_eventos_orden_fecha").on(table.ordenId, table.fecha)],
-);
-
 // Oferta por cantidad: como mucho una por planta ("3 por $18.000").
 // cupo = packs que quedan; null = sin límite propio. hasta = último día (Argentina).
 export const ofertas = mysqlTable(
@@ -161,6 +140,7 @@ export const ofertas = mysqlTable(
 export const ordenDetalle = mysqlTable(
   "orden_detalle",
   {
+    id: int("id").autoincrement().primaryKey(),
     plantasId: int("plantas_id")
       .notNull()
       .references(() => plantas.id),
@@ -175,11 +155,79 @@ export const ordenDetalle = mysqlTable(
     packs: int("packs").notNull().default(0),
     // Monto que se descontó de la línea por la oferta. Subtotal = cantidad × precio_unitario − descuento.
     descuento: decimal("descuento", { precision: 10, scale: 2 }).notNull().default("0.00"),
+    // Planta que salió dentro de un combo (precio 0: el precio está en orden_combos). null = planta suelta.
+    // Así el stock que se devuelve, las ventas por planta y el aviso de stock bajo cuentan también los combos.
+    ordenComboId: int("orden_combo_id").references(() => ordenCombos.id),
   },
   (table) => [
-    primaryKey({ columns: [table.ordenesId, table.plantasId] }),
+    index("idx_orden_detalle_orden_planta").on(table.ordenesId, table.plantasId),
     index("fk_orden_detalle_plantas1_idx").on(table.plantasId),
   ],
+);
+
+// Combo: un producto que agrupa plantas existentes con un precio propio. No tiene stock:
+// se vende mientras alcancen sus plantas. cupo = combos que quedan (null = sin límite propio);
+// hasta = último día (Argentina). Puede llevar plantas ocultas (se venden solo en el combo).
+export const combos = mysqlTable("combos", {
+  id: int("id").autoincrement().primaryKey(),
+  nombre: varchar("nombre", { length: 100 }).notNull(),
+  descripcion: text("descripcion"),
+  precio: decimal("precio", { precision: 10, scale: 2 }).notNull(),
+  visible: boolean("visible").notNull().default(true),
+  // Va al carrusel del hero de la tienda (puede haber varios).
+  destacado: boolean("destacado").notNull().default(false),
+  hasta: date("hasta", { mode: "string" }),
+  cupo: int("cupo"),
+  actualizado: datetime("actualizado").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const comboItems = mysqlTable(
+  "combo_items",
+  {
+    comboId: int("combo_id")
+      .notNull()
+      .references(() => combos.id),
+    plantaId: int("planta_id")
+      .notNull()
+      .references(() => plantas.id),
+    cantidad: int("cantidad").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.comboId, table.plantaId] }),
+    index("fk_combo_items_planta_idx").on(table.plantaId),
+  ],
+);
+
+// Fotos del combo: "icon" = portada personalizada (como mucho una; sin portada la tienda arma
+// un collage con las miniaturas de sus plantas), "detail" = galería de la ficha.
+export const comboImagenes = mysqlTable(
+  "combo_imagenes",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    comboId: int("combo_id")
+      .notNull()
+      .references(() => combos.id),
+    url: varchar("url", { length: 255 }).notNull(),
+    tipo: varchar("tipo", { length: 45 }).notNull(),
+  },
+  (table) => [index("fk_combo_imagenes_combo_idx").on(table.comboId)],
+);
+
+// Combo vendido en una orden, con nombre y precio copiados: borrar o editar el combo no
+// toca el historial (combo_id sin foreign key). Sus plantas van en orden_detalle.
+export const ordenCombos = mysqlTable(
+  "orden_combos",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    ordenId: int("orden_id")
+      .notNull()
+      .references(() => ordenes.id),
+    comboId: int("combo_id").notNull(),
+    nombre: varchar("nombre", { length: 100 }).notNull(),
+    cantidad: int("cantidad").notNull(),
+    precioUnitario: decimal("precio_unitario", { precision: 10, scale: 2 }).notNull(),
+  },
+  (table) => [index("fk_orden_combos_orden_idx").on(table.ordenId)],
 );
 
 
@@ -218,21 +266,6 @@ export const comprasDetalle = mysqlTable(
   ],
 );
 
-export const monthlyStatistics = mysqlTable("monthly_statistics", {
-  month: date("month", { mode: "string" }).primaryKey(),
-  sales: decimal("sales", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  orders: int("orders", { unsigned: true }).notNull().default(0),
-  confirmedOrders: int("confirmed_orders", { unsigned: true }).notNull().default(0),
-  averageOrderValue: decimal("average_order_value", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  purchases: decimal("purchases", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  profit: decimal("profit", { precision: 12, scale: 2 }).notNull().default("0.00"),
-  pendingOrders: int("pending_orders", { unsigned: true }).notNull().default(0),
-  readyOrders: int("ready_orders", { unsigned: true }).notNull().default(0),
-  shippedOrders: int("shipped_orders", { unsigned: true }).notNull().default(0),
-  cancelledOrders: int("cancelled_orders", { unsigned: true }).notNull().default(0),
-  createdAt: timestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
-});
-
 /** Dispositivos de administradores que reciben avisos push (una fila por navegador suscripto). */
 export const pushSuscripciones = mysqlTable(
   "push_suscripciones",
@@ -242,7 +275,7 @@ export const pushSuscripciones = mysqlTable(
     endpoint: varchar("endpoint", { length: 500 }).notNull(),
     p256dh: varchar("p256dh", { length: 255 }).notNull(),
     auth: varchar("auth", { length: 255 }).notNull(),
-    // Sin foreign key, igual que en orden_eventos: es solo para saber de quién es el dispositivo.
+    // Sin foreign key: es solo para saber de quién es el dispositivo.
     usuarioId: int("usuario_id"),
     creada: datetime("creada").notNull().default(sql`CURRENT_TIMESTAMP`),
   },

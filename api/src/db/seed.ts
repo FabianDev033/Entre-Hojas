@@ -30,7 +30,7 @@ const plantSeed: PlantSeed[] = [
   ["Rojo", "Anturio", 26, 7000, 0, null, "AnturioRojo"],
   ["Triostar", "Calathea", 13, 7000, 0, null, "CalatheaTriostar"],
   ["Leuconeura", "Maranta", 37, 7000, 0, "volvio", "MarantaLeuconeura"],
-  ["Adansonii", "Monstera", 11, 7000, 5, "promo", "MonsteraAdansonii"],
+  ["Adansonii", "Monstera", 11, 7000, 5, null, "MonsteraAdansonii"],
   ["Deliciosa", "Monstera", 44, 10000, 0, "top", "MonsteraDeliciosa"],
   ["Comun", "Potus", 10, 7000, 0, "ultimo", "PotusComun"],
   ["N'Joy", "Potus", 32, 9000, 10, "regalo", "PotusNjoy"],
@@ -38,7 +38,7 @@ const plantSeed: PlantSeed[] = [
   ["Lemon", "Potus", 35, 8000, 0, "nuevo", "PotusLemon"],
   ["Variegado", "Potus", 19, 7000, 0, null, "PotusVariegado"],
   ["Comun", "Singonio", 18, 7000, 0, "ultimo", "SingonioComun"],
-  ["Punta de flecha", "Singonio", 35, 10000, 10, "oferta", "SingonioPuntaDeFlecha"],
+  ["Punta de flecha", "Singonio", 35, 10000, 10, null, "SingonioPuntaDeFlecha"],
   ["Variegado", "Singonio", 48, 9000, 0, null, "SingonioVariegado"],
   ["Maria", "Singonio", 22, 8000, 0, "limitada", "SingonioMaria"],
   ["Rosado", "Singonio", 30, 7000, 0, null, "SingonioRosado"],
@@ -146,14 +146,19 @@ try {
             precioUnitario: money(line.unit),
           })),
         );
-        // Mismo historial que deja la migración para órdenes viejas: creación y estado actual.
-        await tx.insert(schema.ordenEventos).values([
-          { ordenId: result.insertId, tipo: "creada", estadoNuevo: "pendiente", fecha: daysAgo(age) },
-          ...(estado === "pendiente"
-            ? []
-            : [{ ordenId: result.insertId, tipo: "estado_cambiado" as const, estadoNuevo: estado, fecha: daysAgo(age) }]),
-        ]);
       }
+
+      // Combo de ejemplo: potus común + monstera adansonii (sin portada: la tienda arma el collage).
+      const [combo] = await tx.insert(schema.combos).values({
+        nombre: "Combo navidad",
+        descripcion: "Un potus y una monstera para regalar.",
+        precio: money(12000),
+        destacado: true,
+      });
+      await tx.insert(schema.comboItems).values([
+        { comboId: combo.insertId, plantaId: plantIds[5], cantidad: 1 },
+        { comboId: combo.insertId, plantaId: plantIds[3], cantidad: 1 },
+      ]);
 
       const [purchase] = await tx.insert(schema.compras).values({
         fecha: isoDate(daysAgo(45)),
@@ -184,7 +189,7 @@ try {
       ]);
     });
     console.log(
-      `Datos de ejemplo cargados: ${plantSeed.length} plantas, ${orderSeed.length} órdenes y 1 compra.`,
+      `Datos de ejemplo cargados: ${plantSeed.length} plantas, ${orderSeed.length} órdenes, 1 combo y 1 compra.`,
     );
   }
 

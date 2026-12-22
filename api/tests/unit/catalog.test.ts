@@ -2,17 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Money } from "../../src/shared/domain/money.js";
 import { DomainError } from "../../src/shared/domain/domain-error.js";
-import { detectImageFormat, increaseStock, plantDetails, type PlantDetails } from "../../src/modules/catalog/domain/plant.js";
-import { CatalogQueries, type CatalogReadModel, type PlantView } from "../../src/modules/catalog/application/catalog-queries.js";
+import { detectImageFormat, increaseStock, plantDetails, storeLabels, type PlantDetails } from "../../src/modules/catalog/domain/plant.js";
+import { CatalogQueries, type CatalogReadModel, type PlantCardView, type PlantView } from "../../src/modules/catalog/application/catalog-queries.js";
+import type { ComboCardView } from "../../src/modules/catalog/application/combo-queries.js";
 import { RemoveFamilyImage, SetFamilyImage } from "../../src/modules/catalog/application/family-commands.js";
 import {
-  AddStock,
+  AddStocks,
   CreatePlant,
   EditPlant,
-  type CatalogRepositories,
-  type CatalogUnitOfWork,
-  type ImageStorage,
 } from "../../src/modules/catalog/application/plant-commands.js";
+import type { CatalogRepositories, CatalogUnitOfWork, ImageStorage } from "../../src/modules/catalog/application/ports.js";
 
 const rejects = (code: string) => (error: unknown) => error instanceof DomainError && error.code === code;
 
@@ -48,10 +47,57 @@ test("la ficha normaliza atributos y exige reglas de etiquetas", () => {
   const plant = plantDetails({ ...details(), cuidado: "facil", etiqueta: "nuevo", etiquetas: ["nuevo", "nuevo"] });
   assert.equal(plant.cuidado, "Fácil");
   assert.deepEqual(plant.etiquetas, ["nuevo"]);
-  assert.throws(() => plantDetails({ ...details(), etiquetas: ["oferta"], etiqueta: "oferta" }), rejects("plant_offer_discount"));
+  // "oferta" y "promo" las pone la tienda: si llegan del panel se descartan, sin error.
+  const automatic = plantDetails({ ...details(), etiquetas: ["oferta", "promo", "nuevo"], etiqueta: "oferta" });
+  assert.deepEqual(automatic.etiquetas, ["nuevo"]);
+  assert.equal(automatic.etiqueta, "nuevo");
+  assert.equal(plantDetails({ ...details(), etiquetas: ["oferta"], etiqueta: "oferta" }).etiqueta, null);
   assert.throws(() => plantDetails({ ...details(), etiquetas: ["nuevo"], etiqueta: null }), rejects("plant_visible_label"));
   assert.throws(() => plantDetails({ ...details(), nombre: " " }), rejects("plant_name_required"));
   assert.throws(() => increaseStock(2_147_483_647, 1), rejects("plant_stock_overflow"));
+  // Las reglas de la ficha que antes se probaban a través del request HTTP.
+  assert.throws(() => plantDetails({ ...details(), tamano: "Enorme" }), rejects("plant_invalid_option"));
+  assert.equal(plantDetails({ ...details(), tamano: "pequeño", iluminacion: "media" }).tamano, "Pequeño");
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "incorrecta", etiquetas: ["incorrecta"] }), rejects("plant_invalid_label"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "nuevo", etiquetas: ["no-existe"] }), rejects("plant_invalid_labels"));
+  assert.throws(() => plantDetails({ ...details(), etiqueta: "top", etiquetas: ["nuevo"] }), rejects("plant_visible_label"));
+  assert.throws(() => plantDetails({ ...details(), discount: 101 }), rejects("plant_invalid_discount"));
+  assert.throws(() => plantDetails({ ...details(), discount: 1.5 }), rejects("plant_invalid_discount"));
+});
+
+test("oferta sale sola con descuento, oferta por cantidad o combo, y pasa a ser la visible", () => {
+  const stored = { etiqueta: "nuevo", etiquetas: ["nuevo", "regalo"] };
+  const none = { discount: 0, hasQuantityOffer: false, inCombo: false };
+  assert.deepEqual(storeLabels(stored, none), stored);
+  for (const deal of [{ ...none, discount: 10 }, { ...none, hasQuantityOffer: true }, { ...none, inCombo: true }]) {
+    assert.deepEqual(storeLabels(stored, deal), { etiqueta: "oferta", etiquetas: ["oferta", "nuevo", "regalo"] });
+  }
+  // Una "oferta" vieja guardada a mano no se muestra si ya no hay nada en oferta.
+  assert.deepEqual(storeLabels({ etiqueta: "oferta", etiquetas: ["oferta", "top"] }, none), { etiqueta: "top", etiquetas: ["top"] });
+  assert.deepEqual(storeLabels({ etiqueta: "promo", etiquetas: ["promo"] }, none), { etiqueta: null, etiquetas: [] });
+});
+
+const card = (patch: Partial<PlantCardView>): PlantCardView => ({
+  id: 1, stock: 5, habilitado: true, name: "Comun", family: "Potus", price: 7000, image: null,
+  discount: 0, label: "", labels: [], offer: null, ...patch,
+});
+
+const combo = (id: number, plantIds: number[]): ComboCardView => ({
+  id, nombre: `Combo ${id}`, precio: 15000, precioSuelto: 17000, portada: null, disponibles: 2, hasta: null,
+  plantas: plantIds.map((plantId) => ({ plantId, nombre: "x", familia: null, cantidad: 1, imagen: null, visible: true })),
+});
+
+test("las tarjetas marcan el combo disponible de cada planta y le ponen oferta", async () => {
+  const cards = [card({ id: 1, label: "nuevo", labels: ["nuevo"] }), card({ id: 2 }), card({ id: 3, discount: 5 })];
+  const readModel = { cards: async () => cards } as unknown as CatalogReadModel;
+  const queries = new CatalogQueries(readModel, () => "2026-12-16", { available: async () => [combo(7, [1])] });
+  const [inCombo, plain, discounted] = await queries.cardsByFamily("AllPlants");
+  assert.deepEqual(inCombo.combo, { id: 7, nombre: "Combo 7" });
+  assert.equal(inCombo.label, "oferta");
+  assert.deepEqual(inCombo.labels, ["oferta", "nuevo"]);
+  assert.equal(plain.combo, null);
+  assert.equal(plain.label, "");
+  assert.equal(discounted.label, "oferta");
 });
 
 type StoredPlant = PlantDetails & { stock: number };
@@ -160,7 +206,7 @@ const setup = () => {
     catalog,
     create: new CreatePlant(catalog, catalog, queries),
     edit: new EditPlant(catalog, catalog, queries),
-    addStock: new AddStock(catalog, queries),
+    addStocks: new AddStocks(catalog),
     setFamilyImage: new SetFamilyImage(catalog, catalog),
     removeFamilyImage: new RemoveFamilyImage(catalog, catalog),
   };
@@ -216,11 +262,23 @@ test("editar no toca el stock y borra del storage solo las imágenes que nadie u
 });
 
 test("sumar stock respeta el máximo y responde 404 si no existe", async () => {
-  const { create, addStock } = setup();
+  const { create, addStocks } = setup();
   const plant = await create.execute(details(), 5, gallery());
-  assert.equal((await addStock.execute(plant.id, 3)).stock, 8);
-  await assert.rejects(addStock.execute(plant.id, 2_147_483_647), rejects("plant_stock_overflow"));
-  await assert.rejects(addStock.execute(999, 1), rejects("plant_not_found"));
+  assert.deepEqual(await addStocks.execute([{ id: plant.id, cantidad: 3 }]), [{ id: plant.id, stock: 8 }]);
+  await assert.rejects(addStocks.execute([{ id: plant.id, cantidad: 2_147_483_647 }]), rejects("plant_stock_overflow"));
+  await assert.rejects(addStocks.execute([{ id: 999, cantidad: 1 }]), rejects("plant_not_found"));
+});
+
+test("sumar stock a varias plantas junta repetidos y es todo o nada", async () => {
+  const { catalog, create, addStocks } = setup();
+  const potus = await create.execute(details(), 5, gallery());
+  const monstera = await create.execute(details({ nombre: "Monstera" }), 0, gallery());
+  assert.deepEqual(
+    await addStocks.execute([{ id: monstera.id, cantidad: 4 }, { id: potus.id, cantidad: 2 }, { id: potus.id, cantidad: 1 }]),
+    [{ id: potus.id, stock: 8 }, { id: monstera.id, stock: 4 }],
+  );
+  await assert.rejects(addStocks.execute([{ id: potus.id, cantidad: 1 }, { id: 999, cantidad: 1 }]), rejects("plant_not_found"));
+  assert.equal(catalog.plants.get(potus.id)!.stock, 8, "no guarda nada si falla una");
 });
 
 test("la miniatura se guarda aparte de la galería y una nueva reemplaza a la anterior", async () => {

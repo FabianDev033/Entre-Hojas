@@ -1,3 +1,4 @@
+import { todayInStore } from "../../../shared/domain/store-date.js";
 import {
   addMonths,
   buildDashboard,
@@ -6,86 +7,74 @@ import {
   type DailyPurchases,
   type Dashboard,
   type PeriodStats,
+  type PlantThreshold,
 } from "../domain/statistics.js";
 
-/** Puerto de lectura sobre órdenes, compras y plantas. Rangos de fechas [desde, hasta). */
+/**
+ * Puerto de lectura sobre órdenes, compras y plantas. Rangos de días [desde, hasta)
+ * en hora de Argentina, igual que el día que devuelve `todayInStore`.
+ */
 export interface StatisticsReadModel {
-  /** Mes (AAAA-MM) y día de hoy, según la base. */
-  today(): Promise<{ month: string; day: number }>;
   dailyOrders(from: string, to: string): Promise<DailyOrders[]>;
   dailyPurchases(from: string, to: string): Promise<DailyPurchases[]>;
-  /** Primer mes (AAAA-MM) con órdenes o compras; null si no hay actividad. */
-  firstActivityMonth(): Promise<string | null>;
   /** Plantas con stock tocado más recientemente. */
   recentStock(limit: number): Promise<Dashboard["stock"]>;
-}
-
-/** Fotos de meses cerrados. Una vez guardado, un mes no se reescribe. */
-export interface MonthlySnapshots {
-  /** Meses guardados en [desde, hasta), en formato AAAA-MM. */
-  find(fromMonth: string, toMonth: string): Promise<PeriodStats[]>;
-  saveIfMissing(stats: PeriodStats): Promise<void>;
+  /** Plantas que tienen umbral de stock bajo (stockMinimo mayor a 0). */
+  stockThresholds(): Promise<PlantThreshold[]>;
 }
 
 const firstDay = (month: string) => `${month}-01`;
 
-/** Guarda la foto de cada mes cerrado que todavía no tenga una. */
-export class CaptureCompletedMonths {
-  constructor(
-    private readonly readModel: StatisticsReadModel,
-    private readonly snapshots: MonthlySnapshots,
-  ) {}
-
-  async execute(): Promise<void> {
-    const [{ month: current }, first] = await Promise.all([
-      this.readModel.today(),
-      this.readModel.firstActivityMonth(),
-    ]);
-    if (!first || first >= current) return;
-    const saved = new Set((await this.snapshots.find(first, current)).map((stats) => stats.month));
-    for (let month = first; month < current; month = addMonths(month, 1)) {
-      if (saved.has(month)) continue;
-      const from = firstDay(month);
-      const to = firstDay(addMonths(month, 1));
-      const [orders, purchases] = await Promise.all([
-        this.readModel.dailyOrders(from, to),
-        this.readModel.dailyPurchases(from, to),
-      ]);
-      await this.snapshots.saveIfMissing(summarize(month, orders, purchases));
-    }
+/** Agrupa filas diarias por mes (AAAA-MM). */
+const byMonth = <T extends { date: string }>(rows: readonly T[]) => {
+  const months = new Map<string, T[]>();
+  for (const row of rows) {
+    const month = row.date.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), row]);
   }
-}
+  return months;
+};
 
-/** Dashboard del panel: solo lectura, salvo completar las fotos que falten. */
+/**
+ * Dashboard del panel, solo lectura. Los 12 meses se calculan en vivo desde
+ * órdenes y compras: para un vivero son pocas filas, y así un cambio posterior
+ * (una orden confirmada o una compra anulada después de fin de mes) se refleja.
+ */
 export class GetDashboard {
   constructor(
     private readonly readModel: StatisticsReadModel,
-    private readonly snapshots: MonthlySnapshots,
-    private readonly capture: CaptureCompletedMonths,
+    private readonly today: () => string = todayInStore,
   ) {}
 
   async execute(): Promise<Dashboard> {
-    // Si el servidor estuvo apagado a fin de mes, se pone al día antes de mostrar el historial.
-    await this.capture.execute();
-    const { month, day } = await this.readModel.today();
-    const from = firstDay(addMonths(month, -1));
+    const today = this.today();
+    const month = today.slice(0, 7);
+    const day = Number(today.slice(8, 10));
+    const from = firstDay(addMonths(month, -11));
     const to = firstDay(addMonths(month, 1));
-    const [dailyOrders, dailyPurchases, saved, stock] = await Promise.all([
+    const [dailyOrders, dailyPurchases, stock, thresholds] = await Promise.all([
       this.readModel.dailyOrders(from, to),
       this.readModel.dailyPurchases(from, to),
-      this.snapshots.find(addMonths(month, -11), month),
       this.readModel.recentStock(3),
+      this.readModel.stockThresholds(),
     ]);
-    const inMonth = <T extends { date: string }>(rows: readonly T[]) =>
-      rows.filter((row) => row.date.startsWith(`${month}-`));
+    const orders = byMonth(dailyOrders);
+    const purchases = byMonth(dailyPurchases);
+    const pastMonths = new Map<string, PeriodStats>();
+    for (let label = addMonths(month, -11); label < month; label = addMonths(label, 1)) {
+      pastMonths.set(label, summarize(label, orders.get(label) ?? [], purchases.get(label) ?? []));
+    }
+    // La comparación día a día solo necesita el mes en curso y el anterior.
+    const recent = (rows: readonly { date: string }[]) => rows.filter((row) => row.date >= firstDay(addMonths(month, -1)));
     return buildDashboard({
       month,
       day,
-      current: summarize(month, inMonth(dailyOrders), inMonth(dailyPurchases)),
-      saved: new Map(saved.map((stats) => [stats.month, stats])),
-      dailyOrders,
-      dailyPurchases,
+      current: summarize(month, orders.get(month) ?? [], purchases.get(month) ?? []),
+      pastMonths,
+      dailyOrders: recent(dailyOrders) as DailyOrders[],
+      dailyPurchases: recent(dailyPurchases) as DailyPurchases[],
       stock,
+      thresholds,
     });
   }
 }

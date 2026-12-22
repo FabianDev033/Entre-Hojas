@@ -133,6 +133,7 @@ export class MySqlCatalog implements CatalogReadModel {
         precio: plantas.precio,
         discount: plantas.discount,
         ventas: soldUnits,
+        imagen: firstImage,
         offer: offerColumns,
       })
       .from(plantas)

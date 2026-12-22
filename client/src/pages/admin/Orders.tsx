@@ -9,7 +9,15 @@ import { useMemo, useRef, useState } from "react";
 import { Skeleton, SkeletonStatus } from "../../Components/common";
 import { toast } from "react-toastify";
 
-import { Column, Item, LiveStatus, MobileOrders } from "../../Components/orders";
+import {
+  CityChips,
+  Column,
+  Item,
+  LiveStatus,
+  MobileOrders,
+} from "../../Components/orders";
+import { countByCity, matchesCity } from "../../Components/orders/orderMeta";
+import { useCityFilter } from "../../hooks/useOrderPrefs";
 import { useIsDesktop } from "../../hooks/useMediaQuery";
 import {
   moveOrder,
@@ -53,6 +61,7 @@ export default function Orders() {
   // esperan: aplicarlos movería la tarjeta que se tiene agarrada.
   const [isHoldingBoard, setIsHoldingBoard] = useState(false);
   const isDesktop = useIsDesktop();
+  const [city, setCity] = useCityFilter();
 
   if (orders !== syncedOrders && !isHoldingBoard) {
     setSyncedOrders(orders);
@@ -69,6 +78,18 @@ export default function Orders() {
         order.cliente.nombre.toLocaleLowerCase().includes(query),
     );
   }, [allOrders, search]);
+
+  const shown = useMemo(
+    () =>
+      Object.fromEntries(
+        statusIds.map((status) => [
+          status,
+          ordersDnd[status].filter((order) => matchesCity(order, city)),
+        ]),
+      ) as OrdersByStatus,
+    [ordersDnd, city],
+  );
+  const cityCounts = countByCity(Object.values(orders).flat());
 
   if (!isDesktop) return <MobileOrders />;
 
@@ -91,7 +112,7 @@ export default function Orders() {
 
   if (error) {
     return (
-      <main className="min-h-svh bg-bg-dark p-6 font-Manrope text-red-700">
+      <main className="min-h-svh bg-bg-dark p-6 font-Manrope text-cancel">
         {error}
       </main>
     );
@@ -184,7 +205,7 @@ export default function Orders() {
   };
 
   return (
-    <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden">
+    <main className="h-svh w-full bg-bg-dark flex flex-col gap-5 items-center overflow-hidden pt-4">
       <DragDropProvider
         onBeforeDragStart={(event) => {
           if (isSavingRef.current) event.preventDefault();
@@ -213,7 +234,11 @@ export default function Orders() {
             </Item>
           )}
         </DragOverlay>
-        <div className="relative z-10 mr-60 mb-5 flex items-center gap-4">
+        <div className="relative z-10 mb-5 flex w-full justify-center">
+        <div className="absolute right-6 top-0 flex h-10 items-center">
+          <CityChips value={city} onChange={setCity} counts={cityCounts} />
+        </div>
+        <div className="mr-60 flex items-center gap-4">
           <div className="relative flex h-10 items-center py-2 px-4 bg-bg-light rounded-sm shadow-md border border-alt-dark">
             <input
               className="text-sm font-Manrope focus:outline-none"
@@ -249,17 +274,21 @@ export default function Orders() {
           </div>
           <LiveStatus />
         </div>
+        </div>
 
         <section className="grid grid-cols-4 grid-rows-2 gap-3 w-full max-h-svh h-svh font-Outfit text-lg text-black">
           <div className="row-span-2 flex flex-col items-center max-h-[85vh] min-h-[85vh]">
-            <span className="text-3xl">En proceso</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              En proceso
+              <span className="font-Manrope text-base text-black/50">{shown.pending.length}</span>
+            </h2>
 
-            <Column id="pending">
-              {ordersDnd.pending.map((order) => (
+            <Column id="pending" empty={shown.pending.length === 0}>
+              {shown.pending.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.pending.indexOf(order)}
+                  index={index}
                   order={order}
                   column="pending">
                   Orden #{order.id}
@@ -269,14 +298,17 @@ export default function Orders() {
           </div>
 
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2">
-            <span className="text-3xl">Listo para envio</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Listo para envío
+              <span className="font-Manrope text-base text-black/50">{shown.ready.length}</span>
+            </h2>
 
-            <Column id="ready">
-              {ordersDnd.ready.map((order) => (
+            <Column id="ready" empty={shown.ready.length === 0}>
+              {shown.ready.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.ready.indexOf(order)}
+                  index={index}
                   order={order}
                   column="ready">
                   Orden #{order.id}
@@ -286,14 +318,17 @@ export default function Orders() {
           </div>
 
           <div className="row-span-2 flex flex-col items-center relative max-h-[85vh] min-h-[85vh] after:content-[''] after:absolute after:h-[95%] after:border-l after:border-black after:-left-2 before:absolute before:h-[95%] before:border-l before:border-black before:-right-2">
-            <span className="text-3xl">Enviado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Enviado
+              <span className="font-Manrope text-base text-black/50">{shown.shipped.length}</span>
+            </h2>
 
-            <Column id="shipped">
-              {ordersDnd.shipped.map((order) => (
+            <Column id="shipped" empty={shown.shipped.length === 0}>
+              {shown.shipped.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.shipped.indexOf(order)}
+                  index={index}
                   order={order}
                   column="shipped">
                   Orden #{order.id}
@@ -303,14 +338,17 @@ export default function Orders() {
           </div>
 
           <div className="max-h-[40vh] min-h-[40vh] flex flex-col items-center relative after:content-[''] after:absolute after:w-11/12 after:border-t after:border-black after:-bottom-2">
-            <span className="text-3xl">Confirmado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Confirmado
+              <span className="font-Manrope text-base text-black/50">{shown.confirmed.length}</span>
+            </h2>
 
-            <Column id="confirmed">
-              {ordersDnd.confirmed.map((order) => (
+            <Column id="confirmed" empty={shown.confirmed.length === 0}>
+              {shown.confirmed.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.confirmed.indexOf(order)}
+                  index={index}
                   order={order}
                   column="confirmed">
                   Orden #{order.id}
@@ -320,14 +358,17 @@ export default function Orders() {
           </div>
 
           <div className="col-start-4 row-start-2 flex flex-col items-center max-h-[40vh] min-h-[40vh]">
-            <span className="text-3xl">Cancelado</span>
+            <h2 className="flex items-baseline gap-2 text-3xl">
+              Cancelado
+              <span className="font-Manrope text-base text-black/50">{shown.canceled.length}</span>
+            </h2>
 
-            <Column id="canceled">
-              {ordersDnd.canceled.map((order) => (
+            <Column id="canceled" empty={shown.canceled.length === 0}>
+              {shown.canceled.map((order, index) => (
                 <Item
                   key={order.id}
                   id={order.id}
-                  index={ordersDnd.canceled.indexOf(order)}
+                  index={index}
                   order={order}
                   column="canceled">
                   Orden #{order.id}

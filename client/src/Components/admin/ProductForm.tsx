@@ -15,8 +15,9 @@ import { offerTitle, type OfferConfig } from "../../utils/offers";
 import { LabelBadge } from "../common";
 import { productImageUrl } from "../../utils/productImage";
 import { compressImage } from "../../utils/compressImage";
-import { productLabels } from "../../utils/productLabels";
+import { manualProductLabels } from "../../utils/productLabels";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import Notice from "../common/Notice";
 
 const inputClass =
   "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none focus:none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -147,7 +148,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
   const imageCount = galleryImages.length + pendingImages.length;
   const plural = (count: number, one: string, many: string) =>
     `${count} ${count === 1 ? one : many}`;
-  const selectedLabel = productLabels.find(
+  const selectedLabel = manualProductLabels.find(
     (option) => option.value === form.etiqueta,
   );
 
@@ -256,10 +257,6 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
     setSaved(false);
     if (!form.nombre.trim() || !form.precio.trim() || !form.discount.trim()) {
       setError("Completá nombre, precio y descuento.");
-      return;
-    }
-    if (form.etiquetas.includes("oferta") && Number(form.discount) === 0) {
-      setError("La etiqueta Oferta requiere un descuento mayor a cero.");
       return;
     }
     if (
@@ -480,7 +477,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 <input
                   name="discount"
                   type="number"
-                  min={form.etiquetas.includes("oferta") ? 1 : 0}
+                  min={0}
                   max="100"
                   step="1"
                   required
@@ -502,7 +499,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 Podés marcar varias y elegir cuál mostrar en la tarjeta.
               </p>
               <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
-                {productLabels.map((option) => (
+                {manualProductLabels.map((option) => (
                   <label
                     key={option.value}
                     title={option.help}
@@ -530,7 +527,7 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
                 {form.etiquetas.length === 0 && (
                   <option value="">Sin etiquetas</option>
                 )}
-                {productLabels
+                {manualProductLabels
                   .filter((option) => form.etiquetas.includes(option.value))
                   .map((option) => (
                     <option key={option.value} value={option.value}>
@@ -845,14 +842,10 @@ export default function ProductForm({ initialPlant }: { initialPlant?: Plant }) 
 
       <div className="mt-5 min-h-5 text-sm" aria-live="polite">
         {error && (
-          <p role="alert" className="text-cancel">
-            {error}
-          </p>
+          <Notice>{error}</Notice>
         )}
         {saved && (
-          <p role="status" className="text-primary-dark">
-            Cambios guardados.
-          </p>
+          <Notice tone="success">Cambios guardados.</Notice>
         )}
       </div>
 

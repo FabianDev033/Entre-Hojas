@@ -1,6 +1,7 @@
-import { HttpError } from "../../../utils/http-error.js";
-import { Money } from "../../../shared/domain/money.js";
-import { maxStock, plantDetails, type PlantDetails } from "../domain/plant.js";
+import { HttpError } from "../../../shared/http/http-error.js";
+import { maxStock } from "../../../shared/domain/limits.js";
+import { parseMoney } from "../../../shared/http/money.request.js";
+import { plantDetails, type PlantDetails } from "../domain/plant.js";
 
 // Validación del formulario del editor (frontera). Las reglas de negocio de la
 // ficha (etiquetas, opciones, oferta) las aplica el dominio en plantDetails().
@@ -24,6 +25,22 @@ export function parseVisible(value: unknown): boolean {
 export function parseLowStockThreshold(value: unknown): number {
   if (typeof value !== "number") throw new HttpError(400, "El aviso de stock bajo debe ser un número.");
   return value;
+}
+
+/** Pantalla de stock: `{ cambios: [{ id, cantidad }] }`, con al menos uno y como mucho 500. */
+export function parseStockAdditions(body: unknown): { id: number; cantidad: number }[] {
+  const changes = (body as { cambios?: unknown } | undefined)?.cambios;
+  if (!Array.isArray(changes) || changes.length === 0 || changes.length > 500) {
+    throw new HttpError(400, "cambios debe ser una lista de 1 a 500 plantas.");
+  }
+  return changes.map((change: unknown) => {
+    const { id, cantidad } = (change ?? {}) as Record<string, unknown>;
+    if (!Number.isSafeInteger(id) || (id as number) < 1) throw new HttpError(400, "Cada cambio necesita el id de la planta.");
+    if (!Number.isSafeInteger(cantidad) || (cantidad as number) < 1 || (cantidad as number) > maxStock) {
+      throw new HttpError(400, "cantidad debe ser un entero positivo.");
+    }
+    return { id: id as number, cantidad: cantidad as number };
+  });
 }
 
 export function parsePetFriendly(value: unknown): boolean | null {
@@ -59,16 +76,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
     }
     texts[key] = text || null;
   }
-  const price = input.precio;
-  if (
-    typeof price !== "number" ||
-    !Number.isFinite(price) ||
-    price < 0 ||
-    price > 99_999_999.99 ||
-    Math.abs(price * 100 - Math.round(price * 100)) > 0.00001
-  ) {
-    throw new HttpError(400, "El precio debe ser un número no negativo con hasta dos decimales.");
-  }
+  const price = parseMoney(input.precio, "El precio debe ser un número no negativo con hasta dos decimales.");
   if (typeof input.discount !== "number") throw new HttpError(400, "El descuento debe ser un entero entre 0 y 100.");
   if (!Array.isArray(input.etiquetas)) throw new HttpError(400, "Elegí etiquetas válidas.");
   const removed = input.imagenesEliminadas;
@@ -78,7 +86,7 @@ export function parsePlantEdit(body: unknown): { details: PlantDetails; removedI
   const details = plantDetails({
     ...texts,
     nombre: texts.nombre ?? "",
-    precio: Money.fromCents(Math.round(price * 100)),
+    precio: price,
     discount: input.discount,
     etiquetas: input.etiquetas,
     // Los editores viejos no mandan estos campos: se conserva lo guardado.

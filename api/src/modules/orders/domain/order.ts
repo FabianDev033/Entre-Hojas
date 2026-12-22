@@ -2,6 +2,7 @@ import { DomainError } from "../../../shared/domain/domain-error.js";
 import { Money } from "../../../shared/domain/money.js";
 import { todayInStore } from "../../../shared/domain/store-date.js";
 import { isOfferAvailable, priceWithOffer, type QuantityOffer } from "../../catalog/domain/offer.js";
+import { comboErrors, isComboOnSale, type ComboDetails, type ComboItem } from "../../catalog/domain/combo.js";
 
 export const orderStatuses = [
   "pendiente",
@@ -70,9 +71,42 @@ export interface PricedLine {
   offer: { id: number; packs: number; discount: Money } | null;
 }
 
+/** Combo pedido en el carrito. */
+export interface ComboLine {
+  comboId: number;
+  quantity: number;
+}
+
+/** Lo que el checkout necesita saber de un combo para venderlo. */
+export interface ComboForSale extends Pick<ComboDetails, "visible" | "endsOn" | "combosLeft"> {
+  id: number;
+  name: string;
+  price: Money;
+  items: ComboItem[];
+}
+
+export interface PricedComboLine {
+  comboId: number;
+  name: string;
+  quantity: number;
+  /** Precio fijo de un combo: no le suman ofertas ni el % de sus plantas. */
+  unitPrice: Money;
+  /** Unidades de cada planta que salen por esta línea (cantidad del combo × cantidad de la planta). */
+  plants: { plantId: number; quantity: number }[];
+}
+
 export interface PricedOrder {
   lines: PricedLine[];
+  combos: PricedComboLine[];
   total: Money;
+}
+
+/** Unidades que salen del stock de cada planta: sueltas más las de los combos. */
+export function stockDemand(order: {
+  lines: readonly OrderLine[];
+  combos: readonly { plants: readonly OrderLine[] }[];
+}): OrderLine[] {
+  return mergeLines([...order.lines, ...order.combos.flatMap((combo) => combo.plants)]);
 }
 
 export const orderErrors = {
@@ -102,8 +136,15 @@ export const orderErrors = {
     new DomainError("conflict", "INSUFFICIENT_STOCK", "Insufficient stock for one or more plants."),
 };
 
+/** Suma las cantidades de un mismo combo, manteniendo el orden del carrito. */
+export function mergeComboLines(lines: readonly ComboLine[]): ComboLine[] {
+  const quantities = new Map<number, number>();
+  for (const line of lines) quantities.set(line.comboId, (quantities.get(line.comboId) ?? 0) + line.quantity);
+  return [...quantities].map(([comboId, quantity]) => ({ comboId, quantity }));
+}
+
 /** Suma las cantidades de una misma planta, manteniendo el orden del carrito. */
-export function mergeLines(lines: OrderLine[]): OrderLine[] {
+export function mergeLines(lines: readonly OrderLine[]): OrderLine[] {
   const quantities = new Map<number, number>();
   for (const line of lines) {
     quantities.set(line.plantId, (quantities.get(line.plantId) ?? 0) + line.quantity);
@@ -111,26 +152,58 @@ export function mergeLines(lines: OrderLine[]): OrderLine[] {
   return [...quantities].map(([plantId, quantity]) => ({ plantId, quantity }));
 }
 
+/** Combos del carrito y los combos bloqueados para venderlos. */
+export interface ComboCart {
+  lines: readonly ComboLine[];
+  forSale: ReadonlyMap<number, ComboForSale>;
+}
+
 /**
  * Regla central del checkout: cada planta tiene que existir, estar visible y habilitada, y
  * tener stock suficiente. El precio unitario es el precio con su descuento %, y
  * si la planta tiene una oferta por cantidad disponible hoy se cobran los packs
  * a precio de oferta (ver priceWithOffer).
+ *
+ * Los combos se cobran a su precio fijo, sin ofertas encima. Tienen que estar a la
+ * venta (visibles, sin vencer, con cupo) y sus plantas habilitadas; pueden llevar
+ * plantas ocultas. El stock se valida contra el total de cada planta: las sueltas
+ * más las que salen en combos. Las ofertas por cantidad cuentan solo las sueltas.
  * Se valida en el orden del carrito, así el error corresponde al primer ítem que falla.
  */
 export function priceOrder(
-  lines: OrderLine[],
+  lines: readonly OrderLine[],
   plants: ReadonlyMap<number, PlantForSale>,
   today: string = todayInStore(),
+  combos: ComboCart = { lines: [], forSale: new Map() },
 ): PricedOrder {
+  const comboLines = mergeComboLines(combos.lines).map((line) => {
+    const combo = combos.forSale.get(line.comboId);
+    if (!combo) throw comboErrors.comboNotFound();
+    if (!isComboOnSale(combo, today)) throw comboErrors.unavailable();
+    if (combo.combosLeft !== null && combo.combosLeft < line.quantity) throw comboErrors.soldOut();
+    return { combo, quantity: line.quantity };
+  });
+  const looseLines = mergeLines(lines);
+  const demand = new Map(
+    stockDemand({
+      lines: looseLines,
+      combos: comboLines.map(({ combo, quantity }) => ({
+        plants: combo.items.map((item) => ({ plantId: item.plantId, quantity: item.quantity * quantity })),
+      })),
+    }).map((line) => [line.plantId, line.quantity]),
+  );
+  const checkStock = (plant: PlantForSale) => {
+    if (plant.stock < (demand.get(plant.id) ?? 0)) throw orderErrors.insufficientStock();
+  };
+
   let total = Money.zero();
   const priced: PricedLine[] = [];
-  for (const line of mergeLines(lines)) {
+  for (const line of looseLines) {
     const plant = plants.get(line.plantId);
     if (!plant) throw orderErrors.plantNotFound();
     if (!plant.visible) throw orderErrors.plantHidden();
     if (!plant.enabled) throw orderErrors.plantDisabled();
-    if (plant.stock < line.quantity) throw orderErrors.insufficientStock();
+    checkStock(plant);
     const unitPrice = plant.price.discount(plant.discountPercent);
     const offer = plant.offer && isOfferAvailable(plant.offer, today) ? plant.offer : null;
     const pricing = priceWithOffer(unitPrice, line.quantity, offer);
@@ -142,5 +215,23 @@ export function priceOrder(
     });
     total = total.add(pricing.total);
   }
-  return { lines: priced, total };
+
+  const pricedCombos: PricedComboLine[] = [];
+  for (const { combo, quantity } of comboLines) {
+    for (const item of combo.items) {
+      const plant = plants.get(item.plantId);
+      if (!plant) throw orderErrors.plantNotFound();
+      if (!plant.enabled) throw orderErrors.plantDisabled();
+      checkStock(plant);
+    }
+    pricedCombos.push({
+      comboId: combo.id,
+      name: combo.name,
+      quantity,
+      unitPrice: combo.price,
+      plants: combo.items.map((item) => ({ plantId: item.plantId, quantity: item.quantity * quantity })),
+    });
+    total = total.add(combo.price.times(quantity));
+  }
+  return { lines: priced, combos: pricedCombos, total };
 }

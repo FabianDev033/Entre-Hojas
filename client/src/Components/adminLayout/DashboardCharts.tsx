@@ -230,7 +230,7 @@ export default function DashboardCharts({
               tickFormatter={formatCompactCurrency}
               fontFamily="Manrope"
               fontSize={compact ? 12 : 15}
-              tick={{ fill: "#7E7C78" }}
+              tick={{ fill: "var(--chart-tick)" }}
             />
             <CartesianGrid strokeDasharray="5 10" vertical={false} />
             <Line
@@ -238,8 +238,8 @@ export default function DashboardCharts({
               name="Este mes"
               type={compact ? "monotone" : "linear"}
               dot={!compact}
-              stroke="#915E99"
-              fill="#915E99"
+              stroke="var(--alt2)"
+              fill="var(--alt2)"
               strokeWidth={compact ? 3 : 1.5}
             />
             <Line
@@ -247,8 +247,8 @@ export default function DashboardCharts({
               name="Mes anterior"
               type={compact ? "monotone" : "linear"}
               dot={!compact}
-              stroke="#D7C5D0"
-              fill="#D7C5D0"
+              stroke="var(--chart-previous)"
+              fill="var(--chart-previous)"
               strokeWidth={compact ? 2 : 1.5}
               strokeDasharray={compact ? "6 6" : undefined}
             />
@@ -270,7 +270,7 @@ export default function DashboardCharts({
               tickFormatter={formatCompactCurrency}
               fontFamily="Manrope"
               fontSize={15}
-              tick={{ fill: "#7E7C78" }}
+              tick={{ fill: "var(--chart-tick)" }}
             />
             <XAxis
               axisLine={false}
@@ -281,14 +281,14 @@ export default function DashboardCharts({
               textAnchor="end"
               height={50}
               padding={{ left: 0, right: 5 }}
-              tick={{ fill: "#7E7C78" }}
+              tick={{ fill: "var(--chart-tick)" }}
             />
             <CartesianGrid strokeDasharray="5 10" vertical={false} />
             <Line
               dataKey="sales"
               name="Este mes"
-              stroke="#915E99"
-              fill="#915E99"
+              stroke="var(--alt2)"
+              fill="var(--alt2)"
               strokeWidth={1.5}
             />
           </LineChart>
@@ -304,9 +304,9 @@ export default function DashboardCharts({
           <Tooltip content={CustomTooltip} />
           <defs>
             <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#BC9DBB" stopOpacity={1} />
-              <stop offset="60%" stopColor="#BC9DBB" stopOpacity={0.8} />
-              <stop offset="100%" stopColor="#F5F1E8" stopOpacity={0.8} />
+              <stop offset="0%" stopColor="var(--chart-bar)" stopOpacity={1} />
+              <stop offset="60%" stopColor="var(--chart-bar)" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="var(--bg1)" stopOpacity={0.8} />
             </linearGradient>
 
             <linearGradient
@@ -315,9 +315,9 @@ export default function DashboardCharts({
               y1="0"
               x2="0"
               y2="1">
-              <stop offset="0%" stopColor="#915E99" stopOpacity={1} />
-              <stop offset="60%" stopColor="#915E99" stopOpacity={0.8} />
-              <stop offset="100%" stopColor="#F5F1E8" stopOpacity={0.8} />
+              <stop offset="0%" stopColor="var(--alt2)" stopOpacity={1} />
+              <stop offset="60%" stopColor="var(--alt2)" stopOpacity={0.8} />
+              <stop offset="100%" stopColor="var(--bg1)" stopOpacity={0.8} />
             </linearGradient>
           </defs>
           <Bar dataKey="value" shape={ChartBar} radius={[3, 3, 0, 0]}></Bar>

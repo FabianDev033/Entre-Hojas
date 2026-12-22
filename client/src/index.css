@@ -31,6 +31,62 @@
   --teal1: #7a9a92;
   --rose1: #d9b2b2;
   --nav1: #e3d8ca;
+  --warn: #b8863b;
+
+  /* Gráficos del dashboard */
+  --chart-tick: #7e7c78;
+  --chart-previous: #d7c5d0;
+  --chart-bar: #bc9dbb;
+
+  /* Velo detrás de ventanas y hojas que se abren desde abajo: negro en los dos temas. */
+  --scrim: #000000;
+  /* Texto oscuro sobre fondos de color claros (verde, teal): oscuro en los dos temas. */
+  --ink: #2e2e2e;
+}
+
+/* Tema oscuro del panel de administración (lo pone useApplyAdminTheme en <html>).
+   Misma lógica que el claro: los fondos van a un gris tibio muy oscuro (el beige del
+   claro, de noche), el texto a crema y los acentos se aclaran con un violeta apagado.
+   Lo que hoy es texto claro sobre un botón de color (text-bg-light, text-white) pasa
+   solo a texto oscuro sobre un acento claro. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --black: #e8e2d8;
+  --white: #1a1918;
+
+  --bg1: #292725;
+  --bg2: #21201e;
+  --bg3: #181716;
+  --bg4: #3b3835;
+  --bg5: #29332a;
+
+  --pri1: #8fb07f;
+  --pri2: #9cc08f;
+  --pri3: #b8d4ab;
+
+  --sec1: #8fb9bc;
+  --sec2: #5f8f88;
+
+  --alt1: #c4a8c2;
+  --alt2: #b093ae;
+  --alt3: #a59d95;
+
+  --cancel: #e0a09a;
+
+  --plum1: #bc9fbb;
+  --plum2: #967894;
+  --plum3: #ab90a9;
+  --mauve1: #3b3539;
+  --mauve2: #88737f;
+  --teal1: #7fa79d;
+  --rose1: #664744;
+  --nav1: #2d2b28;
+  --warn: #d9ad62;
+
+  --chart-tick: #999289;
+  --chart-previous: #524d48;
+  --chart-bar: #7b6679;
 }
 
 /* Avisos (react-toastify) con los colores y tipografías de la marca. Van en
@@ -44,11 +100,31 @@
   --toastify-color-success: var(--pri2);
   --toastify-color-error: var(--cancel);
   --toastify-color-progress-light: var(--plum3);
+  --toastify-color-warning: var(--warn);
+  /* La librería arma el color del ícono y de la barra de cada tipo a partir de las
+     variables de arriba, pero lo resuelve en :root; por eso se repiten acá. */
+  --toastify-icon-color-success: var(--pri2);
+  --toastify-icon-color-error: var(--cancel);
+  --toastify-icon-color-info: var(--plum1);
+  --toastify-icon-color-warning: var(--warn);
+  --toastify-color-progress-success: var(--pri2);
+  --toastify-color-progress-error: var(--cancel);
+  --toastify-color-progress-info: var(--plum1);
+  --toastify-color-progress-warning: var(--warn);
+}
+
+.Toastify__close-button {
+  color: var(--black);
 }
 
 .Toastify__toast {
   border: 1px solid rgb(107 68 112 / 0.25);
   box-shadow: 0 8px 24px rgb(46 46 46 / 0.12);
+}
+
+:root[data-theme="dark"] .Toastify__toast {
+  border-color: rgb(255 255 255 / 0.1);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
 }
 
 @theme {
@@ -64,6 +140,9 @@
   --color-alt-faded: var(--alt3);
 
   --color-cancel: var(--cancel);
+  --color-warn: var(--warn);
+  --color-scrim: var(--scrim);
+  --color-ink: var(--ink);
 
   --color-plum: var(--plum1);
   --color-plum-dark: var(--plum2);
@@ -86,8 +165,17 @@
   --font-Outfit: "Outfit", sans-serif;
 }
 
+/* Color del lienzo: es lo que se ve cuando el navegador deja ver más allá de la página
+   (rebote al llegar al final, o Firefox en Android al esconder su barra). Va con el fondo
+   de la tienda y, en el admin oscuro, con el suyo, para que no aparezca una franja negra. */
+html,
 body {
-  background-color: #2e2e2e;
+  background-color: var(--bg1);
+}
+
+:root[data-theme="dark"],
+:root[data-theme="dark"] body {
+  background-color: var(--bg3);
 }
 
 .scrollbar-none {
@@ -169,6 +257,14 @@ body {
     background-color: rgb(46 46 46 / 0.08);
   }
 
+  :root[data-theme="dark"] .skeleton {
+    background-color: rgb(255 255 255 / 0.06);
+  }
+
+  :root[data-theme="dark"] .skeleton::after {
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+  }
+
   .skeleton::after {
     content: "";
     position: absolute;
@@ -199,4 +295,23 @@ body {
   .skeleton::after {
     display: none;
   }
+}
+
+/* Sugerencias del buscador de Google: por encima del modal de dirección (z-50). */
+.pac-container {
+  z-index: 60;
+}
+
+/* Ticket de la orden: cada mitad tiene dos esquinas redondeadas y dos muescas transparentes. */
+@utility ticket-top {
+  border-radius: 1.5rem 1.5rem 0 0;
+  background:
+    radial-gradient(circle at 0 100%, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 100%, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) right / 51% 100% no-repeat;
+}
+@utility ticket-bottom {
+  border-radius: 0 0 1.5rem 1.5rem;
+  background:
+    radial-gradient(circle at 0 0, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 0, transparent 0.75rem, #fff calc(0.75rem + 0.5px)) right / 51% 100% no-repeat;
 }

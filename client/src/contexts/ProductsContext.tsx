@@ -27,7 +27,12 @@ export type Product = {
   precio: number;
   discount: number;
   ventas: number;
+  /** Miniatura (o primera foto) para la pantalla de stock. */
+  imagen: string | null;
 };
+
+/** Un cambio de la pantalla de stock: sumar `cantidad` unidades a la planta `id`. */
+export type StockAddition = { id: number; cantidad: number };
 
 type ProductsContextValue = {
   products: Product[];
@@ -35,6 +40,8 @@ type ProductsContextValue = {
   error: string | null;
   refreshProducts: () => Promise<void>;
   addStock: (id: number, amount: number) => Promise<void>;
+  /** Guarda varios cambios juntos: si uno falla no se guarda ninguno. */
+  addStocks: (additions: StockAddition[]) => Promise<void>;
   setVisible: (id: number, visible: boolean) => Promise<void>;
 };
 
@@ -87,19 +94,25 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const addStocks = useCallback(async (additions: StockAddition[]) => {
+    const response = await axios.patch<{ id: number; stock: number }[]>(
+      `${API_BASE_URL}/api/productos/stock`,
+      { cambios: additions },
+      { withCredentials: true },
+    );
+    const saved = new Map(response.data.map(({ id, stock }) => [id, Number(stock)]));
+    setProducts((current) => current.map((product) =>
+      saved.has(product.id) ? withStock(product, saved.get(product.id)!) : product,
+    ));
+  }, []);
+
+  /** Suma stock a una planta: es la pantalla de stock con un solo cambio. */
   const addStock = useCallback(async (id: number, amount: number) => {
     if (!Number.isSafeInteger(amount) || amount < 1) {
       throw new Error("La cantidad a agregar debe ser un entero positivo.");
     }
-    const response = await axios.patch<{ stock: number }>(
-      `${API_BASE_URL}/api/productos/${id}/stock`,
-      { cantidad: amount },
-      { withCredentials: true },
-    );
-    setProducts((current) => current.map((product) =>
-      product.id === id ? withStock(product, Number(response.data.stock)) : product,
-    ));
-  }, []);
+    await addStocks([{ id, cantidad: amount }]);
+  }, [addStocks]);
 
   const setVisible = useCallback(async (id: number, visible: boolean) => {
     const response = await axios.patch<{ visible: boolean }>(
@@ -113,8 +126,8 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ products, isLoading, error, refreshProducts, addStock, setVisible }),
-    [products, isLoading, error, refreshProducts, addStock, setVisible],
+    () => ({ products, isLoading, error, refreshProducts, addStock, addStocks, setVisible }),
+    [products, isLoading, error, refreshProducts, addStock, addStocks, setVisible],
   );
 
   return <ProductsContext.Provider value={value}>{children}</ProductsContext.Provider>;

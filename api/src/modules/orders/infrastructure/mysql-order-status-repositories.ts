@@ -1,8 +1,7 @@
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { Transaction } from "../../../shared/infrastructure/mysql/db.js";
-import { ofertas, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
+import { combos, ofertas, ordenCombos, ordenDetalle, ordenes, plantas } from "../../../db/schema.js";
 import type { OrderStatusRepositories } from "../application/change-order-status.js";
-import { createOrderEventLog } from "./mysql-order-events.js";
 
 export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepositories => ({
   orders: {
@@ -24,6 +23,20 @@ export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepos
   },
   stock: {
     async restoreForOrder(orderId) {
+      // El cupo de los combos vuelve primero (el checkout bloquea combos antes que plantas,
+      // así las dos transacciones toman los locks en el mismo orden). Si el combo se borró o
+      // no tiene cupo, no cambia nada. Sus plantas están en orden_detalle y vuelven abajo.
+      const soldCombos = await tx
+        .select({ comboId: ordenCombos.comboId, quantity: ordenCombos.cantidad })
+        .from(ordenCombos)
+        .where(eq(ordenCombos.ordenId, orderId))
+        .orderBy(ordenCombos.comboId);
+      for (const combo of soldCombos) {
+        await tx
+          .update(combos)
+          .set({ cupo: sql`${combos.cupo} + ${combo.quantity}` })
+          .where(and(eq(combos.id, combo.comboId), isNotNull(combos.cupo)));
+      }
       const items = await tx
         .select({
           plantId: ordenDetalle.plantasId,
@@ -49,5 +62,4 @@ export const createOrderStatusRepositories = (tx: Transaction): OrderStatusRepos
       }
     },
   },
-  events: createOrderEventLog(tx),
 });

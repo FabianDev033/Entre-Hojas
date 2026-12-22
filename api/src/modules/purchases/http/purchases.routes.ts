@@ -1,55 +1,67 @@
-import { Router } from "express";
-import { asyncHandler } from "../../../utils/async-handler.js";
-import { parseId } from "../../../utils/request.js";
-import { requireAuth } from "../../auth/http/require-auth.js";
-import { container } from "../../../main/container.js";
+import { Router, type RequestHandler } from "express";
+import { asyncHandler } from "../../../shared/http/async-handler.js";
+import { parseId } from "../../../shared/http/request.js";
+import type { PurchaseQueries } from "../application/purchase-queries.js";
+import type { EditPurchase, RegisterPurchase, VoidPurchase } from "../application/purchase-commands.js";
 import { parsePurchaseDate, parsePurchaseRequest, parsePurchaseVersion } from "./purchase.request.js";
 
 const optionalDate = (value: unknown) => (value === undefined ? undefined : parsePurchaseDate(value));
 const body = (value: unknown) => (value ?? {}) as Record<string, unknown>;
 
 /** Rutas de /api/compras. Todas son del panel y piden sesión. */
-export const purchasesRouter = Router();
+export interface PurchasesRouterDependencies {
+  purchaseQueries: PurchaseQueries;
+  registerPurchase: RegisterPurchase;
+  editPurchase: EditPurchase;
+  voidPurchase: VoidPurchase;
+  requireAuth: RequestHandler;
+}
 
-purchasesRouter.use(requireAuth);
+export function createPurchasesRouter(deps: PurchasesRouterDependencies) {
+  const purchasesRouter = Router();
 
-purchasesRouter.get(
-  "/",
-  asyncHandler(async (request, response) => {
-    const range = { from: optionalDate(request.query.desde), to: optionalDate(request.query.hasta) };
-    response.json(await container.purchaseQueries.list(range));
-  }),
-);
+  purchasesRouter.use(deps.requireAuth);
 
-purchasesRouter.post(
-  "/",
-  asyncHandler(async (request, response) => {
-    response.status(201).json(await container.registerPurchase.execute(parsePurchaseRequest(request.body)));
-  }),
-);
+  purchasesRouter.get(
+    "/",
+    asyncHandler(async (request, response) => {
+      const range = { from: optionalDate(request.query.desde), to: optionalDate(request.query.hasta) };
+      response.json(await deps.purchaseQueries.list(range));
+    }),
+  );
 
-purchasesRouter.get(
-  "/:id",
-  asyncHandler(async (request, response) => {
-    response.json(await container.purchaseQueries.getById(parseId(request.params.id)));
-  }),
-);
+  purchasesRouter.post(
+    "/",
+    asyncHandler(async (request, response) => {
+      response.status(201).json(await deps.registerPurchase.execute(parsePurchaseRequest(request.body)));
+    }),
+  );
 
-purchasesRouter.patch(
-  "/:id",
-  asyncHandler(async (request, response) => {
-    const id = parseId(request.params.id);
-    const draft = parsePurchaseRequest(request.body);
-    const version = parsePurchaseVersion(body(request.body).version);
-    response.json(await container.editPurchase.execute(id, draft, version));
-  }),
-);
+  purchasesRouter.get(
+    "/:id",
+    asyncHandler(async (request, response) => {
+      response.json(await deps.purchaseQueries.getById(parseId(request.params.id)));
+    }),
+  );
 
-purchasesRouter.post(
-  "/:id/anular",
-  asyncHandler(async (request, response) => {
-    const id = parseId(request.params.id);
-    const version = parsePurchaseVersion(body(request.body).version);
-    response.json(await container.voidPurchase.execute(id, version));
-  }),
-);
+  purchasesRouter.patch(
+    "/:id",
+    asyncHandler(async (request, response) => {
+      const id = parseId(request.params.id);
+      const draft = parsePurchaseRequest(request.body);
+      const version = parsePurchaseVersion(body(request.body).version);
+      response.json(await deps.editPurchase.execute(id, draft, version));
+    }),
+  );
+
+  purchasesRouter.post(
+    "/:id/anular",
+    asyncHandler(async (request, response) => {
+      const id = parseId(request.params.id);
+      const version = parsePurchaseVersion(body(request.body).version);
+      response.json(await deps.voidPurchase.execute(id, version));
+    }),
+  );
+
+  return purchasesRouter;
+}

@@ -1,11 +1,20 @@
 import { useState, type ReactNode } from "react";
+import {
+  getOrderStatus,
+  type OrderCombo,
+  type OrderStatus,
+} from "../../contexts/OrdersContext";
+import CopyMessage from "./CopyMessage";
+import { useSeenOrders } from "../../hooks/useOrderPrefs";
+import { cityShort, orderCity, orderTime, statusBar } from "./orderMeta";
 import { useSortable } from "@dnd-kit/react/sortable";
 
-import { Arrow2, Location, Phone } from "../../assets/icons";
+import { Location, Phone } from "../../assets/icons";
 import {
   mapsUrl as getMapsUrl,
   orderDate,
   paymentLabel,
+  customerMessage,
   whatsappUrl as getWhatsappUrl,
   orderAddress,
 } from "./orderDisplay";
@@ -45,6 +54,7 @@ export type Order = {
   medioPago: PaymentMethod | null;
   cliente: OrderCustomer;
   items: OrderItem[];
+  combos?: OrderCombo[];
 };
 
 const currencyFormatter = new Intl.NumberFormat("es-AR", {
@@ -62,51 +72,61 @@ export default function Item({ id, index, column, order }: ItemProps) {
     group: column,
   });
   const [open, setOpen] = useState(false);
+  const { isNew, markSeen } = useSeenOrders();
 
   const displayPaymentMethod = paymentLabel(order);
-  const whatsappUrl = getWhatsappUrl(order);
   const mapsUrl = getMapsUrl(order);
   const address = orderAddress(order);
   const displayDate = orderDate(order);
+
+  const status: OrderStatus =
+    column && column in statusBar ? (column as OrderStatus) : getOrderStatus(order?.estado ?? null);
+  const city = order ? orderCity(order) : null;
+  const time = order ? orderTime(order) : "";
+  const message = order ? customerMessage(order, status) : "";
+  const whatsappUrl = getWhatsappUrl(order, message);
+  const showNew = !!order && status === "pending" && isNew(order);
+
+  const toggle = () => {
+    if (!open && order) markSeen(order.id);
+    setOpen((previous) => !previous);
+  };
 
   return (
     <div
       ref={ref}
       data-order-id={order?.id}
       data-dragging={isDragging}
-      className={`relative mb-3 flex min-h-15 flex-col justify-between rounded-sm border bg-bg-light py-3 ${
+      className={`group relative mb-3 flex flex-col overflow-hidden rounded-md border border-black/20 bg-bg-light shadow-sm transition-colors hover:bg-[color-mix(in_oklab,var(--color-bg-light)_94%,var(--color-black))] ${
         isDragging ? "opacity-50" : ""
-      } ${
-        column === "confirmed"
-          ? "border-primary-dark shadow-[0_5px_5px_rgba(74,111,68,.3)]"
-          : column === "canceled"
-            ? "border-alt-dark shadow-[0_5px_5px_rgba(105,68,111,.3)]"
-            : "border-black/70 shadow-md"
       }`}>
+      {/* La barra de color dice el estado; esa franja es también de donde se agarra para arrastrar. */}
       <div
         ref={handleRef}
         aria-hidden="true"
-        className="absolute left-0 top-0 h-full w-6 cursor-grab after:absolute after:inset-0 after:bg-linear-to-r after:from-[#4A6F44]/50 after:to-transparent after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100"
-      />
-      <div className="flex w-full items-center gap-2 px-3">
-        <span className="min-w-0 flex-1 truncate font-Outfit text-base">
-          {order?.cliente.nombre}
-        </span>
-        <span className="shrink-0 text-xs text-black/85">#{order?.id}</span>
-        <button
-          type="button"
-          aria-label={`${open ? "Contraer" : "Expandir"} orden ${order?.id ?? ""}`}
-          aria-expanded={open}
-          onClick={() => setOpen((previous) => !previous)}
-          className="z-10 shrink-0 rounded p-1 focus-visible:outline-2 focus-visible:outline-primary-dark">
-          <Arrow2
-            className={`h-4 w-4 transition-transform duration-200 ${open ? "-rotate-90" : "rotate-90"}`}
-          />
-        </button>
+        className="absolute inset-y-0 left-0 z-10 w-4 cursor-grab">
+        <span className={`absolute inset-y-0 left-0 w-1 ${statusBar[status]}`} />
       </div>
+      <button
+        type="button"
+        aria-label={`${open ? "Contraer" : "Expandir"} orden ${order?.id ?? ""}${showNew ? " (nueva)" : ""}`}
+        aria-expanded={open}
+        onClick={toggle}
+        className="flex w-full cursor-pointer flex-col gap-1 py-3 pl-5 pr-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-dark">
+        <span className="flex w-full items-center gap-2">
+          {showNew && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-plum" />}
+          <span className="min-w-0 truncate font-Outfit text-base">{order?.cliente.nombre}</span>
+          <span className="ml-auto shrink-0 font-Outfit text-base">
+            {currencyFormatter.format(order?.total ?? 0)}
+          </span>
+        </span>
+        <span className="flex items-center gap-1 font-Manrope text-xs text-black/50">
+          {[city && cityShort[city], time].filter(Boolean).join(" · ")}
+        </span>
+      </button>
 
       {open && (
-        <div className="mt-3 w-full animate-expand px-3 font-Manrope text-xs font-light text-black sm:text-sm">
+        <div className="w-full animate-expand pb-3 pl-5 pr-3 font-Manrope text-xs font-light text-black sm:text-sm">
           <div className="border-t border-black/30 pt-3">
             <div className="grid grid-cols-2 gap-3">
             <section className="min-w-0 flex flex-col gap-3">
@@ -142,6 +162,7 @@ export default function Item({ id, index, column, order }: ItemProps) {
                 </div>
               )}
 
+              <div className="flex flex-wrap items-center gap-2">
               {whatsappUrl ? (
                 <a
                   href={whatsappUrl}
@@ -160,6 +181,8 @@ export default function Item({ id, index, column, order }: ItemProps) {
                   </span>
                 </div>
               )}
+              {message && <CopyMessage text={message} className="h-6 text-xs" />}
+              </div>
             </section>
 
             <section className="min-w-0 flex flex-col gap-3">
@@ -175,21 +198,30 @@ export default function Item({ id, index, column, order }: ItemProps) {
                   </span>
                   <span className="wrap-break-word">
                     {[plant.familia, plant.nombre].filter(Boolean).join(" ")}
-                    {(plant.packs ?? 0) > 0 && (
-                      <span className="block text-xs text-alt-dark">Con oferta por cantidad</span>
-                    )}
+                  </span>
+                </div>
+              ))}
+              {order?.combos?.map((combo, index) => (
+                <div key={`combo-${index}`} className="flex min-w-0 items-start gap-2">
+                  <span
+                    style={{ backgroundColor: "var(--bg4)" }}
+                    className="inline-flex min-w-8 shrink-0 items-center justify-center rounded-md border border-black/60 px-2 py-1">
+                    x{combo.cantidad}
+                  </span>
+                  <span className="wrap-break-word">
+                    {combo.nombre}
+                    <span className="block text-xs text-black/70">
+                      {combo.plantas.map((plant) => `${plant.cantidad}× ${[plant.familia, plant.nombre].filter(Boolean).join(" ")}`).join(", ")}
+                    </span>
                   </span>
                 </div>
               ))}
             </section>
           </div>
 
-            <div className="mt-3 flex flex-col gap-1 border-t border-black/30 pt-3">
-              <span className="font-Outfit text-3xl font-normal">
-                {currencyFormatter.format(order?.total ?? 0)}
-              </span>
+            <div className="mt-3 border-t border-black/30 pt-3">
               <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-black/80">
-                <span>{displayPaymentMethod}</span>
+                <span>#{order?.id} · {displayPaymentMethod}</span>
                 <time>{displayDate}</time>
               </div>
             </div>

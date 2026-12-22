@@ -15,7 +15,7 @@ export default function Footer() {
   const isOrderPage = pathname.startsWith("/orden/");
 
   return (
-    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-3 min-[400px]:px-8 transform-gpu will-change-transform lg:hidden">
+    <footer className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] min-[400px]:px-8 transform-gpu will-change-transform lg:hidden">
       <nav
         aria-label="Navegación principal"
         className={`pointer-events-auto mx-auto flex h-15 w-full max-w-160 items-center justify-around rounded-full px-2 shadow-md ${

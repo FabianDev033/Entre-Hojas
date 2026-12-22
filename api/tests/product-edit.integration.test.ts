@@ -15,7 +15,7 @@ test("product editor persists changes, protects stock and rolls back invalid ima
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants, images } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { uploadsDirectory } = await import("../src/config/uploads.js");
   const server = app.listen(0, "127.0.0.1");
@@ -51,8 +51,9 @@ test("product editor persists changes, protects stock and rolls back invalid ima
       assert.equal(created.stock, stock);
       assert.equal(created.ventas, 0);
       assert.equal(created.petFriendly, true);
-      assert.deepEqual(created.etiquetas, ["oferta", "nuevo"]);
-      assert.equal(created.etiqueta, "oferta");
+      // "oferta" es automática: el panel solo guarda las manuales.
+      assert.deepEqual(created.etiquetas, ["nuevo"]);
+      assert.equal(created.etiqueta, "nuevo");
       assert.equal(created.imagenes.length, 1);
       assert.deepEqual(Buffer.from(await (await fetch(baseUrl + created.imagenes[0].url)).arrayBuffer()), photo);
       const reloaded = await plants.findEditById(created.id);
@@ -110,20 +111,21 @@ test("product editor persists changes, protects stock and rolls back invalid ima
     for (const etiqueta of ["promo", "oferta", "ultimo", "top", "nuevo", "volvio", "elegido", "limitada", "regalo"]) {
       response = await upload(first.id, { ...input, etiqueta, etiquetas: [etiqueta] });
       assert.equal(response.status, 200);
-      assert.equal((await response.json() as PlantaEdicion).etiqueta, etiqueta);
+      const automatic = etiqueta === "promo" || etiqueta === "oferta";
+      assert.equal((await response.json() as PlantaEdicion).etiqueta, automatic ? null : etiqueta);
     }
     response = await upload(first.id, { ...input, etiquetas: ["oferta", "nuevo", "regalo"], etiqueta: "nuevo" });
     assert.equal(response.status, 200);
-    assert.deepEqual((await response.json() as PlantaEdicion).etiquetas, ["oferta", "nuevo", "regalo"]);
+    assert.deepEqual((await response.json() as PlantaEdicion).etiquetas, ["nuevo", "regalo"]);
     response = await fetch(`${baseUrl}/api/productos/${first.id}/edicion`, { headers });
     const reloaded = await response.json() as PlantaEdicion;
-    assert.deepEqual(reloaded.etiquetas, ["oferta", "nuevo", "regalo"]);
+    assert.deepEqual(reloaded.etiquetas, ["nuevo", "regalo"]);
     assert.equal(reloaded.etiqueta, "nuevo");
     response = await fetch(`${baseUrl}/api/plantas/familia/AllPlants`);
     const catalog = await response.json() as Array<{ id: number; label: string; labels: string[] }>;
     const card = catalog.find((plant) => plant.id === first.id)!;
-    assert.equal(card.label, "nuevo", "storefront receives only the chosen display label");
-    assert.ok(card.labels.includes("oferta"), "offer filtering uses all assigned labels");
+    assert.equal(card.label, "oferta", "a discounted plant shows the automatic offer label");
+    assert.deepEqual(card.labels, ["oferta", "nuevo", "regalo"], "offer filtering uses all labels");
     response = await upload(first.id, { ...input, etiquetas: ["oferta"], etiqueta: "nuevo" });
     assert.equal(response.status, 400);
     assert.equal((await plants.findEditById(first.id))?.etiqueta, "nuevo");
@@ -151,6 +153,9 @@ test("product editor persists changes, protects stock and rolls back invalid ima
     response = await upload(first.id, { ...input, etiquetas: [], etiqueta: "" });
     assert.equal(response.status, 200);
     assert.deepEqual((await response.json() as PlantaEdicion).etiquetas, []);
+    assert.equal((await plants.findByFamily("AllPlants")).find((plant) => plant.id === first.id)?.label, "oferta", "10% off keeps the automatic label");
+    response = await upload(first.id, { ...input, discount: 0, etiquetas: [], etiqueta: "" });
+    assert.equal(response.status, 200);
     assert.equal((await plants.findByFamily("AllPlants")).find((plant) => plant.id === first.id)?.label, "");
 
     for (const petFriendly of [true, false, null]) {

@@ -5,8 +5,14 @@ export type LeafBackgroundMode = "all" | "desktop" | null;
 
 export function leafBackgroundFor(pathname: string): LeafBackgroundMode {
   if (pathname === "/categories" || pathname.startsWith("/categories/")) return "all";
-  if (pathname === "/about" || pathname === "/cart" || pathname.startsWith("/detalle/")) {
+  if (pathname.startsWith("/orden/")) return "all";
+  if (pathname === "/about" || pathname === "/cart" || pathname.startsWith("/detalle/") || pathname.startsWith("/combo/")) {
     return "desktop";
   }
   return null;
+}
+
+/** Páginas donde el fondo de hojas queda solo en la franja del encabezado (las tarjetas van sobre liso). */
+export function leafBackgroundIsShort(pathname: string): boolean {
+  return pathname === "/categories";
 }

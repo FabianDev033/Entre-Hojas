@@ -7,8 +7,11 @@ el catálogo mantiene visibles los productos deshabilitados o con stock cero y e
 
 ## Arquitectura
 
-Toda la API vive en módulos hexagonales (`src/modules/<módulo>/{domain,application,infrastructure,http}`),
-con lo común en `src/shared/` y las dependencias armadas en `src/main/container.ts`.
+Toda la API vive en módulos hexagonales (`src/modules/<módulo>/{domain,application,infrastructure,http}`).
+Cada router es una fábrica (`createOrdersRouter(...)`) que recibe sus casos de uso y no importa el container.
+`src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de trabajo transaccional y lo de
+HTTP: errores, `asyncHandler`, límite por IP). `src/main/container.ts` arma las dependencias y `server.ts` se
+las pasa a `createApp(container)`; los tests de HTTP le pasan stubs (`tests/helpers/stub-app.ts`).
 Detalle en [docs/arquitectura.md](../docs/arquitectura.md) y reglas en
 [docs/reglas-de-negocio.md](../docs/reglas-de-negocio.md).
 
@@ -73,11 +76,14 @@ Uploaded files are stored in `api/uploads/` and served at `/uploads/`.
 Keep this folder on persistent storage when deploying, and include it in backups.
 Existing bundled images remain supported.
 
-Labels are selected manually: `promo`, `oferta`, `ultimo`, `top`, `nuevo`, `volvio`,
-`elegido`, `limitada`, `regalo`, or no label. Assign any combination in `etiquetas`;
-`etiqueta` selects the one shown on the storefront card and must belong to that list.
-If no labels are assigned, `etiqueta` must be empty or null. `oferta` requires a discount
-greater than zero even when another label is selected for display.
+Labels are selected manually: `ultimo`, `top`, `nuevo`, `volvio`, `elegido`, `limitada`,
+`regalo`, or no label. Assign any combination in `etiquetas`; `etiqueta` selects the one
+shown on the storefront card and must belong to that list. If no labels are assigned,
+`etiqueta` must be empty or null. `oferta` is automatic: the store adds it (and shows it
+on the card) when the plant has a discount, an available quantity offer or is part of an
+available combo. `oferta` and `promo` sent by the admin or a CSV are dropped. Store cards
+also carry `combo` (first available combo with the plant) and the public plant detail
+carries `combos`.
 Existing plants retain their current label until edited. The catalog returns both
 `labels` (all assigned labels) and `label` (the visible one), so offer filtering is
 independent of the displayed badge.

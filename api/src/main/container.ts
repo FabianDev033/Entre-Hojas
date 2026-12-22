@@ -16,19 +16,21 @@ import { PurchaseQueries } from "../modules/purchases/application/purchase-queri
 import { EditPurchase, RegisterPurchase, VoidPurchase } from "../modules/purchases/application/purchase-commands.js";
 import { MySqlCatalog } from "../modules/catalog/infrastructure/mysql-catalog.js";
 import { CatalogQueries } from "../modules/catalog/application/catalog-queries.js";
-import { AddStock, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
+import { AddStocks, CreatePlant, EditPlant, SetPlantVisibility } from "../modules/catalog/application/plant-commands.js";
 import { createCatalogRepositories } from "../modules/catalog/infrastructure/mysql-catalog-repositories.js";
 import { RemoveFamilyImage, SetFamilyImage } from "../modules/catalog/application/family-commands.js";
 import { RemoveOffer, SaveOffer } from "../modules/catalog/application/offer-commands.js";
 import { createOfferRepositories } from "../modules/catalog/infrastructure/mysql-offer-repositories.js";
+import { ComboQueries } from "../modules/catalog/application/combo-queries.js";
+import { CreateCombo, DeleteCombo, EditCombo, SetComboVisibility } from "../modules/catalog/application/combo-commands.js";
+import { MySqlCombos } from "../modules/catalog/infrastructure/mysql-combos.js";
+import { createComboRepositories } from "../modules/catalog/infrastructure/mysql-combo-repositories.js";
 import { LocalImageStorage } from "../modules/catalog/infrastructure/local-image-storage.js";
-import { CloudflareImageStorage } from "../modules/catalog/infrastructure/cloudflare-image-storage.js";
 import { R2ImageStorage } from "../modules/catalog/infrastructure/r2-image-storage.js";
 import { uploadsDirectory } from "../config/uploads.js";
 import { imageStorageConfig } from "../config/images.js";
-import { MySqlMonthlySnapshots, MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
-import { CaptureCompletedMonths, GetDashboard } from "../modules/statistics/application/dashboard.js";
-import { MonthlyStatisticsScheduler } from "../modules/statistics/infrastructure/monthly-scheduler.js";
+import { MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
+import { GetDashboard } from "../modules/statistics/application/dashboard.js";
 import { Login, SetPassword } from "../modules/auth/application/auth.js";
 import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
@@ -38,6 +40,7 @@ import { MySqlPushSubscriptions } from "../modules/notifications/infrastructure/
 import { WebPushSender } from "../modules/notifications/infrastructure/web-push-sender.js";
 import { NotifyNewOrder } from "../modules/notifications/application/notify-new-order.js";
 import { NotifyLowStock } from "../modules/notifications/application/notify-low-stock.js";
+import { OrderSummariesFromReadModel } from "../modules/notifications/infrastructure/order-summaries.js";
 import { MySqlSoldPlantsStock } from "../modules/notifications/infrastructure/mysql-sold-plants-stock.js";
 import { PushDevices } from "../modules/notifications/application/push-devices.js";
 import { createPurchaseRepositories } from "../modules/purchases/infrastructure/mysql-purchase-repositories.js";
@@ -47,19 +50,15 @@ const orders = new MySqlOrders(db);
 const orderEvents = new InProcessEventBus<OrderEvent>();
 const orderQueries = new OrderQueries(orders);
 const purchaseQueries = new PurchaseQueries(new MySqlPurchases(db));
-const catalogQueries = new CatalogQueries(new MySqlCatalog(db));
+const comboQueries = new ComboQueries(new MySqlCombos(db));
+// La tienda marca "oferta" y "En combo" en las plantas que vienen en un combo disponible.
+const catalogQueries = new CatalogQueries(new MySqlCatalog(db), undefined, comboQueries);
 const catalogUnitOfWork = new MySqlUnitOfWork(db, createCatalogRepositories);
 const offerUnitOfWork = new MySqlUnitOfWork(db, createOfferRepositories);
+const comboUnitOfWork = new MySqlUnitOfWork(db, createComboRepositories);
 const images = imageStorageConfig();
-const imageStorage =
-  images.kind === "r2"
-    ? new R2ImageStorage(images.config)
-    : images.kind === "cloudflare"
-      ? new CloudflareImageStorage(images.config)
-      : new LocalImageStorage(uploadsDirectory);
+const imageStorage = images.kind === "r2" ? new R2ImageStorage(images.config) : new LocalImageStorage(uploadsDirectory);
 const statistics = new MySqlStatistics(db);
-const snapshots = new MySqlMonthlySnapshots(db);
-const captureCompletedMonths = new CaptureCompletedMonths(statistics, snapshots);
 const accounts = new MySqlUserAccounts(db);
 const passwordHasher = new ScryptPasswordHasher();
 const sessionTokens = new HmacSessionTokens(() => process.env.JWT_SECRET);
@@ -70,14 +69,7 @@ const vapid = pushConfig();
 const pushSubscriptions = new MySqlPushSubscriptions(db);
 const pushSender = vapid ? new WebPushSender(vapid) : null;
 if (pushSender) {
-  const notifyNewOrder = new NotifyNewOrder(pushSubscriptions, pushSender, {
-    async find(orderId) {
-      const order = await orders.findById(orderId);
-      if (!order) return null;
-      const plants = order.items.reduce((total, item) => total + item.cantidad, 0);
-      return { id: order.id, total: order.total, customerName: order.cliente.nombre, plants };
-    },
-  });
+  const notifyNewOrder = new NotifyNewOrder(pushSubscriptions, pushSender, new OrderSummariesFromReadModel(orders));
   const notifyLowStock = new NotifyLowStock(pushSubscriptions, pushSender, new MySqlSoldPlantsStock(db));
   // Primero el aviso de la orden, después el de stock: así llegan en ese orden al celular.
   orderEvents.subscribe((event) => void notifyNewOrder.handle(event).then(() => notifyLowStock.handle(event)));
@@ -104,12 +96,19 @@ export const container = {
   catalogQueries,
   createPlant: new CreatePlant(catalogUnitOfWork, imageStorage, catalogQueries),
   editPlant: new EditPlant(catalogUnitOfWork, imageStorage, catalogQueries),
-  addStock: new AddStock(catalogUnitOfWork, catalogQueries),
+  addStocks: new AddStocks(catalogUnitOfWork),
   setPlantVisibility: new SetPlantVisibility(catalogUnitOfWork),
   setFamilyImage: new SetFamilyImage(catalogUnitOfWork, imageStorage),
   removeFamilyImage: new RemoveFamilyImage(catalogUnitOfWork, imageStorage),
   saveOffer: new SaveOffer(offerUnitOfWork, catalogQueries),
   removeOffer: new RemoveOffer(offerUnitOfWork, catalogQueries),
-  getDashboard: new GetDashboard(statistics, snapshots, captureCompletedMonths),
-  monthlyStatistics: new MonthlyStatisticsScheduler(captureCompletedMonths),
+  comboQueries,
+  createCombo: new CreateCombo(comboUnitOfWork, imageStorage, comboQueries),
+  editCombo: new EditCombo(comboUnitOfWork, imageStorage, comboQueries),
+  setComboVisibility: new SetComboVisibility(comboUnitOfWork),
+  deleteCombo: new DeleteCombo(comboUnitOfWork, imageStorage),
+  getDashboard: new GetDashboard(statistics),
 };
+
+/** Lo que la app de Express recibe: los casos de uso armados. */
+export type Container = typeof container;

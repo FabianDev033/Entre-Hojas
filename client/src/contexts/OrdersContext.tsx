@@ -32,6 +32,15 @@ export type OrderItem = {
   descuento?: number;
   subtotal: number;
 };
+/** Combo vendido: nombre y precio al momento de la compra, y las plantas que hay que preparar. */
+export type OrderCombo = {
+  comboId: number;
+  nombre: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+  plantas: { plantId: number; nombre: string; familia: string | null; cantidad: number }[];
+};
 export type OrderCustomer = { nombre: string; telefono: string | null };
 export type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
 export type Order = {
@@ -48,6 +57,8 @@ export type Order = {
   medioPago: PaymentMethod | null;
   cliente: OrderCustomer;
   items: OrderItem[];
+  /** Puede faltar en respuestas de una API anterior a los combos. */
+  combos?: OrderCombo[];
 };
 export type OrdersByStatus = Record<OrderStatus, Order[]>;
 type OrdersContextType = {
@@ -80,7 +91,8 @@ const statusByApiValue: Record<string, OrderStatus> = {
   canceled: "canceled",
   cancelled: "canceled",
 };
-const getOrderStatus = (status: string | null): OrderStatus => {
+//eslint-disable-next-line react-refresh/only-export-components
+export const getOrderStatus = (status: string | null): OrderStatus => {
   return statusByApiValue[status?.toLowerCase() ?? ""] ?? "pending";
 };
 const getOrder = (id: number) =>

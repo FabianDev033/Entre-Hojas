@@ -1,17 +1,9 @@
 import type { OrderStatus } from "./order.js";
 
-/**
- * Lo que le pasó a una orden. Cada cambio queda guardado en el historial
- * (tabla `orden_eventos`) en la misma transacción que el cambio en sí.
- */
+/** Lo que le pasó a una orden. Se avisa al panel (SSE) y al celular (push). */
 export type OrderEvent =
   | { type: "order.placed"; orderId: number; status: "pendiente" }
   | { type: "order.status_changed"; orderId: number; from: OrderStatus; to: OrderStatus };
-
-/** Quién hizo el cambio: un administrador logueado, o nadie (el checkout es público). */
-export interface OrderActor {
-  userId: number;
-}
 
 export const orderPlaced = (orderId: number): OrderEvent => ({
   type: "order.placed",

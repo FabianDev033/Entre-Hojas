@@ -1,14 +1,16 @@
 export type DeliveryCity = "Villa Mercedes" | "San Luis";
 export type SavedLocation = {
   city: DeliveryCity;
+  /** Lo que escribió el cliente, tal cual (p. ej. "Mzna 4522 casa 18, B° Feliciano"). */
   address: string;
   details?: string;
-  latitude: number;
-  longitude: number;
+  /** Pin del mapa. Opcional: hay barrios sin nombres de calle que el buscador no encuentra. */
+  latitude?: number;
+  longitude?: number;
   updatedAt: string;
 };
 
-const DELIVERY_CITIES: Array<{
+export const DELIVERY_CITIES: Array<{
   name: DeliveryCity;
   latitude: number;
   longitude: number;
@@ -32,7 +34,9 @@ export function readSavedLocation(): SavedLocation | null {
       typeof location !== "object" ||
       location === null ||
       !("address" in location) ||
-      typeof location.address !== "string"
+      typeof location.address !== "string" ||
+      !("city" in location) ||
+      !DELIVERY_CITIES.some(({ name }) => name === location.city)
     ) {
       return null;
     }
@@ -47,6 +51,44 @@ export function saveLocation(location: SavedLocation): void {
   if (typeof window === "undefined") return;
 
   window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location));
+}
+
+/**
+ * Dirección corta para mostrar. Saca lo que agrega el buscador de Google (código
+ * postal, provincia, país, ciudad repetida) y deja lo que escribió el cliente,
+ * barrio incluido: "Guayaquil 66, D5732 Villa Mercedes, San Luis, Argentina, Villa Mercedes"
+ * queda "Guayaquil 66, Villa Mercedes" y "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes" queda igual.
+ */
+export function shortAddress(direccion: string | null | undefined): string {
+  const parts =
+    direccion
+      ?.split(",")
+      .map((part) => part.trim())
+      .filter(Boolean) ?? [];
+  if (parts.length === 0) return "";
+
+  const normalize = (value: string) =>
+    value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-AR");
+  const rest = normalize(parts.slice(1).join(" "));
+  const city = rest.includes("villa mercedes")
+    ? "Villa Mercedes"
+    : rest.includes("san luis")
+      ? "San Luis"
+      : null;
+  const isNoise = (part: string) => {
+    const value = normalize(part.replace(/^[A-Z]\d{4}[A-Z]{0,3}\s*/, ""));
+    return (
+      value === "" ||
+      value === "argentina" ||
+      value === "provincia de san luis" ||
+      value.includes("villa mercedes") ||
+      value === "san luis"
+    );
+  };
+  const kept = [parts[0].replace(/^[A-Z]\d{4}[A-Z]{0,3}\s*/, ""), ...parts.slice(1).filter((part) => !isNoise(part))];
+  const street = kept.join(", ");
+
+  return city && normalize(street) !== normalize(city) ? `${street}, ${city}` : street;
 }
 
 export function formatLocation(location: SavedLocation): string {

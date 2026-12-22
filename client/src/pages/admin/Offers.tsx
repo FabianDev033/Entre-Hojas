@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useCallback, useEffect, useState } from "react";
-import { AdminListSkeleton } from "../../Components/common";
+import { AdminListSkeleton, Notice } from "../../Components/common";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Pen, Star } from "../../assets/icons";
@@ -86,7 +86,7 @@ export default function Offers() {
       </header>
 
       {loading && <AdminListSkeleton label="Cargando ofertas..." rows={3} thumb />}
-      {error && <p role="alert" className="text-cancel">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       {!loading && !error && rows.length === 0 && (
         <p className="rounded-2xl bg-bg-light p-6 text-center text-black/70 shadow-sm">
           Todavía no hay ofertas. Entrá a una planta desde Productos y completá "Oferta por cantidad".

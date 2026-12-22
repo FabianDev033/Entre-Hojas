@@ -10,7 +10,7 @@ test("a quantity offer is managed from the panel, shown in the store and applied
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -51,7 +51,7 @@ test("a quantity offer is managed from the panel, shown in the store and applied
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         items: [{ plantId: plant.id, quantity: 7 }],
-        customer: { nombre: customerName, direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
+        customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 1", latitude: -33.5, longitude: -65.5 },
         paymentMethod: "efectivo",
       }),
     });
@@ -84,7 +84,6 @@ test("a quantity offer is managed from the panel, shown in the store and applied
     response = await fetch(`${base}/productos/${plant.id}/oferta`, { method: "DELETE", headers: admin });
     assert.equal(response.status, 404);
   } finally {
-    await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
     await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

@@ -10,7 +10,7 @@ test(
   async () => {
     const { default: pool } = await import("../src/config/database.js");
     const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-    const { default: app } = await import("../src/app.js");
+    const app = await (await import("./helpers/app.js")).loadApp();
     const { createAuthToken } = await import("./helpers/session.js");
     const server = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => server.once("listening", resolve));
@@ -25,7 +25,7 @@ test(
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           items: [{ plantId: plant.id, quantity: 2 }],
-          customer: { nombre: customerName, direccion: "Calle 1", detalleUbicacion: "timbre", latitude: -33.5, longitude: -65.5 },
+          customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Calle 1", detalleUbicacion: "timbre", latitude: -33.5, longitude: -65.5 },
           paymentMethod: "transferencia",
         }),
       });
@@ -84,20 +84,22 @@ test(
       response = await setStatus(orderId, "pendiente");
       assert.equal(response.status, 409, "cancelled orders are final");
 
-      const history = (await (await fetch(`${base}/${orderId}/historial`, { headers: admin })).json()) as Array<{
-        tipo: string; estadoAnterior: string | null; estadoNuevo: string; usuario: string | null; fecha: string;
-      }>;
-      assert.deepEqual(
-        history.map(({ tipo, estadoAnterior, estadoNuevo }) => [tipo, estadoAnterior, estadoNuevo]),
-        [["creada", null, "pendiente"], ["estado_cambiado", "pendiente", "enviado"], ["estado_cambiado", "enviado", "cancelado"]],
-        "only real changes are recorded, in order",
-      );
-      assert.equal(history[0].usuario, null, "the checkout has no admin");
-      assert.ok(history.every((entry) => entry.fecha));
-      assert.equal((await fetch(`${base}/999999999/historial`, { headers: admin })).status, 404);
-      assert.equal((await fetch(`${base}/${orderId}/historial`)).status, 401);
+      // Barrio sin nombres de calle: la dirección escrita se guarda tal cual y sin pin.
+      response = await fetch(`${base}/checkout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          items: [{ plantId: plant.id, quantity: 1 }],
+          customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes" },
+          paymentMethod: "efectivo",
+        }),
+      });
+      assert.equal(response.status, 201, await response.clone().text());
+      const manual = await (await fetch(`${base}/${((await response.json()) as { orderId: number }).orderId}`, { headers: admin })).json();
+      assert.equal(manual.direccion, "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes");
+      assert.equal(manual.latitud, null);
+      assert.equal(manual.longitud, null);
     } finally {
-      await pool.execute("DELETE e FROM orden_eventos e JOIN ordenes o ON o.id = e.orden_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE d FROM orden_detalle d JOIN ordenes o ON o.id = d.ordenes_id JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE o FROM ordenes o JOIN clientes c ON c.id = o.clientes_id WHERE c.nombre = ?", [customerName]);
       await pool.execute("DELETE FROM clientes WHERE nombre = ?", [customerName]);

@@ -25,7 +25,7 @@ const defaultHeader: HeaderConfig = {
 };
 
 function getHeaderConfig(pathname: string): HeaderConfig | null {
-  if (pathname.startsWith("/detalle/")) {
+  if (pathname.startsWith("/detalle/") || pathname.startsWith("/combo/")) {
     return { ...defaultHeader, desktopOnly: true };
   }
 
@@ -96,7 +96,7 @@ export default function Header() {
         ${isCheckout ? "absolute inset-x-0 top-0 z-30 flex items-start px-4 pt-4" : "relative z-20 grid w-full min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-center px-3 py-2 pt-2 sm:px-6 lg:min-h-20 lg:grid-cols-[auto_minmax(0,1fr)_minmax(13rem,20rem)] lg:gap-6 lg:px-8 lg:py-4 xl:gap-8 xl:px-10"}
         ${header.desktopOnly ? "hidden lg:grid" : ""}
         ${header.showShadow && !leafBackground && !isCheckout ? "shadow-md border-b border-black/30" : ""}
-        ${isCheckout || leafBackground === "all" ? "bg-transparent" : isOrder ? "bg-bg-order" : leafBackground === "desktop" ? "bg-primary lg:bg-transparent" : "bg-primary"}
+        ${isCheckout || leafBackground === "all" ? "bg-transparent" : leafBackground === "desktop" ? "bg-primary lg:bg-transparent" : "bg-primary"}
       `}>
       <div
         className={`flex items-center ${showDesktopNavigation ? "lg:hidden" : ""}`}>

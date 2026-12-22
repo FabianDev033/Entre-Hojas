@@ -8,7 +8,7 @@ test("a hidden plant leaves the store but stays in the panel, and checkout rejec
 }, async () => {
   const { default: pool } = await import("../src/config/database.js");
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
-  const { default: app } = await import("../src/app.js");
+  const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
   const { token } = createAuthToken({ id: 1, user: "visibility-test" });
   const headers = { cookie: `auth_token=${token}`, "content-type": "application/json" };
@@ -38,7 +38,7 @@ test("a hidden plant leaves the store but stays in the panel, and checkout rejec
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({
         items: [{ plantId: plant.id, quantity: 1 }],
-        customer: { nombre: customerName, direccion: "Prueba", latitude: -33.3, longitude: -66.3 },
+        customer: { nombre: customerName, telefono: "2657 55-1234", direccion: "Prueba", latitude: -33.3, longitude: -66.3 },
         paymentMethod: "efectivo",
       }),
     });
