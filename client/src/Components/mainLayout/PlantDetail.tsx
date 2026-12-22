@@ -11,8 +11,7 @@ import {
   Check,
   Close,
 } from "../../assets/icons";
-import React from "react";
-import { ComboCollage, DiscountBadge, FadeInImage, ImageViewer, PlantDetailSkeleton } from "../common";
+import { ComboCollage, DiscountBadge, GalleryPhoto, ImageViewer, PlantDetailSkeleton } from "../common";
 import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
@@ -21,6 +20,7 @@ import { productImageUrl } from "../../utils/productImage";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { sharePage } from "../../utils/sharePage";
+import { descriptionLines } from "../../utils/descriptionLines";
 import {
   discountedUnit,
   priceWithOffer,
@@ -308,14 +308,13 @@ export default function PlantDetail({ id }: { id?: number }) {
                 <div
                   ref={scrollRef}
                   onScroll={handleScroll}
-                  className="relative left-1/2 w-screen -translate-x-1/2 h-64 sm:h-80 flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-none shadow-[0_4px_4px_rgba(0,0,0,0.15)] lg:left-auto lg:w-full lg:translate-x-0 lg:h-full lg:rounded-md">
+                  className="relative left-1/2 w-screen -translate-x-1/2 aspect-square max-h-[70svh] sm:aspect-auto sm:h-96 sm:max-h-none flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-none shadow-[0_4px_4px_rgba(0,0,0,0.15)] lg:left-auto lg:w-full lg:translate-x-0 lg:aspect-square lg:h-auto lg:rounded-md">
                   {detailImages?.map((imagen, index) => (
-                    <FadeInImage
+                    <GalleryPhoto
                       key={imagen.id}
                       src={productImageUrl(imagen.url)}
                       alt={plant.nombre}
                       onClick={() => setViewerIndex(index)}
-                      className="w-full shrink-0 snap-center cursor-zoom-in object-cover sm:object-contain"
                     />
                   ))}
                 </div>
@@ -494,14 +493,11 @@ export default function PlantDetail({ id }: { id?: number }) {
                   </div>
                 ))}
               </div>
-              <span className="font-Manrope font-light text-black text-xs mt-2">
-                {descripcion?.split(". ").map((sentence, index) => (
-                  <React.Fragment key={index}>
-                    {sentence}.
-                    <br />
-                  </React.Fragment>
-                ))}
-              </span>
+              {descripcion && (
+                <p className="mt-2 whitespace-pre-line wrap-break-word font-Manrope text-sm leading-6 font-light text-black">
+                  {descriptionLines(descripcion)}
+                </p>
+              )}
             </section>
           </div>
         </div>
