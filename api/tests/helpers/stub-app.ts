@@ -3,11 +3,11 @@
 // `{ handler: "<caso de uso>.<método>" }`, así el test ve a dónde llegó el pedido.
 import { createApp } from "../../src/app.js";
 import type { Container } from "../../src/main/container.js";
-import { HmacSessionTokens } from "../../src/modules/auth/infrastructure/hmac-session-tokens.js";
 import { InProcessEventBus } from "../../src/shared/infrastructure/events/in-process-event-bus.js";
 import type { OrderEvent } from "../../src/modules/orders/domain/order-events.js";
+import { InMemorySessions } from "./in-memory-sessions.js";
 
-export const sessionTokens = new HmacSessionTokens(() => "local-http-test-secret");
+export const sessions = new InMemorySessions();
 
 const stubUseCase = (name: string, overrides: Record<string, unknown> = {}) =>
   new Proxy(overrides, {
@@ -25,5 +25,5 @@ const useCases = [
 
 export function createStubApp(overrides: Partial<Record<keyof Container, Record<string, unknown>>> = {}) {
   const stubs = Object.fromEntries(useCases.map((name) => [name, stubUseCase(name, overrides[name])]));
-  return createApp({ ...stubs, sessionTokens, orderEvents: new InProcessEventBus<OrderEvent>() } as unknown as Container);
+  return createApp({ ...stubs, sessions, orderEvents: new InProcessEventBus<OrderEvent>() } as unknown as Container);
 }

@@ -16,7 +16,7 @@ test(
     const server = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => server.once("listening", resolve));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/dashboard`;
-    const { token } = createAuthToken({ id: 1, user: "dashboard-test" });
+    const { token } = await createAuthToken({ id: 1, user: "dashboard-test" });
     const load = async () => {
       const response = await fetch(url, { headers: { cookie: `auth_token=${token}` } });
       assert.equal(response.status, 200, await response.clone().text());

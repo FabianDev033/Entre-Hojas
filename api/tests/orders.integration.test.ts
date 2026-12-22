@@ -15,7 +15,7 @@ test(
     const server = app.listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => server.once("listening", resolve));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/ordenes`;
-    const { token } = createAuthToken({ id: 1, user: "orders-test" });
+    const { token } = await createAuthToken({ id: 1, user: "orders-test" });
     const admin = { cookie: `auth_token=${token}`, "content-type": "application/json" };
     const customerName = `Cliente ${randomUUID()}`;
     const plant = await plants.create({ nombre: `Orden ${randomUUID()}`, precio: 1000, discount: 10, stock: 5 });

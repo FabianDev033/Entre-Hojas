@@ -2,7 +2,7 @@ import type { AdminUser } from "../domain/auth.js";
 
 export interface UserAccounts {
   findByName(user: string): Promise<(AdminUser & { passwordHash: string }) | null>;
-  /** Crea el usuario o le cambia la contraseña. */
+  /** Crea el usuario o le cambia la contraseña; en ese caso también cierra todas sus sesiones. */
   saveCredentials(user: string, passwordHash: string): Promise<"created" | "updated">;
 }
 
@@ -18,9 +18,10 @@ export interface LoginAttempts {
   reset(user: string): void;
 }
 
-/** Sesión firmada que viaja en una cookie. */
-export interface SessionTokens {
-  issue(user: AdminUser): { token: string; maxAge: number };
-  /** Devuelve el usuario de un token válido y vigente, o tira invalidSession. */
-  verify(token: string): AdminUser;
+/** Sesiones abiertas del panel. El token viaja en una cookie. */
+export interface Sessions {
+  open(user: AdminUser): Promise<{ token: string; maxAge: number }>;
+  /** El usuario de una sesión abierta y vigente, o null. */
+  find(token: string): Promise<AdminUser | null>;
+  close(token: string): Promise<void>;
 }

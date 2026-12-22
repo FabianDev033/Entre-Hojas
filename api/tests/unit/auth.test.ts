@@ -6,11 +6,11 @@ import type { UserAccounts } from "../../src/modules/auth/application/ports.js";
 import { loginAttemptLimit } from "../../src/modules/auth/domain/auth.js";
 import { FixedWindowLimiter } from "../../src/shared/infrastructure/fixed-window-limiter.js";
 import { ScryptPasswordHasher } from "../../src/modules/auth/infrastructure/scrypt-password-hasher.js";
-import { HmacSessionTokens } from "../../src/modules/auth/infrastructure/hmac-session-tokens.js";
+import { InMemorySessions } from "../helpers/in-memory-sessions.js";
 
 const rejects = (code: string) => (error: unknown) => error instanceof DomainError && error.code === code;
 const hasher = new ScryptPasswordHasher();
-const tokens = new HmacSessionTokens(() => "secreto-de-prueba");
+const sessions = new InMemorySessions();
 
 class InMemoryAccounts implements UserAccounts {
   users = new Map<string, { id: number; user: string; passwordHash: string }>();
@@ -37,12 +37,12 @@ test("el hash usa scrypt con sal y no acepta formatos desconocidos", async () =>
 test("login y cambio de contraseña", async () => {
   const accounts = new InMemoryAccounts();
   const setPassword = new SetPassword(accounts, hasher);
-  const login = new Login(accounts, hasher, tokens, new FixedWindowLimiter(loginAttemptLimit));
+  const login = new Login(accounts, hasher, sessions, new FixedWindowLimiter(loginAttemptLimit));
   await assert.rejects(setPassword.execute("admin", "corta"), rejects("weak_password"));
   assert.equal(await setPassword.execute("admin", "primera-clave"), "created");
   const { user, session } = await login.execute("admin", "primera-clave");
   assert.deepEqual(user, { id: 1, user: "admin" });
-  assert.deepEqual(tokens.verify(session.token), user);
+  assert.deepEqual(await sessions.find(session.token), user);
   assert.equal(await setPassword.execute("admin", "segunda-clave"), "updated");
   await assert.rejects(login.execute("admin", "primera-clave"), rejects("invalid_credentials"));
   await assert.rejects(login.execute("nadie", "segunda-clave"), rejects("invalid_credentials"));
@@ -52,7 +52,7 @@ test("el sexto intento con el mismo usuario se rechaza hasta que pasa la ventana
   let now = 0;
   const accounts = new InMemoryAccounts();
   await new SetPassword(accounts, hasher).execute("admin", "clave-correcta");
-  const login = new Login(accounts, hasher, tokens, new FixedWindowLimiter({ ...loginAttemptLimit, now: () => now }));
+  const login = new Login(accounts, hasher, sessions, new FixedWindowLimiter({ ...loginAttemptLimit, now: () => now }));
   // Simultáneos y con otra combinación de mayúsculas: comparten el cupo.
   const attempts = await Promise.allSettled(
     ["admin", "Admin", "ADMIN", "admin", "aDmin", "admin", "Admin"].map((user) => login.execute(user, "incorrecta")),
@@ -70,7 +70,7 @@ test("el sexto intento con el mismo usuario se rechaza hasta que pasa la ventana
 test("entrar bien reinicia la cuenta de intentos", async () => {
   const accounts = new InMemoryAccounts();
   await new SetPassword(accounts, hasher).execute("admin", "clave-correcta");
-  const login = new Login(accounts, hasher, tokens, new FixedWindowLimiter(loginAttemptLimit));
+  const login = new Login(accounts, hasher, sessions, new FixedWindowLimiter(loginAttemptLimit));
   for (let round = 0; round < 2; round++) {
     for (let failure = 0; failure < 4; failure++) {
       await assert.rejects(login.execute("admin", "incorrecta"), rejects("invalid_credentials"));
@@ -87,7 +87,7 @@ test("un usuario inexistente cuesta un scrypt y tiene el mismo límite que uno r
     hash: async () => `${++scrypts}`,
     verify: async () => ++scrypts < 0,
   };
-  const login = new Login(accounts, countingHasher, tokens, new FixedWindowLimiter(loginAttemptLimit));
+  const login = new Login(accounts, countingHasher, sessions, new FixedWindowLimiter(loginAttemptLimit));
   for (const user of ["admin", "nadie"]) {
     scrypts = 0;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -103,21 +103,8 @@ test("un nombre más largo que la columna se rechaza sin contar ni gastar scrypt
   const login = new Login(
     { findByName: unused, saveCredentials: unused },
     { hash: unused, verify: unused },
-    tokens,
+    sessions,
     { hit: unused, reset: unused },
   );
   await assert.rejects(login.execute("a".repeat(46), "x"), rejects("invalid_credentials"));
-});
-
-test("un token adulterado, de otro secreto o vencido no vale", (context) => {
-  const { token } = tokens.issue({ id: 1, user: "admin" });
-  const [header, , signature] = token.split(".");
-  const forged = Buffer.from(JSON.stringify({ sub: "1", user: "otro", iat: 0, exp: 9_999_999_999 })).toString("base64url");
-  for (const bad of [`${header}.${forged}.${signature}`, `${token}.extra`, "basura", ""]) {
-    assert.throws(() => tokens.verify(bad), rejects("invalid_session"));
-  }
-  assert.throws(() => new HmacSessionTokens(() => "otro").verify(token), rejects("invalid_session"));
-  assert.throws(() => new HmacSessionTokens(() => undefined).issue({ id: 1, user: "admin" }), /JWT_SECRET/);
-  context.mock.timers.enable({ apis: ["Date"], now: Date.now() + 8 * 60 * 60 * 1000 + 1000 });
-  assert.throws(() => tokens.verify(token), rejects("invalid_session"));
 });

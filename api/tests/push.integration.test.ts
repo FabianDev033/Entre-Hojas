@@ -16,7 +16,7 @@ test("an admin device subscribes, renews its keys and unsubscribes", { skip: pro
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/push`;
-  const { token } = createAuthToken({ id: 1, user: "push-test" });
+  const { token } = await createAuthToken({ id: 1, user: "push-test" });
   const admin = { cookie: `auth_token=${token}`, "content-type": "application/json" };
   const endpoint = `https://push.example.com/${randomUUID()}`;
   const rows = async () =>

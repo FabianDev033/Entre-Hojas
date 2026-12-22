@@ -36,7 +36,7 @@ Cada módulo de `api/src/modules/` tiene cuatro capas. Las dependencias apuntan 
 | `purchases` | Compras a proveedores y su efecto en el stock |
 | `statistics` | Dashboard: consultas de solo lectura, calculadas en vivo en hora de Argentina |
 | `notifications` | Suscripciones push y avisos de orden nueva y stock bajo |
-| `auth` | Login con límite de intentos por usuario, contraseña con scrypt y sesión en cookie firmada (HMAC) |
+| `auth` | Login con límite de intentos por usuario, contraseña con scrypt y sesiones en MySQL: la cookie lleva un token aleatorio de 8 horas y la base guarda su hash. Salir cierra esa sesión; cambiar la contraseña las cierra todas |
 
 ### Piezas compartidas
 

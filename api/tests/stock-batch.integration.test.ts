@@ -10,7 +10,7 @@ test("the stock screen saves several plants at once, all or nothing, and the inv
   const { plants } = await (await import("./helpers/catalog.js")).loadCatalog();
   const app = await (await import("./helpers/app.js")).loadApp();
   const { createAuthToken } = await import("./helpers/session.js");
-  const { token } = createAuthToken({ id: 1, user: "stock-batch-test" });
+  const { token } = await createAuthToken({ id: 1, user: "stock-batch-test" });
   const headers = { cookie: `auth_token=${token}`, "content-type": "application/json" };
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));

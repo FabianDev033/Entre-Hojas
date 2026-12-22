@@ -156,7 +156,7 @@ api/src/
 │   ├── purchases/       # compras a proveedores
 │   ├── statistics/      # dashboard (consultas de solo lectura)
 │   ├── notifications/   # push al celular del panel
-│   └── auth/            # login y sesión por cookie firmada
+│   └── auth/            # login y sesiones del panel
 │       ├── domain/          # reglas puras: sin Express ni base de datos
 │       ├── application/     # casos de uso y puertos (interfaces)
 │       ├── infrastructure/  # adaptadores: MySQL con Drizzle, R2, web-push…
@@ -194,7 +194,7 @@ pnpm --dir api install
 pnpm --dir client install
 
 # Variables de entorno
-cp api/.env.example api/.env        # completá JWT_SECRET y SEED_ADMIN_PASSWORD
+cp api/.env.example api/.env        # completá SEED_ADMIN_PASSWORD
 cp client/.env.example client/.env  # VITE_API_URL vacío usa el proxy de Vite
 
 # Base de datos

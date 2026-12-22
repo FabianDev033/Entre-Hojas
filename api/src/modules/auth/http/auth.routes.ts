@@ -1,14 +1,19 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { asyncHandler } from "../../../shared/http/async-handler.js";
 import { rateLimit } from "../../../shared/http/rate-limit.js";
 import { HttpError } from "../../../shared/http/http-error.js";
-import { authErrors } from "../domain/auth.js";
 import type { Login } from "../application/auth.js";
-import type { SessionTokens } from "../application/ports.js";
+import type { Sessions } from "../application/ports.js";
 import { readSessionCookie, sessionCookie, sessionCookieOptions } from "./session-cookie.js";
 
+interface AuthRouterDependencies {
+  login: Login;
+  sessions: Sessions;
+  requireAuth: RequestHandler;
+}
+
 /** /api/auth: login, logout y sesión actual. */
-export function createAuthRouter({ login, sessionTokens }: { login: Login; sessionTokens: SessionTokens }) {
+export function createAuthRouter({ login, sessions, requireAuth }: AuthRouterDependencies) {
   const router = Router();
 
   // Además del límite por usuario de `Login`: frena a quien prueba muchos nombres
@@ -31,19 +36,20 @@ export function createAuthRouter({ login, sessionTokens }: { login: Login; sessi
     }),
   );
 
-  router.get(
-    "/me",
+  router.get("/me", requireAuth, (_request, response) => {
+    response.json({ user: response.locals.adminUser });
+  });
+
+  // No pide sesión: salir con una ya vencida también tiene que borrar la cookie.
+  router.post(
+    "/logout",
     asyncHandler(async (request, response) => {
       const token = readSessionCookie(request);
-      if (!token) throw authErrors.authenticationRequired();
-      response.json({ user: sessionTokens.verify(token) });
+      if (token) await sessions.close(token);
+      response.clearCookie(sessionCookie, sessionCookieOptions());
+      response.status(204).send();
     }),
   );
-
-  router.post("/logout", (_request, response) => {
-    response.clearCookie(sessionCookie, sessionCookieOptions());
-    response.status(204).send();
-  });
 
   return router;
 }

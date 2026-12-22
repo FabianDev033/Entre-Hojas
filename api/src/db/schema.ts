@@ -34,6 +34,16 @@ export const users = mysqlTable(
   (table) => [uniqueIndex("uq_users_user").on(table.user)],
 );
 
+/** Sesiones abiertas del panel (una fila por navegador). Salir o cambiar la contraseña las borra. */
+export const sesiones = mysqlTable("sesiones", {
+  // SHA-256 del token de la cookie, nunca el token.
+  tokenHash: char("token_hash", { length: 64 }).primaryKey(),
+  usuarioId: int("usuario_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  vence: datetime("vence").notNull(),
+});
+
 export const plantas = mysqlTable("plantas", {
   id: int("id").autoincrement().primaryKey(),
   nombre: varchar("nombre", { length: 100 }).notNull(),

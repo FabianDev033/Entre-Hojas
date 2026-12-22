@@ -11,9 +11,9 @@ import { createPushRouter } from "../modules/notifications/http/push.routes.js";
 
 /** Arma las rutas de /api con los casos de uso que recibe. Cada módulo maneja su propia autenticación. */
 export function createRoutes(deps: Container) {
-  const requireAuth = createRequireAuth(deps.sessionTokens);
+  const requireAuth = createRequireAuth(deps.sessions);
   const router = Router();
-  router.use("/auth", createAuthRouter(deps));
+  router.use("/auth", createAuthRouter({ ...deps, requireAuth }));
   router.use("/ordenes", createOrdersRouter({ ...deps, requireAuth }));
   router.use("/compras", createPurchasesRouter({ ...deps, requireAuth }));
   router.use("/plantas", createStorefrontRouter(deps));
