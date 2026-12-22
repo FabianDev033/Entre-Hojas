@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import { Eye, EyeOff } from "../../assets/icons";
 import { useProducts, type Product } from "../../contexts/ProductsContext";
+import { shortName } from "../../utils/shortName";
 
 /** Botón de ojo del inventario: muestra u oculta la planta en la tienda al instante. */
 export default function VisibilityToggle({ product, className = "" }: { product: Product; className?: string }) {
@@ -15,7 +16,7 @@ export default function VisibilityToggle({ product, className = "" }: { product:
     setIsSaving(true);
     try {
       await setVisible(product.id, !product.visible);
-      toast.success(product.visible ? `${product.nombre} ya no se ve en la tienda.` : `${product.nombre} vuelve a verse en la tienda.`);
+      toast.success(`${product.visible ? "Oculta" : "Visible"} en la tienda: ${shortName(product.nombre)}`);
     } catch {
       toast.error("No se pudo cambiar la visibilidad.");
     } finally {

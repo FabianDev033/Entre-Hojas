@@ -113,11 +113,15 @@
   --toastify-color-progress-warning: var(--warn);
 }
 
-.Toastify__close-button {
+/* Con .Toastify adelante porque la librería pone la cruz negra, y en el tema oscuro no se ve. */
+.Toastify .Toastify__close-button {
   color: var(--black);
+  opacity: 0.6;
 }
 
 .Toastify__toast {
+  /* Lugar para la cruz, que va flotando arriba a la derecha. */
+  padding-right: 28px;
   border: 1px solid rgb(107 68 112 / 0.25);
   box-shadow: 0 8px 24px rgb(46 46 46 / 0.12);
 }

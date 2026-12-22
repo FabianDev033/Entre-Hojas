@@ -186,11 +186,7 @@ export default function Orders() {
       const reason = axios.isAxiosError<{ error?: string }>(error)
         ? error.response?.data?.error
         : undefined;
-      toast.error(
-        reason
-          ? `${reason} Se restauró su estado anterior.`
-          : "No se pudo actualizar la orden. Se restauró su estado anterior.",
-      );
+      toast.error(reason ?? "No se pudo actualizar la orden.");
     } finally {
       isSavingRef.current = false;
     }

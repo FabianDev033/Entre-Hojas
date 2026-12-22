@@ -42,7 +42,7 @@ test("the low stock threshold is a non negative integer and is kept when the edi
 test("the notification says how many are left and opens the low stock filter", () => {
   const low = lowStockNotification({ plantId: 4, nombre: "Monstera", stock: 2 });
   assert.equal(low.title, "Stock bajo: Monstera");
-  assert.equal(low.body, "Quedan 2 unidades. Sumá stock cuando repongas.");
+  assert.equal(low.body, "Quedan 2 unidades.");
   assert.equal(low.url, "/admin/productos?filtro=stock-bajo");
   assert.equal(low.tag, "stock-bajo-4");
   assert.match(lowStockNotification({ plantId: 4, nombre: "Monstera", stock: 1 }).body, /^Queda 1 unidad\./);

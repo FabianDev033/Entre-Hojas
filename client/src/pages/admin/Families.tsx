@@ -7,6 +7,7 @@ import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { compressImage } from "../../utils/compressImage";
 import { familyIcon } from "../../utils/familyIcon";
 import { productImageUrl } from "../../utils/productImage";
+import { shortName } from "../../utils/shortName";
 
 type FamilyRow = { nombre: string; cantidad: number; imagen: string | null };
 
@@ -56,7 +57,7 @@ export default function Families() {
       body.append("imagen", await compressImage(file));
       const { data } = await axios.put<FamilyRow>(imageUrl(row.nombre), body, { withCredentials: true });
       setImage(row.nombre, data.imagen);
-      toast.success(`Imagen de ${row.nombre} guardada.`);
+      toast.success(`Imagen guardada: ${shortName(row.nombre)}`);
     } catch (uploadError) {
       failure(uploadError, "No se pudo guardar la imagen.");
     } finally {
@@ -69,7 +70,7 @@ export default function Families() {
     try {
       await axios.delete(imageUrl(row.nombre), { withCredentials: true });
       setImage(row.nombre, null);
-      toast.success(`${row.nombre} vuelve a su ícono de siempre.`);
+      toast.success(`Imagen quitada: ${shortName(row.nombre)}`);
     } catch (removeError) {
       failure(removeError, "No se pudo quitar la imagen.");
     } finally {

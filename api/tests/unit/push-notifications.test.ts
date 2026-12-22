@@ -72,6 +72,14 @@ test("the new order notification shows the customer, total and plant count", () 
   assert.match(newOrderNotification({ id: 8, total: 900, customerName: "Bea", plants: 1 }).body, /1 planta$/);
 });
 
+test("long names are cut so the total still fits in the notification", () => {
+  const name = "María de los Ángeles Fernández Etcheverry";
+  assert.match(
+    newOrderNotification({ id: 7, total: 45000, customerName: name, plants: 3 }).body,
+    /^María de los Ángeles… · \$\s?45\.000 · 3 plantas$/,
+  );
+});
+
 test("a placed order notifies every subscribed device and drops the ones that are gone", async () => {
   const subscriptions = new InMemorySubscriptions();
   for (const name of ["pedro", "fabian", "old", "broken"]) await subscriptions.save(device(name), 1);
