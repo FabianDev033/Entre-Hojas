@@ -7,20 +7,13 @@ el catálogo mantiene visibles los productos deshabilitados o con stock cero y e
 
 ## Arquitectura
 
-La API está migrando de MVC (`models/`, `services/`, `controllers/`, `routes/`) a
-puertos y adaptadores, módulo por módulo. Lo ya migrado vive en `src/modules/<módulo>/`:
-
-- `domain/`: reglas de negocio puras, sin Express ni base de datos (por ejemplo, el precio y la validación de stock del checkout).
-- `application/`: casos de uso y los puertos (interfaces) que necesitan.
-- `infrastructure/`: implementaciones de los puertos (MySQL con Drizzle).
-- `http/`: validación del request y el router de Express. Cada router es una fábrica (`createOrdersRouter(...)`) que recibe sus casos de uso; no importa el container.
-
-`src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de
-trabajo transaccional y lo de HTTP: errores, `asyncHandler`, límite por IP) y
-`src/main/container.ts` arma las dependencias. `server.ts` se las pasa a
-`createApp(container)`; los tests de HTTP le pasan stubs (`tests/helpers/stub-app.ts`). Migrado hasta ahora: órdenes (checkout, listado, detalle,
-cambio de estado y seguimiento). Las consultas de lectura usan un "read model"
-(`OrderReadModel`) que arma la vista con SQL, sin pasar por el dominio.
+Toda la API vive en módulos hexagonales (`src/modules/<módulo>/{domain,application,infrastructure,http}`).
+Cada router es una fábrica (`createOrdersRouter(...)`) que recibe sus casos de uso y no importa el container.
+`src/shared/` tiene lo común (`Money` en centavos, `DomainError`, la unidad de trabajo transaccional y lo de
+HTTP: errores, `asyncHandler`, límite por IP). `src/main/container.ts` arma las dependencias y `server.ts` se
+las pasa a `createApp(container)`; los tests de HTTP le pasan stubs (`tests/helpers/stub-app.ts`).
+Detalle en [docs/arquitectura.md](../docs/arquitectura.md) y reglas en
+[docs/reglas-de-negocio.md](../docs/reglas-de-negocio.md).
 
 ## Setup
 
@@ -37,8 +30,6 @@ Para cambiarlo: editá `schema.ts`, corré `pnpm db:generate` para crear la migr
 en `migrations/`, revisala y commiteala junto con el cambio. `pnpm db:migrate` la aplica.
 No edites migraciones ya commiteadas: agregá una nueva.
 
-Las consultas existentes siguen usando SQL con mysql2; se van pasando a Drizzle
-módulo por módulo durante la migración de arquitectura.
 
 ## Seguimiento de órdenes
 
