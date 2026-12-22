@@ -103,6 +103,7 @@ jobs:
           cache-dependency-path: client/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm test
       - run: pnpm build
 
   # Aparte de los demás para que un aviso nuevo se vea sin trabar un cambio que no tiene que ver.

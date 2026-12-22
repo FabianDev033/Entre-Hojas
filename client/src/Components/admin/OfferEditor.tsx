@@ -5,10 +5,10 @@ import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import {
   offerMoney,
   offerStatus,
-  unitPrice,
   type OfferConfig,
   type OfferInput,
 } from "../../utils/offers";
+import { discountedUnit } from "../../utils/quantityOffer";
 import Notice from "../common/Notice";
 import { MAX_UNITS_PER_PLANT } from "../../utils/orderLimits";
 
@@ -49,7 +49,7 @@ export default function OfferEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const unit = unitPrice(precio, discount);
+  const unit = discountedUnit(precio, discount);
   const quantity = Number(form.cantidad);
   const packPrice = Number(form.precio);
   const regular = unit * quantity;

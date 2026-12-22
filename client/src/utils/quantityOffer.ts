@@ -18,9 +18,9 @@ export interface OfferPricing {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
-/** Precio unitario con el % de la planta. */
+/** Precio unitario que se cobra hoy (con el % de la planta). En centavos, para redondear igual que el servidor. */
 export const discountedUnit = (price: number, discount: number) =>
-  round(price * (1 - Math.max(0, discount) / 100));
+  Math.round((Math.round(price * 100) * (100 - Math.max(0, discount))) / 100) / 100;
 
 /**
  * Con 7 unidades y 3x$18.000: 2 packs + 1 unidad al precio unitario. Los packs

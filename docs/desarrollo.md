@@ -69,14 +69,16 @@ El login tiene que hacerse desde `http://localhost:5173` (el valor de `CLIENT_OR
 ```sh
 pnpm lint
 pnpm typecheck
-pnpm test                                   # unitarios de la API
+pnpm test                                   # unitarios de la API y del cliente
 RUN_DB_TESTS=1 pnpm --dir api test          # + integración contra la base de api/.env
 ```
 
 - `api/tests/unit`: reglas de dominio y casos de uso con fakes en memoria, sin base.
+- `api/tests/unit/store-prices.test.ts`: compara los precios que muestra la tienda con los que cobra la API. Si cambiás una regla de precio en un lado, falla hasta que cambies el otro.
+- `client/tests`: carrito, topes, direcciones y tablero de órdenes. Corren con Node, sin dependencias extra (22.18 o más nuevo).
 - `api/tests/*.integration.test.ts`: endpoints reales contra MySQL. Corren de a uno (`--test-concurrency=1`) porque comparten la base. Usá una base de test o una que puedas resembrar.
 
-La CI de GitHub Actions corre lo mismo en cada PR (con un MySQL de servicio) y además el lint y el build del cliente.
+La CI de GitHub Actions corre lo mismo en cada PR (con un MySQL de servicio) y además el lint, los tests y el build del cliente.
 
 Un job aparte corre `pnpm audit` sobre las dependencias de producción. Si se pone en rojo no frena el merge: quiere decir que se publicó un aviso de seguridad y hay que actualizar ese paquete.
 
