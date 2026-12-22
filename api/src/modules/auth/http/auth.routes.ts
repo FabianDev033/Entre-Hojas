@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../../../shared/http/async-handler.js";
+import { rateLimit } from "../../../shared/http/rate-limit.js";
 import { HttpError } from "../../../shared/http/http-error.js";
 import { authErrors } from "../domain/auth.js";
 import type { Login } from "../application/auth.js";
@@ -10,8 +11,15 @@ import { readSessionCookie, sessionCookie, sessionCookieOptions } from "./sessio
 export function createAuthRouter({ login, sessionTokens }: { login: Login; sessionTokens: SessionTokens }) {
   const router = Router();
 
+  // Además del límite por usuario de `Login`: frena a quien prueba muchos nombres
+  // distintos, que gastaría CPU en scrypt con cada uno.
   router.post(
     "/login",
+    rateLimit({
+      limit: 30,
+      windowMs: 15 * 60 * 1000,
+      message: "Demasiados intentos. Esperá unos minutos y volvé a probar.",
+    }),
     asyncHandler(async (request, response) => {
       const { user, password } = request.body ?? {};
       if (typeof user !== "string" || typeof password !== "string" || !user || !password) {

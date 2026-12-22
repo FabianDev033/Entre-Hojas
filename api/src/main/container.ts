@@ -32,6 +32,8 @@ import { imageStorageConfig } from "../config/images.js";
 import { MySqlStatistics } from "../modules/statistics/infrastructure/mysql-statistics.js";
 import { GetDashboard } from "../modules/statistics/application/dashboard.js";
 import { Login, SetPassword } from "../modules/auth/application/auth.js";
+import { loginAttemptLimit } from "../modules/auth/domain/auth.js";
+import { FixedWindowLimiter } from "../shared/infrastructure/fixed-window-limiter.js";
 import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
 import { HmacSessionTokens } from "../modules/auth/infrastructure/hmac-session-tokens.js";
@@ -78,7 +80,7 @@ if (pushSender) {
 export const container = {
   sessionTokens,
   passwordHasher,
-  login: new Login(accounts, passwordHasher, sessionTokens),
+  login: new Login(accounts, passwordHasher, sessionTokens, new FixedWindowLimiter(loginAttemptLimit)),
   setPassword: new SetPassword(accounts, passwordHasher),
   orderEvents,
   pushDevices: new PushDevices(pushSubscriptions, pushSender, vapid?.publicKey ?? null),
