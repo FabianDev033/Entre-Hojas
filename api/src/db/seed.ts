@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { count } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import * as schema from "./schema.js";
+import { databaseConnection } from "../config/database-connection.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
 
 
@@ -71,13 +72,7 @@ const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 10
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 const money = (value: number) => value.toFixed(2);
 
-const connection = await mysql.createConnection({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT ?? 3306),
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-});
+const connection = await mysql.createConnection(databaseConnection());
 const db = drizzle(connection, { schema, mode: "default" });
 
 try {
