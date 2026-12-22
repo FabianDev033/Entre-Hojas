@@ -8,6 +8,7 @@ const statusByKind: Record<DomainErrorKind, number> = {
   unauthorized: 401,
   not_found: 404,
   conflict: 409,
+  rate_limited: 429,
 };
 
 export const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
@@ -18,6 +19,7 @@ export const errorHandler: ErrorRequestHandler = (error, _request, response, _ne
     return response.status(400).json({ error: message });
   }
   if (error instanceof DomainError) {
+    if (error.retryAfterSeconds !== undefined) response.setHeader("Retry-After", String(error.retryAfterSeconds));
     return response.status(statusByKind[error.kind]).json({ error: error.message });
   }
   if (error instanceof HttpError) {

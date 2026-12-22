@@ -11,6 +11,13 @@ export interface PasswordHasher {
   verify(password: string, hash: string): Promise<boolean>;
 }
 
+/** Cuenta los intentos de login por usuario. */
+export interface LoginAttempts {
+  /** Suma un intento. Devuelve 0 si se permite, o los segundos que faltan para reintentar. */
+  hit(user: string): number;
+  reset(user: string): void;
+}
+
 /** Sesión firmada que viaja en una cookie. */
 export interface SessionTokens {
   issue(user: AdminUser): { token: string; maxAge: number };
