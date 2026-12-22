@@ -11,6 +11,7 @@ import {
   Logo,
 } from "../../assets/images";
 import { DevCredit, ImageViewer } from "../../Components/common";
+import { businessDetails } from "../../utils/storeBusiness";
 import { whatsappLink } from "../../utils/storeContact";
 
 /** La primera es la que se ve en la página; el resto se recorre en el visor. */
@@ -117,6 +118,34 @@ export default function About() {
           ))}
         </ul>
       </section>
+
+      {businessDetails.length > 0 && (
+        <section className="border-t border-black/15 pt-10 lg:pt-12">
+          <h2 className="mb-6 font-Outfit text-2xl font-semibold lg:mb-8 lg:text-3xl">
+            Datos del negocio
+          </h2>
+          <dl className="grid gap-6 font-Manrope text-base sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
+            {businessDetails.map(({ label, value, href }) => (
+              <div key={label} className="flex flex-col gap-1">
+                <dt className="text-black/70">{label}</dt>
+                <dd className="wrap-anywhere">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`underline decoration-black/30 underline-offset-4 hover:decoration-current ${focusRing}`}>
+                      {value}
+                    </a>
+                  ) : (
+                    value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {/* En escritorio la firma ya está en el pie de la tienda. */}
       <p className="text-center font-Manrope text-sm text-black/60 lg:hidden">
