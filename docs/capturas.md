@@ -44,6 +44,7 @@ Todas las imágenes salen de la app real corriendo en local, con datos inventado
 | [`demos/tienda-compu.gif`](assets/demos/tienda-compu.gif) | La misma compra en escritorio |
 | [`demos/admin-celu.gif`](assets/demos/admin-celu.gif) | Panel en el celu: dashboard, orden nueva en vivo y stock rápido |
 | [`demos/admin-compu.gif`](assets/demos/admin-compu.gif) | Panel en escritorio: historial, orden en vivo arrastrada, stock en grupo y tema oscuro |
+| [`demos/resumen.mp4`](assets/demos/resumen.mp4) | Video de 34 s con el recorrido por la tienda y el panel |
 
 ## Cómo se hicieron
 

@@ -37,6 +37,12 @@ El cliente arma su pedido desde el celular y **paga cuando lo recibe**: no hay c
 
 ## Demos
 
+<p align="center">
+  <a href="docs/assets/demos/resumen.mp4"><img src="docs/assets/demos/resumen-poster.webp" alt="Video de 34 segundos con un recorrido por la tienda y el panel" width="820" /></a>
+  <br />
+  <sub>Recorrido de 34 segundos por la tienda y el panel. Tocá la imagen para verlo.</sub>
+</p>
+
 <table>
   <tr>
     <th width="50%">Comprar desde el celu</th>
