@@ -78,6 +78,10 @@ RUN_DB_TESTS=1 pnpm --dir api test          # + integración contra la base de a
 
 La CI de GitHub Actions corre lo mismo en cada PR (con un MySQL de servicio) y además el lint y el build del cliente.
 
+Un job aparte corre `pnpm audit` sobre las dependencias de producción. Si se pone en rojo no frena el merge: quiere decir que se publicó un aviso de seguridad y hay que actualizar ese paquete.
+
+Una vez por mes, Dependabot abre PRs con las versiones nuevas de las dependencias, las acciones de la CI y la imagen de Node. Las versiones mayores se actualizan a mano.
+
 ## Probar desde el celular
 
 1. Conectá la PC y el celu a la misma red Wi-Fi.

@@ -1,0 +1,31 @@
+# Un PR por mes y por grupo con las versiones nuevas. Los avisos de seguridad llegan
+# aparte y en el momento, si están activados en Settings > Advanced Security.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/api, /client]
+    schedule:
+      interval: monthly
+    # Los cambios de versión mayor se hacen a mano, porque pueden romper.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      dependencias:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
