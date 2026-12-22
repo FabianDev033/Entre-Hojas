@@ -14,5 +14,5 @@ export function leafBackgroundFor(pathname: string): LeafBackgroundMode {
 
 /** Páginas donde el fondo de hojas queda solo en la franja del encabezado (las tarjetas van sobre liso). */
 export function leafBackgroundIsShort(pathname: string): boolean {
-  return pathname === "/categories";
+  return pathname === "/categories" || pathname === "/about";
 }

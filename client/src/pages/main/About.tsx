@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Whatsapp,
   Instagram,
@@ -11,198 +11,155 @@ import {
   Logo,
 } from "../../assets/images";
 import { DevCredit, ImageViewer } from "../../Components/common";
+import { businessDetails } from "../../utils/storeBusiness";
+import { STORE_WHATSAPP_DISPLAY, whatsappLink } from "../../utils/storeContact";
 
-const plants = [Plants1, Plants2, Plants3, Plants4];
+/** La primera es la que se ve en la página; el resto se recorre en el visor. */
+const photos = [Plants2, Plants1, Plants3, Plants4];
 
-/** Segundos que tarda en pasar una tanda completa de fotos. */
-const SECONDS_PER_LOOP = 40;
-/** Pausa del desplazamiento automático después de que la persona lo toca. */
-const RESUME_DELAY_MS = 2500;
-
-/**
- * Carrusel que avanza solo pero que también se puede deslizar a mano. Las
- * fotos van repetidas tres veces y, cuando nadie lo toca, el scroll se
- * recoloca en la tanda del medio para que nunca llegue a un borde.
- */
-function usePlantsCarousel(paused: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const idleAt = useRef(0);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    let position = 0;
-    let lastTime = 0;
-    let frame = 0;
-    const loopWidth = () => el.scrollWidth / 3;
-
-    const recenter = () => {
-      const width = loopWidth();
-      if (!width) return;
-      let shift = 0;
-      while (el.scrollLeft + shift < width * 0.5) shift += width;
-      while (el.scrollLeft + shift >= width * 1.5) shift -= width;
-      if (!shift) return;
-      el.scrollLeft += shift;
-      position += shift;
-    };
-
-    const tick = (time: number) => {
-      const delta = lastTime ? Math.min(time - lastTime, 100) : 0;
-      lastTime = time;
-      if (!paused && !reduceMotion && time >= idleAt.current) {
-        // Si la persona movió el carrusel, seguimos desde donde lo dejó.
-        // (scrollLeft se redondea, por eso se guarda la posición aparte).
-        if (Math.abs(el.scrollLeft - position) > 2) position = el.scrollLeft;
-        position += (loopWidth() / SECONDS_PER_LOOP) * (delta / 1000);
-        el.scrollLeft = position;
-        recenter();
-      }
-      frame = requestAnimationFrame(tick);
-    };
-
-    const hold = () => {
-      idleAt.current = performance.now() + RESUME_DELAY_MS;
-    };
-    // Cuando termina de moverse a mano, se recoloca sin cortarle el impulso.
-    let settleTimer = 0;
-    const onScroll = () => {
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(recenter, 200);
-    };
-
-    position = el.scrollLeft;
-    recenter();
-    el.addEventListener("pointerdown", hold);
-    el.addEventListener("touchstart", hold, { passive: true });
-    el.addEventListener("touchmove", hold, { passive: true });
-    el.addEventListener("wheel", hold, { passive: true });
-    el.addEventListener("scroll", onScroll, { passive: true });
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(settleTimer);
-      el.removeEventListener("pointerdown", hold);
-      el.removeEventListener("touchstart", hold);
-      el.removeEventListener("touchmove", hold);
-      el.removeEventListener("wheel", hold);
-      el.removeEventListener("scroll", onScroll);
-    };
-  }, [paused]);
-
-  return ref;
-}
-
-const contacts = [
-  { label: "WhatsApp", value: "2657 20-2434", icon: Whatsapp },
-  { label: "Instagram", value: "Entre.Hojas", icon: Instagram },
-  { label: "Correo electrónico", value: "EntreHojas@gmail.com", icon: Mail },
+const facts = [
+  { title: "Envío gratis", text: "En Villa Mercedes y San Luis capital." },
+  { title: "Coordinamos por WhatsApp", text: "Te escribimos para acordar día y horario." },
+  { title: "Pagás al recibir", text: "En efectivo o por transferencia." },
 ];
 
+const contacts = [
+  {
+    label: "WhatsApp",
+    value: STORE_WHATSAPP_DISPLAY,
+    icon: Whatsapp,
+    href: whatsappLink("¡Hola! Tengo una consulta sobre las plantas."),
+  },
+  {
+    label: "Instagram",
+    value: "entre.hojas02",
+    icon: Instagram,
+    href: "https://www.instagram.com/entre.hojas02",
+  },
+  {
+    label: "Correo electrónico",
+    value: "entrehojas.vm@gmail.com",
+    icon: Mail,
+    href: "mailto:entrehojas.vm@gmail.com",
+  },
+];
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary";
+
 export default function About() {
-  const navigate = useNavigate();
-  const carouselPlants = [...plants, ...plants, ...plants];
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const carouselRef = usePlantsCarousel(viewerIndex !== null);
 
   return (
-    <main className="flex min-h-[calc(100svh-3.75rem)] w-full flex-col items-center gap-7 bg-bg-dark px-4 lg:bg-transparent pb-28 pt-6 text-black sm:gap-9 sm:pt-8 lg:pb-16">
-      <section className="flex w-full max-w-3xl flex-col items-center gap-4 text-center">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pb-28 pt-6 text-black sm:px-10 lg:gap-16 lg:px-8 lg:pb-20 lg:pt-12">
+      <section className="flex flex-col gap-8 lg:gap-12">
+        <Link
+          to="/"
+          aria-label="Ir al inicio"
+          className={`self-start rounded-full lg:hidden ${focusRing}`}>
+          <img src={Logo} alt="" className="size-12 object-contain" />
+        </Link>
+
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-end lg:gap-10">
+          <h1 className="text-balance font-Outfit text-4xl font-semibold leading-tight lg:col-span-2 lg:text-6xl lg:leading-tight">
+            Cultivamos cada planta con nuestras propias manos
+          </h1>
+          <div className="flex flex-col items-start gap-6">
+            <p className="font-Manrope text-base leading-relaxed text-black/80">
+              Le dedicamos tiempo y cuidado a cada una para que llegue a tu
+              hogar en las mejores condiciones.
+            </p>
+            <Link
+              to="/categories"
+              className={`flex h-12 items-center rounded-lg bg-primary-dark px-8 font-Outfit text-base text-white transition hover:bg-primary-darkest ${focusRing}`}>
+              Ver plantas
+            </Link>
+          </div>
+        </div>
+
         <button
           type="button"
-          onClick={() => navigate("/")}
-          aria-label="Ir al inicio"
-          className="flex size-16 items-center justify-center rounded-full bg-primary/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
-          <img src={Logo} alt="" className="size-9 object-contain" />
+          onClick={() => setViewerIndex(0)}
+          aria-label="Ver las fotos del vivero en pantalla completa"
+          className={`relative h-96 w-full cursor-zoom-in overflow-hidden rounded-2xl lg:h-128 ${focusRing}`}>
+          <img src={photos[0]} alt="" className="size-full object-cover" />
+          <span className="absolute bottom-4 right-4 rounded-lg bg-bg-light px-4 py-2 font-Outfit text-base">
+            Ver {photos.length} fotos
+          </span>
         </button>
-        <h1 className="font-Outfit text-2xl font-semibold sm:text-3xl">
-          Entre Hojas
-        </h1>
-        <div
-          className="h-1 w-12 rounded-full bg-secondary"
-          aria-hidden="true"
-        />
-        <div className="flex max-w-2xl flex-col gap-2 font-Manrope text-base leading-relaxed text-black/85 sm:text-base">
-          <p>
-            En Entre Hojas cultivamos nuestras plantas con nuestras propias
-            manos.
-          </p>
-          <p>
-            Dedicamos tiempo y cuidado a cada una para que llegue a tu hogar en
-            las mejores condiciones.
-          </p>
-        </div>
       </section>
 
-      <section
-        aria-label="Plantas de Entre Hojas"
-        className="w-full max-w-5xl">
-        <div
-          ref={carouselRef}
-          className="flex overflow-x-auto overscroll-x-contain scrollbar-none">
-          {carouselPlants.map((plant, index) => (
-            <button
-              type="button"
-              key={`${index}-${plant}`}
-              onClick={() => setViewerIndex(index % plants.length)}
-              aria-label={`Ver planta ${(index % plants.length) + 1} en pantalla completa`}
-              className="block w-56 shrink-0 cursor-zoom-in px-2 sm:w-72 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-secondary">
-              <img
-                src={plant}
-                alt=""
-                draggable={false}
-                className="h-40 w-full rounded-xl object-cover shadow-sm sm:h-52"
-              />
-            </button>
-          ))}
-        </div>
-        <ImageViewer
-          index={viewerIndex}
-          onClose={() => setViewerIndex(null)}
-          images={plants.map((src, index) => ({
-            src,
-            alt: `Planta de Entre Hojas ${index + 1}`,
-          }))}
-        />
-      </section>
+      <ul className="grid gap-6 md:grid-cols-3 md:gap-10">
+        {facts.map(({ title, text }) => (
+          <li key={title} className="flex flex-col gap-1">
+            <h2 className="font-Outfit text-xl font-medium">{title}</h2>
+            <p className="font-Manrope text-base text-black/75">{text}</p>
+          </li>
+        ))}
+      </ul>
 
-      <div className="flex flex-col gap-2 text-center font-Outfit text-2xl font-medium leading-snug">
-        <span>Elegí tu planta</span>
-        <span className="text-secondary">Nosotros hacemos el resto.</span>
-      </div>
-
-      <section className="w-full max-w-2xl rounded-2xl border border-secondary/20 px-5 py-4 shadow-sm sm:px-7 sm:py-5">
-        <h2 className="mb-2 font-Outfit text-lg font-medium sm:text-xl">
-          Contactanos
+      <section className="border-t border-black/15 pt-10 lg:pt-12">
+        <h2 className="mb-4 font-Outfit text-2xl font-semibold lg:mb-6 lg:text-3xl">
+          Contacto
         </h2>
-        <ul>
-          {contacts.map(({ label, value, icon }, index) => (
-            <li
-              key={label}
-              className={`flex min-h-12 items-center gap-3 py-3 font-Manrope text-sm sm:text-base ${
-                index < contacts.length - 1 ? "border-b border-black/20" : ""
-              }`}>
-              <img
-                src={icon}
-                alt=""
-                aria-hidden="true"
-                className="size-6 shrink-0 object-contain"
-              />
-              <span className="sr-only">{label}: </span>
-              <span className="break-all">{value}</span>
+        <ul className="grid font-Manrope text-base md:grid-cols-3 md:gap-10">
+          {contacts.map(({ label, value, icon, href }) => (
+            <li key={label}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${label}: ${value}`}
+                className={`inline-flex min-h-12 items-center gap-3 underline-offset-4 hover:underline ${focusRing}`}>
+                <img src={icon} alt="" className="size-6 shrink-0 translate-y-0.5 object-contain" />
+                {value}
+              </a>
             </li>
           ))}
         </ul>
       </section>
 
+      {businessDetails.length > 0 && (
+        <section className="border-t border-black/15 pt-10 lg:pt-12">
+          <h2 className="mb-6 font-Outfit text-2xl font-semibold lg:mb-8 lg:text-3xl">
+            Datos del negocio
+          </h2>
+          <dl className="grid gap-6 font-Manrope text-base md:grid-cols-3 md:gap-x-10">
+            {businessDetails.map(({ label, value, href }) => (
+              <div key={label} className="flex flex-col gap-1">
+                <dt className="text-black/70">{label}</dt>
+                <dd className="wrap-anywhere">
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`underline decoration-black/30 underline-offset-4 hover:decoration-current ${focusRing}`}>
+                      {value}
+                    </a>
+                  ) : (
+                    value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {/* En escritorio la firma ya está en el pie de la tienda. */}
-      <p className="font-Manrope text-sm text-black/50 lg:hidden">
+      <p className="text-center font-Manrope text-sm text-black/60 lg:hidden">
         <DevCredit prefix="Sitio desarrollado por" />
       </p>
-    </main>
+
+      <ImageViewer
+        index={viewerIndex}
+        onClose={() => setViewerIndex(null)}
+        images={photos.map((src, index) => ({
+          src,
+          alt: `Vivero de Entre Hojas, foto ${index + 1}`,
+        }))}
+      />
+    </div>
   );
 }
