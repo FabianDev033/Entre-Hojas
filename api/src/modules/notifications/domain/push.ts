@@ -59,13 +59,24 @@ export interface NewOrderSummary {
   plants: number;
 }
 
+const maxNameLength = 28;
+
+/** El celular corta los avisos largos: se recorta el nombre para que entre el resto. */
+const shortName = (name: string) => {
+  const clean = name.trim();
+  if (clean.length <= maxNameLength) return clean;
+  // Corta en un espacio para no dejar una palabra por la mitad.
+  const cut = clean.slice(0, maxNameLength);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > maxNameLength / 2 ? cut.lastIndexOf(" ") : maxNameLength - 1)}…`;
+};
+
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 export function newOrderNotification(order: NewOrderSummary): PushNotification {
   const plants = order.plants === 1 ? "1 planta" : `${order.plants} plantas`;
   return {
     title: `Nueva orden #${order.id}`,
-    body: `${order.customerName} · ${money.format(order.total)} · ${plants}`,
+    body: `${shortName(order.customerName)} · ${money.format(order.total)} · ${plants}`,
     url: "/admin/ordenes",
     tag: `orden-${order.id}`,
   };
@@ -84,8 +95,8 @@ export const lowStockUrl = "/admin/productos?filtro=stock-bajo";
 export function lowStockNotification(plant: LowStockPlant): PushNotification {
   const left = plant.stock === 1 ? "Queda 1 unidad" : `Quedan ${plant.stock} unidades`;
   return {
-    title: plant.stock <= 0 ? `Sin stock: ${plant.nombre}` : `Stock bajo: ${plant.nombre}`,
-    body: plant.stock <= 0 ? "Se vendió la última. Ya no se puede comprar en la tienda." : `${left}. Sumá stock cuando repongas.`,
+    title: plant.stock <= 0 ? `Sin stock: ${shortName(plant.nombre)}` : `Stock bajo: ${shortName(plant.nombre)}`,
+    body: plant.stock <= 0 ? "Se vendió la última." : `${left}.`,
     url: lowStockUrl,
     // Uno por planta: si dos órdenes seguidas avisan la misma, el segundo reemplaza al primero.
     tag: `stock-bajo-${plant.plantId}`,

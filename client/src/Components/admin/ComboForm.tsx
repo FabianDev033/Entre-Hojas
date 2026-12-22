@@ -13,6 +13,7 @@ import ComboCollage from "../common/ComboCollage";
 import Notice from "../common/Notice";
 import FormSection from "./FormSection";
 import { MAX_UNITS_PER_PLANT } from "../../utils/orderLimits";
+import { shortName } from "../../utils/shortName";
 
 const inputClass =
   "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -197,7 +198,7 @@ export default function ComboForm({ initialCombo, plants }: { initialCombo: Comb
     setSaving(true);
     try {
       await axios.delete(`${API_BASE_URL}/api/productos/combos/${combo.id}`, { withCredentials: true });
-      toast.success(`${combo.nombre} borrado. Las órdenes que ya lo tienen no cambian.`);
+      toast.success(`Combo borrado: ${shortName(combo.nombre)}`);
       navigate("/admin/combos");
     } catch (removeError) {
       setError(errorMessage(removeError, "No se pudo borrar el combo."));

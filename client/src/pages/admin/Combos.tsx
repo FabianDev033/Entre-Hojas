@@ -7,6 +7,7 @@ import { Add, Eye, EyeOff, Pen, Star } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { blockingPlants, comboContents, comboStatus, plantName, type ComboAdmin } from "../../utils/combos";
 import { offerMoney, shortDate } from "../../utils/offers";
+import { shortName } from "../../utils/shortName";
 
 const combosUrl = `${API_BASE_URL}/api/productos/combos`;
 
@@ -35,7 +36,7 @@ export default function Combos() {
       await axios.patch(`${combosUrl}/${combo.id}/visibilidad`, { visible: !combo.visible }, { withCredentials: true });
       // La lista entera vuelve a pedirse: "a la venta" lo decide el servidor.
       setRows((await axios.get<ComboAdmin[]>(combosUrl, { withCredentials: true })).data);
-      toast.success(combo.visible ? `${combo.nombre} ya no se ve en la tienda.` : `${combo.nombre} vuelve a verse en la tienda.`);
+      toast.success(`${combo.visible ? "Oculto" : "Visible"} en la tienda: ${shortName(combo.nombre)}`);
     } catch {
       toast.error("No se pudo cambiar la visibilidad.");
     } finally {

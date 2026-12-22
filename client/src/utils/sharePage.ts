@@ -20,7 +20,7 @@ export async function sharePage({ title, text, url = window.location.href }: Sha
   }
   try {
     await copyText(url);
-    toast.success("Link copiado. ¡Pegalo donde quieras compartirlo!");
+    toast.success("Link copiado.");
   } catch {
     toast.info(`Copiá este link para compartir: ${url}`);
   }

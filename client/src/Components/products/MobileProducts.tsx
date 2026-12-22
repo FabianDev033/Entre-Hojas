@@ -14,6 +14,7 @@ import StockList from "./StockList";
 import ViewTabs from "./ViewTabs";
 import { useProductsView } from "./useProductsView";
 import type { StockDraft } from "./stock";
+import { shortName } from "../../utils/shortName";
 
 const money = new Intl.NumberFormat("es-AR", {
   style: "currency",
@@ -52,7 +53,7 @@ function StockEditor({ product, onClose }: { product: Product; onClose: () => vo
     setIsSaving(true);
     try {
       await addStock(product.id, amount);
-      toast.success(`Stock de ${product.nombre} actualizado.`);
+      toast.success(`Stock actualizado: ${shortName(product.nombre)}`);
       onClose();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo actualizar el stock.");

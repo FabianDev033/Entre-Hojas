@@ -12,12 +12,12 @@ export default function PushToggle({ compact = false }: Props) {
 
   const toggle = async () => {
     if (state === "denied") {
-      toast.info("Los avisos están bloqueados. Habilitalos para este sitio desde los ajustes del navegador.");
+      toast.info("Avisos bloqueados. Habilitalos en los ajustes del navegador.");
       return;
     }
     const error = on ? await disable() : await enable();
     if (error) toast.error(error);
-    else toast.success(on ? "Listo, en este dispositivo ya no te llegan avisos." : "Listo, te mandamos un aviso de prueba.");
+    else toast.success(on ? "Avisos desactivados en este dispositivo." : "Listo, te mandamos un aviso de prueba.");
   };
 
   return (
