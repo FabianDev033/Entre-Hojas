@@ -1,11 +1,8 @@
 <p align="center">
-  <img src="client/public/pwa/icon-192.png" alt="Logo de Entre Hojas" width="88" />
-</p>
-
-<h1 align="center">Entre Hojas</h1>
-
-<p align="center">
-  Tienda online y panel de gestión para un vivero de plantas de interior de San Luis y Villa Mercedes.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-oscuro.webp" />
+    <img src="docs/assets/banner.webp" alt="Entre Hojas: plantas de interior en San Luis y Villa Mercedes. Tienda online, panel de gestión y pago al recibir." width="100%" />
+  </picture>
 </p>
 
 <p align="center">
@@ -39,6 +36,12 @@ El cliente arma su pedido desde el celular y **paga cuando lo recibe**: no hay c
 - [Documentación](#documentación)
 
 ## Demos
+
+<p align="center">
+  <a href="docs/assets/demos/resumen.mp4"><img src="docs/assets/demos/resumen-poster.webp" alt="Video de 34 segundos con un recorrido por la tienda y el panel" width="820" /></a>
+  <br />
+  <sub>Recorrido de 34 segundos por la tienda y el panel. Tocá la imagen para verlo.</sub>
+</p>
 
 <table>
   <tr>
