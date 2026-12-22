@@ -2,7 +2,8 @@
 # Dockerfile (con Root Directory = api). También sirve para probar local:
 #   docker build -t entre-hojas-api . && docker run --env-file .env -p 3000:3000 entre-hojas-api
 
-FROM node:22-slim AS build
+# La imagen va fija por digest, el mismo en las dos etapas. Dependabot propone las nuevas.
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS build
 # El lockfile está en formato pnpm 11; se instala fuera del proyecto porque
 # devEngines hace que npm se niegue a correr dentro de él.
 RUN cd / && npm install -g pnpm@11.11.0
@@ -13,7 +14,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN pnpm build && pnpm prune --prod
 
-FROM node:22-slim
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /app/package.json ./
