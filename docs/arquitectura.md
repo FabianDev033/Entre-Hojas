@@ -15,7 +15,7 @@ docs/    Guías, capturas y el script que las genera
 - El panel es una PWA: `public/admin.webmanifest` y `public/admin-sw.js` (service worker que recibe los push).
 - Las órdenes en vivo llegan por `EventSource` a `/api/ordenes/eventos`.
 - El tema claro u oscuro del panel cambia variables de `src/index.css` bajo `[data-theme=dark]` en `<html>`; la elección queda en `localStorage`.
-- Las fotos se comprimen en el navegador antes de subirlas.
+- Las fotos se comprimen en el navegador antes de subirlas. Nunca se sube el archivo original, porque puede traer la ubicación donde se sacó.
 - Estilos con Tailwind 4 y tokens en `src/index.css`, sobre una grilla de 4 px (sin pasos `.5`).
 
 ## API: módulos hexagonales

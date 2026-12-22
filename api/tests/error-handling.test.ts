@@ -4,9 +4,16 @@ import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import { DrizzleQueryError } from "drizzle-orm";
 import { createStubApp } from "./helpers/stub-app.js";
+import { authErrors } from "../src/modules/auth/domain/auth.js";
 
 const phone = "2657 55-1234";
 const app = createStubApp({
+  login: {
+    execute: async (user: string, password: string) => {
+      if (password !== "correcta") throw authErrors.invalidCredentials();
+      return { user: { id: 1, user }, session: { token: "token", maxAge: 1000 } };
+    },
+  },
   placeOrder: {
     execute: async () => {
       const cause = Object.assign(new Error(`Lock wait timeout: ${phone}`), { code: "ER_LOCK_WAIT_TIMEOUT", sql: phone });
@@ -47,4 +54,20 @@ test("a failed query answers 500 and logs the code, never the customer's data", 
   const logged = JSON.stringify(log.mock.calls.map((call) => call.arguments));
   assert.match(logged, /ER_LOCK_WAIT_TIMEOUT.*insert into/);
   assert.doesNotMatch(logged, /55-1234|Cliente/);
+});
+
+test("each login attempt leaves a line with user and IP, never the password", async (context) => {
+  const accepted = context.mock.method(console, "info", () => {});
+  const rejected = context.mock.method(console, "warn", () => {});
+  const login = (password: string) => post("/auth/login", JSON.stringify({ user: "admin", password }));
+  assert.equal((await login("incorrecta")).status, 401);
+  assert.equal((await login("correcta")).status, 200);
+  assert.deepEqual(rejected.mock.calls.map((call) => call.arguments), [
+    ["Login rechazado:", { user: "admin", ip: "127.0.0.1", code: "invalid_credentials" }],
+  ]);
+  assert.deepEqual(accepted.mock.calls.map((call) => call.arguments), [["Login:", { user: "admin", ip: "127.0.0.1" }]]);
+});
+
+test("responses do not announce the framework", async () => {
+  assert.equal((await fetch(`${baseUrl}/plantas/1`)).headers.get("x-powered-by"), null);
 });
