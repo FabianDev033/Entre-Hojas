@@ -11,7 +11,7 @@ import {
   Check,
   Close,
 } from "../../assets/icons";
-import { ComboCollage, DiscountBadge, GalleryPhoto, ImageViewer, PlantDetailSkeleton } from "../common";
+import { ComboCollage, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, PhotoGallery, PlantDetailSkeleton } from "../common";
 import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
@@ -158,18 +158,7 @@ export default function PlantDetail({ id }: { id?: number }) {
     },
   ];
 
-  const [currentImage, setCurrentImage] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const handleScroll = () => {
-    if (!scrollRef.current) return;
-
-    const index = Math.round(
-      scrollRef.current.scrollLeft / scrollRef.current.clientWidth,
-    );
-
-    setCurrentImage(index);
-  };
 
   const handleNavigate = (name: string) => {
     if (name) {
@@ -305,29 +294,23 @@ export default function PlantDetail({ id }: { id?: number }) {
           <section className="relative lg:sticky lg:top-16">
             {(detailImages?.length ?? 0) > 0 ? (
               <>
-                <div
-                  ref={scrollRef}
-                  onScroll={handleScroll}
-                  className="relative left-1/2 w-screen -translate-x-1/2 aspect-square max-h-[70svh] sm:aspect-auto sm:h-96 sm:max-h-none flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-none shadow-[0_4px_4px_rgba(0,0,0,0.15)] lg:left-auto lg:w-full lg:translate-x-0 lg:aspect-square lg:h-auto lg:rounded-md">
-                  {detailImages?.map((imagen, index) => (
-                    <GalleryPhoto
-                      key={imagen.id}
-                      src={productImageUrl(imagen.url)}
-                      alt={plant.nombre}
-                      onClick={() => setViewerIndex(index)}
-                    />
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setViewerIndex(currentImage)}
-                  aria-label="Ver foto en pantalla completa"
-                  className="absolute right-3 bottom-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                  </svg>
-                </button>
+                <PhotoGallery
+                  frameClassName="aspect-square max-h-[70svh] sm:aspect-auto sm:h-96 sm:max-h-none"
+                  onExpand={setViewerIndex}
+                  slides={detailImages!.map((imagen, index) => ({
+                    key: imagen.id,
+                    content: (
+                      <GalleryPhoto
+                        src={productImageUrl(imagen.url)}
+                        alt={plant.nombre}
+                        onClick={() => setViewerIndex(index)}
+                      />
+                    ),
+                    thumb: (
+                      <FadeInImage src={productImageUrl(imagen.url)} alt="" className="h-full w-full object-cover" />
+                    ),
+                  }))}
+                />
 
                 <ImageViewer
                   index={viewerIndex}
@@ -337,17 +320,6 @@ export default function PlantDetail({ id }: { id?: number }) {
                     alt: plant.nombre,
                   }))}
                 />
-
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 z-20">
-                  {detailImages?.map((_, index) => (
-                    <div
-                      key={index}
-                      className={`h-1 w-1 rounded-full transition-all duration-300 ease-in-out shadow-lg ${
-                        currentImage === index ? "bg-alt w-2" : "bg-white"
-                      }`}
-                    />
-                  ))}
-                </div>
               </>
             ) : (
               <div className="w-full h-64 sm:h-80 lg:h-[34rem] flex items-center justify-center bg-transparent text-black/70 z-40">
