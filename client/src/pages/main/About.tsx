@@ -10,35 +10,25 @@ import {
   Plants4,
   Logo,
 } from "../../assets/images";
-import { Arrow, Phone, Truck, Wallet } from "../../assets/icons";
 import { DevCredit, ImageViewer } from "../../Components/common";
 import { whatsappLink } from "../../utils/storeContact";
 
-/** La primera es la portada; en escritorio las dos siguientes la acompañan. */
-const photos = [Plants2, Plants4, Plants1, Plants3];
+/** La primera es la que se ve en la página; el resto se recorre en el visor. */
+const photos = [Plants2, Plants1, Plants3, Plants4];
 
-const WHATSAPP_URL = whatsappLink("¡Hola! Tengo una consulta sobre las plantas.");
-
-const steps = [
-  {
-    icon: <Truck className="size-7" />,
-    title: "Envío gratis",
-    text: "En Villa Mercedes y San Luis capital.",
-  },
-  {
-    icon: <Phone className="size-5" />,
-    title: "Coordinamos por WhatsApp",
-    text: "Te escribimos para acordar día y horario.",
-  },
-  {
-    icon: <Wallet className="size-6" />,
-    title: "Pagás al recibir",
-    text: "En efectivo o por transferencia.",
-  },
+const facts = [
+  { title: "Envío gratis", text: "En Villa Mercedes y San Luis capital." },
+  { title: "Coordinamos por WhatsApp", text: "Te escribimos para acordar día y horario." },
+  { title: "Pagás al recibir", text: "En efectivo o por transferencia." },
 ];
 
 const contacts = [
-  { label: "WhatsApp", value: "2657 20-2434", icon: Whatsapp, href: WHATSAPP_URL },
+  {
+    label: "WhatsApp",
+    value: "2657 20-2434",
+    icon: Whatsapp,
+    href: whatsappLink("¡Hola! Tengo una consulta sobre las plantas."),
+  },
   {
     label: "Instagram",
     value: "Entre.Hojas",
@@ -54,121 +44,64 @@ const contacts = [
 ];
 
 const focusRing =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary";
-
-type PhotoButtonProps = {
-  index: number;
-  onOpen: (index: number) => void;
-  className?: string;
-};
-
-/** Foto del vivero que se abre en pantalla completa. */
-function PhotoButton({ index, onOpen, className = "" }: PhotoButtonProps) {
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(index)}
-      aria-label={`Ver foto ${index + 1} del vivero en pantalla completa`}
-      className={`cursor-zoom-in overflow-hidden ${focusRing} ${className}`}>
-      <img src={photos[index]} alt="" className="size-full object-cover" />
-    </button>
-  );
-}
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary";
 
 export default function About() {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   return (
-    <div className="flex flex-col gap-12 pb-28 text-black lg:gap-20 lg:pb-16">
-      <section className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-[5fr_7fr] lg:items-center lg:gap-12 lg:px-8 lg:pt-8">
-        <div className="relative h-88 sm:h-120 lg:order-2 lg:grid lg:h-128 lg:grid-cols-[3fr_2fr] lg:grid-rows-2 lg:gap-4">
-          <PhotoButton
-            index={0}
-            onOpen={setViewerIndex}
-            className="block size-full lg:row-span-2 lg:rounded-2xl"
-          />
-          {[1, 2].map((index) => (
-            <PhotoButton
-              key={index}
-              index={index}
-              onOpen={setViewerIndex}
-              className="hidden rounded-2xl lg:block"
-            />
-          ))}
-          <Link
-            to="/"
-            aria-label="Ir al inicio"
-            className={`absolute left-4 top-4 flex size-12 items-center justify-center rounded-full bg-bg-light shadow-md lg:hidden ${focusRing}`}>
-            <img src={Logo} alt="" className="size-8 object-contain" />
-          </Link>
-        </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 pb-28 pt-6 text-black sm:px-10 lg:gap-16 lg:px-8 lg:pb-20 lg:pt-12">
+      <section className="flex flex-col gap-8 lg:gap-12">
+        <Link
+          to="/"
+          aria-label="Ir al inicio"
+          className={`self-start rounded-full lg:hidden ${focusRing}`}>
+          <img src={Logo} alt="" className="size-12 object-contain" />
+        </Link>
 
-        {/* En el celu el texto sube sobre la foto como una hoja. */}
-        <div className="relative -mt-8 flex flex-col gap-4 rounded-t-3xl bg-bg-light px-6 pt-8 sm:px-10 lg:mt-0 lg:gap-6 lg:bg-transparent lg:p-0">
-          <h1 className="text-balance font-Outfit text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-3 lg:items-end lg:gap-10">
+          <h1 className="text-balance font-Outfit text-4xl font-semibold leading-tight lg:col-span-2 lg:text-6xl lg:leading-tight">
             Cultivamos cada planta con nuestras propias manos
           </h1>
-          <p className="font-Manrope text-base leading-relaxed text-black/80 lg:text-lg">
-            Le dedicamos tiempo y cuidado a cada una para que llegue a tu hogar
-            en las mejores condiciones.
-          </p>
-          <div className="mt-2 flex gap-3">
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary-dark px-4 font-Outfit text-base text-white transition hover:bg-primary-darkest lg:flex-none lg:px-6 ${focusRing}`}>
-              <img src={Whatsapp} alt="" className="size-6 translate-y-0.5" />
-              Escribinos
-            </a>
+          <div className="flex flex-col items-start gap-6">
+            <p className="font-Manrope text-base leading-relaxed text-black/80">
+              Le dedicamos tiempo y cuidado a cada una para que llegue a tu
+              hogar en las mejores condiciones.
+            </p>
             <Link
               to="/categories"
-              className={`flex h-12 flex-1 items-center justify-center rounded-lg border border-primary-dark px-4 font-Outfit text-base text-primary-darkest transition hover:bg-primary/25 lg:flex-none lg:px-6 ${focusRing}`}>
+              className={`flex h-12 items-center rounded-lg bg-primary-dark px-8 font-Outfit text-base text-white transition hover:bg-primary-darkest ${focusRing}`}>
               Ver plantas
             </Link>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setViewerIndex(0)}
+          aria-label="Ver las fotos del vivero en pantalla completa"
+          className={`relative h-96 w-full cursor-zoom-in overflow-hidden rounded-2xl lg:h-128 ${focusRing}`}>
+          <img src={photos[0]} alt="" className="size-full object-cover" />
+          <span className="absolute bottom-4 right-4 rounded-lg bg-bg-light px-4 py-2 font-Outfit text-base">
+            Ver {photos.length} fotos
+          </span>
+        </button>
       </section>
 
-      <section
-        aria-label="Más fotos del vivero"
-        className="flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 scrollbar-none sm:scroll-px-10 sm:px-10 lg:hidden">
-        {[1, 2, 3].map((index) => (
-          <PhotoButton
-            key={index}
-            index={index}
-            onOpen={setViewerIndex}
-            className={`h-52 shrink-0 snap-start rounded-2xl ${index === 1 ? "w-40" : "w-68"}`}
-          />
+      <ul className="grid gap-6 md:grid-cols-3 md:gap-10">
+        {facts.map(({ title, text }) => (
+          <li key={title} className="flex flex-col gap-1">
+            <h2 className="font-Outfit text-xl font-medium">{title}</h2>
+            <p className="font-Manrope text-base text-black/75">{text}</p>
+          </li>
         ))}
-      </section>
+      </ul>
 
-      <section className="bg-primary/30 py-10 lg:py-14">
-        <div className="mx-auto w-full max-w-6xl px-6 sm:px-10 lg:px-8">
-          <h2 className="mb-6 font-Outfit text-2xl font-medium lg:mb-8 lg:text-3xl">
-            Cómo comprás
-          </h2>
-          <ul className="grid gap-6 md:grid-cols-3 lg:gap-10">
-            {steps.map(({ icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-bg-light text-primary-dark">
-                  {icon}
-                </span>
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-Outfit text-lg font-medium">{title}</h3>
-                  <p className="font-Manrope text-base text-black/75">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl px-6 sm:px-10 lg:px-8">
-        <h2 className="mb-2 font-Outfit text-2xl font-medium lg:mb-6 lg:text-3xl">
+      <section className="border-t border-black/15 pt-10 lg:pt-12">
+        <h2 className="mb-4 font-Outfit text-2xl font-semibold lg:mb-6 lg:text-3xl">
           Contacto
         </h2>
-        <ul className="divide-y divide-black/15 font-Manrope text-base lg:grid lg:grid-cols-3 lg:divide-y-0 lg:gap-6">
+        <ul className="grid font-Manrope text-base md:grid-cols-3 md:gap-10">
           {contacts.map(({ label, value, icon, href }) => (
             <li key={label}>
               <a
@@ -176,14 +109,9 @@ export default function About() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${label}: ${value}`}
-                className={`flex min-h-14 items-center gap-3 transition hover:text-primary-dark lg:min-h-16 lg:rounded-2xl lg:border lg:border-primary-dark/25 lg:px-6 lg:hover:bg-primary/20 ${focusRing}`}>
-                <img
-                  src={icon}
-                  alt=""
-                  className="size-6 shrink-0 translate-y-0.5 object-contain"
-                />
-                <span className="min-w-0 flex-1 wrap-anywhere">{value}</span>
-                <Arrow className="size-4 shrink-0 rotate-180 text-black/50" />
+                className={`inline-flex min-h-12 items-center gap-3 underline-offset-4 hover:underline ${focusRing}`}>
+                <img src={icon} alt="" className="size-6 shrink-0 translate-y-0.5 object-contain" />
+                {value}
               </a>
             </li>
           ))}
