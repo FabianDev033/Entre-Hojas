@@ -25,12 +25,7 @@ cp api/.env.example api/.env
 cp client/.env.example client/.env
 ```
 
-En `api/.env` completá como mínimo:
-
-| Variable | Para qué |
-| --- | --- |
-| `JWT_SECRET` | Firma la cookie de sesión. Cualquier texto largo y aleatorio. |
-| `SEED_ADMIN_PASSWORD` | Contraseña del usuario `admin` que crea el seed (8 caracteres o más). |
+En `api/.env` completá `SEED_ADMIN_PASSWORD`: la contraseña del usuario `admin` que crea el seed (8 caracteres o más).
 
 Los `DB_*` del ejemplo ya coinciden con `docker-compose.yml`. `IMAGE_STORAGE=local` guarda las fotos en `api/uploads/`.
 

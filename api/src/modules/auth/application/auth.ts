@@ -1,11 +1,11 @@
 import { authErrors, maxUserLength, minPasswordLength, type AdminUser } from "../domain/auth.js";
-import type { LoginAttempts, PasswordHasher, SessionTokens, UserAccounts } from "./ports.js";
+import type { LoginAttempts, PasswordHasher, Sessions, UserAccounts } from "./ports.js";
 
 export class Login {
   constructor(
     private readonly accounts: UserAccounts,
     private readonly hasher: PasswordHasher,
-    private readonly tokens: SessionTokens,
+    private readonly sessions: Sessions,
     private readonly attempts: LoginAttempts,
   ) {}
 
@@ -26,7 +26,7 @@ export class Login {
     if (!(await this.hasher.verify(password, account.passwordHash))) throw authErrors.invalidCredentials();
     this.attempts.reset(attemptKey);
     const authenticated: AdminUser = { id: account.id, user: account.user };
-    return { user: authenticated, session: this.tokens.issue(authenticated) };
+    return { user: authenticated, session: await this.sessions.open(authenticated) };
   }
 }
 

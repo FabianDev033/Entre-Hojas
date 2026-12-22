@@ -71,6 +71,13 @@
       "when": 1797177070259,
       "tag": "0009_combos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797979777625,
+      "tag": "0010_sesiones",
+      "breakpoints": true
     }
   ]
 }

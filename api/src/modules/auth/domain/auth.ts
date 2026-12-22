@@ -10,6 +10,8 @@ export const minPasswordLength = 8;
 /** Largo de la columna `users.user`: un nombre más largo no puede existir. */
 export const maxUserLength = 45;
 
+export const sessionLifetimeMs = 8 * 60 * 60 * 1000;
+
 /** Contraseñas que se pueden probar por usuario en cada ventana. Entrar bien reinicia la cuenta. */
 export const loginAttemptLimit = { limit: 5, windowMs: 15 * 60 * 1000 };
 

@@ -18,7 +18,7 @@ test("the card uses the plant thumbnail and families get their own image", {
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const { token } = createAuthToken({ id: 1, user: "thumbnail-test" });
+  const { token } = await createAuthToken({ id: 1, user: "thumbnail-test" });
   const headers = { cookie: `auth_token=${token}` };
   const family = `Familia ${randomUUID()}`;
   const photo = new Blob(

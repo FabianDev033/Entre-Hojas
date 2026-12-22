@@ -36,7 +36,7 @@ import { loginAttemptLimit } from "../modules/auth/domain/auth.js";
 import { FixedWindowLimiter } from "../shared/infrastructure/fixed-window-limiter.js";
 import { MySqlUserAccounts } from "../modules/auth/infrastructure/mysql-user-accounts.js";
 import { ScryptPasswordHasher } from "../modules/auth/infrastructure/scrypt-password-hasher.js";
-import { HmacSessionTokens } from "../modules/auth/infrastructure/hmac-session-tokens.js";
+import { MySqlSessions } from "../modules/auth/infrastructure/mysql-sessions.js";
 import { pushConfig } from "../config/push.js";
 import { MySqlPushSubscriptions } from "../modules/notifications/infrastructure/mysql-push-subscriptions.js";
 import { WebPushSender } from "../modules/notifications/infrastructure/web-push-sender.js";
@@ -63,7 +63,7 @@ const imageStorage = images.kind === "r2" ? new R2ImageStorage(images.config) : 
 const statistics = new MySqlStatistics(db);
 const accounts = new MySqlUserAccounts(db);
 const passwordHasher = new ScryptPasswordHasher();
-const sessionTokens = new HmacSessionTokens(() => process.env.JWT_SECRET);
+const sessions = new MySqlSessions(db);
 const purchaseUnitOfWork = new MySqlUnitOfWork(db, createPurchaseRepositories);
 
 // Push al celular: apagado si no hay claves VAPID.
@@ -78,9 +78,9 @@ if (pushSender) {
 }
 
 export const container = {
-  sessionTokens,
+  sessions,
   passwordHasher,
-  login: new Login(accounts, passwordHasher, sessionTokens, new FixedWindowLimiter(loginAttemptLimit)),
+  login: new Login(accounts, passwordHasher, sessions, new FixedWindowLimiter(loginAttemptLimit)),
   setPassword: new SetPassword(accounts, passwordHasher),
   orderEvents,
   pushDevices: new PushDevices(pushSubscriptions, pushSender, vapid?.publicKey ?? null),

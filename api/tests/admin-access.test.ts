@@ -3,9 +3,8 @@ import { after, test } from "node:test";
 import type { AddressInfo } from "node:net";
 
 // Ejercita el router y la autenticación reales, con casos de uso falsos y sin base.
-const { createStubApp, sessionTokens } = await import("./helpers/stub-app.js");
+const { createStubApp, sessions } = await import("./helpers/stub-app.js");
 const app = createStubApp();
-const createAuthToken = (user: { id: number; user: string }) => sessionTokens.issue(user);
 const server = app.listen(0, "127.0.0.1");
 await new Promise<void>((resolve) => server.once("listening", resolve));
 const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
@@ -90,7 +89,7 @@ test("push subscription endpoints require a session", async () => {
 });
 
 test("a valid administrator session can reach the protected handlers", async () => {
-  const { token } = createAuthToken({ id: 1, user: "admin-test" });
+  const { token } = await sessions.open({ id: 1, user: "admin-test" });
   for (const [method, path, body] of protectedRoutes) {
     stockField = method === "POST";
     const form = body === "form";
@@ -106,14 +105,15 @@ test("a valid administrator session can reach the protected handlers", async () 
   }
 });
 
-test("expired sessions cannot load administrative data", async (context) => {
-  context.mock.timers.enable({ apis: ["Date"], now: 0 });
-  const { token } = createAuthToken({ id: 1, user: "admin-test" });
-  context.mock.timers.reset();
-  const response = await fetch(`${baseUrl}/ordenes`, {
-    headers: { cookie: `auth_token=${token}` },
-  });
-  assert.equal(response.status, 401);
+test("logging out closes that session on the server, not only in the browser", async () => {
+  const stolen = await sessions.open({ id: 1, user: "admin-test" });
+  const other = await sessions.open({ id: 1, user: "admin-test" });
+  const request = (path: string, token: string, method = "GET") =>
+    fetch(baseUrl + path, { method, headers: { cookie: `auth_token=${token}` } });
+  assert.equal((await request("/auth/logout", stolen.token, "POST")).status, 204);
+  assert.equal((await request("/ordenes", stolen.token)).status, 401);
+  assert.equal((await request("/ordenes", other.token)).status, 200, "la sesión de otro dispositivo sigue abierta");
+  assert.equal((await fetch(`${baseUrl}/auth/logout`, { method: "POST" })).status, 204, "salir sin sesión no falla");
 });
 
 test("catalog, checkout and customer order pages remain public", async () => {

@@ -15,7 +15,7 @@ test("a quantity offer is managed from the panel, shown in the store and applied
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  const { token } = createAuthToken({ id: 1, user: "offers-test" });
+  const { token } = await createAuthToken({ id: 1, user: "offers-test" });
   const admin = { cookie: `auth_token=${token}`, "content-type": "application/json" };
   const customerName = `Oferta ${randomUUID()}`;
   const plant = await plants.create({ nombre: `Potus oferta ${randomUUID()}`, precio: 7000, stock: 10 });

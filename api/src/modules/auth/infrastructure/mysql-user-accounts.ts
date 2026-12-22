@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "../../../shared/infrastructure/mysql/db.js";
-import { users } from "../../../db/schema.js";
+import { sesiones, users } from "../../../db/schema.js";
 import type { UserAccounts } from "../application/ports.js";
 
 export class MySqlUserAccounts implements UserAccounts {
@@ -12,11 +12,16 @@ export class MySqlUserAccounts implements UserAccounts {
   }
 
   async saveCredentials(user: string, passwordHash: string) {
-    // `user` es único: si existe, solo cambia la contraseña. MySQL informa 1 fila al insertar y 2 al actualizar.
-    const [result] = await this.db
-      .insert(users)
-      .values({ user, password: passwordHash })
-      .onDuplicateKeyUpdate({ set: { password: sql`VALUES(${users.password})` } });
-    return result.affectedRows === 1 ? "created" : "updated";
+    return this.db.transaction(async (tx) => {
+      // `user` es único: si existe, solo cambia la contraseña. MySQL informa 1 fila al insertar y 2 al actualizar.
+      const [result] = await tx
+        .insert(users)
+        .values({ user, password: passwordHash })
+        .onDuplicateKeyUpdate({ set: { password: sql`VALUES(${users.password})` } });
+      if (result.affectedRows === 1) return "created";
+      const account = tx.select({ id: users.id }).from(users).where(eq(users.user, user));
+      await tx.delete(sesiones).where(inArray(sesiones.usuarioId, account));
+      return "updated";
+    });
   }
 }

@@ -21,7 +21,7 @@ test("a combo is managed from the panel, sold with its plants' stock and restore
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  const { token } = createAuthToken({ id: 1, user: "combos-test" });
+  const { token } = await createAuthToken({ id: 1, user: "combos-test" });
   const auth = { cookie: `auth_token=${token}` };
   const admin = { ...auth, "content-type": "application/json" };
   const photo = new Blob(

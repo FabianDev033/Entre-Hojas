@@ -18,7 +18,7 @@ Detalle en [docs/arquitectura.md](../docs/arquitectura.md) y reglas en
 ## Setup
 
 1. Levantá MySQL con `docker compose up -d` desde la raíz del repo (o usá un MySQL 8 propio con charset `utf8mb4`).
-2. Copiá `.env.example` a `.env` y completá `JWT_SECRET` y `SEED_ADMIN_PASSWORD`.
+2. Copiá `.env.example` a `.env` y completá `SEED_ADMIN_PASSWORD`.
 3. `pnpm db:migrate` aplica las migraciones de `migrations/` (se puede correr siempre; solo aplica las pendientes).
 4. `pnpm db:seed` carga datos de ejemplo inventados y crea el usuario administrador.
 5. `pnpm dev` levanta la API.

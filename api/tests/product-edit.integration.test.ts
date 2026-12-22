@@ -21,7 +21,7 @@ test("product editor persists changes, protects stock and rolls back invalid ima
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const { token } = createAuthToken({ id: 1, user: "product-edit-test" });
+  const { token } = await createAuthToken({ id: 1, user: "product-edit-test" });
   const headers = { cookie: `auth_token=${token}` };
   const createdIds: number[] = [];
   const createdUrls: string[] = [];
