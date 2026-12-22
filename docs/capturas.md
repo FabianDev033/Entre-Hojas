@@ -50,7 +50,7 @@ Todas las imágenes salen de la app real corriendo en local, con datos inventado
 - Base MySQL local con datos inventados y la app compilada, servida en `localhost`.
 - Capturas con Playwright: escritorio a 1440×900 y celular a 390×844, en `es-AR` y hora de San Luis.
 - Videos grabados avanzando el reloj de la página cuadro a cuadro (30 fps parejos) y pasados a GIF con ffmpeg y una paleta propia.
-- Las portadas (notebook y celulares) se arman en una página HTML con las capturas adentro.
+- Las portadas (notebook y celulares) y el banner del README (versión clara y oscura, según el tema de GitHub) se arman en una página HTML con las capturas, el logo y fotos de plantas del cliente.
 - En el repo van en WebP (capturas) y GIF (demos) para que el README cargue rápido.
 
 Los scripts que arman esa base de prueba y graban las escenas todavía no están en el repo.

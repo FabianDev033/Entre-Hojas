@@ -1,11 +1,8 @@
 <p align="center">
-  <img src="client/public/pwa/icon-192.png" alt="Logo de Entre Hojas" width="88" />
-</p>
-
-<h1 align="center">Entre Hojas</h1>
-
-<p align="center">
-  Tienda online y panel de gestión para un vivero de plantas de interior de San Luis y Villa Mercedes.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-oscuro.webp" />
+    <img src="docs/assets/banner.webp" alt="Entre Hojas: plantas de interior en San Luis y Villa Mercedes. Tienda online, panel de gestión y pago al recibir." width="100%" />
+  </picture>
 </p>
 
 <p align="center">
