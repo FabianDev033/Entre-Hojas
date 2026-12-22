@@ -12,6 +12,7 @@
 
 - Root Directory: `client`. Todo lo demás lo define `client/vercel.json`: instala pnpm 11.11.0 fuera del proyecto, corre `pnpm build` y publica `dist/`.
 - `vercel.json` reenvía `/api/*` a la API de Railway y el resto a `index.html` (rutas de React Router).
+- `vercel.json` también define los encabezados de seguridad. La `Content-Security-Policy` impide mostrar la tienda dentro de otra página; no limita de dónde se cargan scripts ni imágenes.
 - Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY` (con Places, Geocoding y Maps JavaScript API habilitadas, para el pin del checkout). Son de build: si cambian, hay que redeployar.
 - `PROXY_SECRET`: el mismo valor que en Railway. Vercel lo agrega a cada pedido a `/api` (`routes` en `vercel.json`) y así la API sabe que puede confiar en la IP del visitante que informa Vercel. Va sin el prefijo `VITE_`: con él quedaría publicado en el JavaScript de la tienda.
 
@@ -22,6 +23,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 - Root Directory: `api`. Railway detecta `api/Dockerfile`.
 - Al arrancar, el contenedor aplica las migraciones pendientes y después levanta el servidor. Con una sola instancia alcanza; con varias habría que mover la migración a un paso aparte.
 - Health check: `GET /health`.
+- Cada intento de entrar al panel deja una línea en el log (`Login:` o `Login rechazado:`) con usuario e IP.
 
 | Variable | Valor en producción |
 | --- | --- |

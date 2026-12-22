@@ -1,7 +1,10 @@
 import { Router, type RequestHandler } from "express";
+import { DomainError } from "../../../shared/domain/domain-error.js";
 import { asyncHandler } from "../../../shared/http/async-handler.js";
+import { clientIp } from "../../../shared/http/client-ip.js";
 import { rateLimit } from "../../../shared/http/rate-limit.js";
 import { HttpError } from "../../../shared/http/http-error.js";
+import { maxUserLength } from "../domain/auth.js";
 import type { Login } from "../application/auth.js";
 import type { Sessions } from "../application/ports.js";
 import { readSessionCookie, sessionCookie, sessionCookieOptions } from "./session-cookie.js";
@@ -30,7 +33,13 @@ export function createAuthRouter({ login, sessions, requireAuth }: AuthRouterDep
       if (typeof user !== "string" || typeof password !== "string" || !user || !password) {
         throw new HttpError(400, "The user and password fields are required.");
       }
-      const { user: authenticated, session } = await login.execute(user, password);
+      // Queda en el log quién entró y quién lo intentó. Nunca la contraseña.
+      const attempt = { user: user.slice(0, maxUserLength), ip: clientIp(request) };
+      const { user: authenticated, session } = await login.execute(user, password).catch((error: unknown) => {
+        if (error instanceof DomainError) console.warn("Login rechazado:", { ...attempt, code: error.code });
+        throw error;
+      });
+      console.info("Login:", attempt);
       response.cookie(sessionCookie, session.token, sessionCookieOptions(session.maxAge));
       response.json({ user: authenticated });
     }),

@@ -14,7 +14,7 @@ import { pushConfig } from "../../src/config/push.js";
 import { DomainError } from "../../src/shared/domain/domain-error.js";
 
 const device = (name: string): PushSubscription => ({
-  endpoint: `https://push.example.com/${name}`,
+  endpoint: `https://fcm.googleapis.com/${name}`,
   keys: { p256dh: `p256dh-${name}`, auth: `auth-${name}` },
 });
 
@@ -104,14 +104,38 @@ test("push subscriptions from the browser are validated", () => {
   const invalid = [
     null,
     {},
-    { ...device("pedro"), endpoint: "http://push.example.com/x" },
+    { ...device("pedro"), endpoint: "http://fcm.googleapis.com/x" },
     { ...device("pedro"), endpoint: "no es una url" },
-    { ...device("pedro"), endpoint: `https://push.example.com/${"x".repeat(500)}` },
+    { ...device("pedro"), endpoint: `https://fcm.googleapis.com/${"x".repeat(500)}` },
     { endpoint: device("pedro").endpoint, keys: { p256dh: "con espacios", auth: "a" } },
     { endpoint: device("pedro").endpoint, keys: { p256dh: "abc" } },
   ];
   for (const input of invalid) {
     assert.throws(() => parsePushSubscription(input), (error) => error instanceof DomainError && error.kind === "invalid");
+  }
+});
+
+test("push subscriptions only point to the browsers' push services", () => {
+  const subscribe = (endpoint: string) => parsePushSubscription({ ...device("pedro"), endpoint }).endpoint;
+  for (const endpoint of [
+    "https://fcm.googleapis.com/fcm/send/abc",
+    "https://updates.push.services.mozilla.com/wpush/v2/abc",
+    "https://web.push.apple.com/abc",
+    "https://wns2-bl2p.notify.windows.com/w/?token=abc",
+  ]) {
+    assert.equal(subscribe(endpoint), endpoint);
+  }
+  for (const endpoint of [
+    "https://127.0.0.1/x",
+    "https://10.0.0.5/x",
+    "https://mysql.railway.internal/x",
+    "https://ajeno.example/x",
+    "https://fcm.googleapis.com.ajeno.example/x",
+    "https://ajeno.example/fcm.googleapis.com",
+    "https://fcm.googleapis.com@127.0.0.1/x",
+    "https://fcm.googleapis.com:3306/x",
+  ]) {
+    assert.throws(() => subscribe(endpoint), DomainError, endpoint);
   }
 });
 

@@ -30,7 +30,13 @@ const maxKeyLength = 255;
 const isKey = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= maxKeyLength && /^[A-Za-z0-9_-]+=*$/.test(value);
 
-/** Valida lo que manda el navegador. Solo acepta endpoints https: el servidor les hace requests. */
+/** Servicios de push de los navegadores: Chrome y derivados, Firefox, Safari y Edge. */
+const pushServices = /^(fcm\.googleapis\.com|.+\.push\.services\.mozilla\.com|.+\.push\.apple\.com|.+\.notify\.windows\.com)$/;
+
+/**
+ * Valida lo que manda el navegador. El servidor le hace requests al endpoint: solo
+ * acepta los servicios de push conocidos, para que no se pueda apuntar a otro lado.
+ */
 export function parsePushSubscription(input: unknown): PushSubscription {
   const { endpoint, keys } = (input ?? {}) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } };
   if (typeof endpoint !== "string" || endpoint.length > maxEndpointLength) throw pushErrors.invalidSubscription();
@@ -40,7 +46,7 @@ export function parsePushSubscription(input: unknown): PushSubscription {
   } catch {
     throw pushErrors.invalidSubscription();
   }
-  if (url.protocol !== "https:") throw pushErrors.invalidSubscription();
+  if (url.protocol !== "https:" || url.port || !pushServices.test(url.hostname)) throw pushErrors.invalidSubscription();
   if (!isKey(keys?.p256dh) || !isKey(keys?.auth)) throw pushErrors.invalidSubscription();
   return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 }

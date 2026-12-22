@@ -18,7 +18,7 @@ test("an admin device subscribes, renews its keys and unsubscribes", { skip: pro
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/push`;
   const { token } = await createAuthToken({ id: 1, user: "push-test" });
   const admin = { cookie: `auth_token=${token}`, "content-type": "application/json" };
-  const endpoint = `https://push.example.com/${randomUUID()}`;
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`;
   const rows = async () =>
     (await pool.query("SELECT p256dh, auth, usuario_id FROM push_suscripciones WHERE endpoint = ?", [endpoint]))[0] as {
       p256dh: string;

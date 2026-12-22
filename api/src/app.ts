@@ -29,6 +29,7 @@ function trustProxy(value = process.env.TRUST_PROXY ?? "true"): boolean | number
  */
 export function createApp(deps: Container) {
   const app = express();
+  app.disable("x-powered-by");
   app.set("trust proxy", trustProxy());
   app.use(cors({ origin: clientOrigin, credentials: true }));
   app.use(sameOriginWrites(clientOrigin));
