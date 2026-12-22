@@ -9,6 +9,7 @@ Lo que implementa el código hoy. Las reglas viven en el `domain/` de cada módu
 - **No hay cobro online.** El cliente elige en el checkout cómo va a pagar (efectivo, transferencia o Mercado Pago) y paga al recibir el pedido. La API solo guarda esa elección.
 - La entrega es local, en San Luis y Villa Mercedes, y se coordina por WhatsApp. No hay envíos por correo.
 - El checkout pide nombre, **WhatsApp** (obligatorio, de 10 a 15 dígitos con característica) y dirección. La dirección se escribe tal cual (sirve para barrios sin calles, como "Mzna 4522 casa 18"); el pin en el mapa es opcional (latitud y longitud van juntas o ninguna).
+- Un pedido lleva hasta **10 unidades de cada planta y 30 en total**, contando las que salen en combos (`api/src/shared/domain/limits.ts` y `client/src/utils/orderLimits.ts`). Para más, la tienda ofrece escribir por WhatsApp con el pedido ya armado.
 - Cada IP puede hacer hasta 10 pedidos cada 15 minutos, porque el checkout descuenta stock en el momento.
 
 ## Plantas
@@ -29,7 +30,7 @@ Lo que implementa el código hoy. Las reglas viven en el `domain/` de cada módu
 
 ## Ofertas por cantidad
 
-- Como mucho una oferta por planta: "llevando N, pagás $X" (N entre 2 y 99).
+- Como mucho una oferta por planta: "llevando N, pagás $X" (N entre 2 y 10, el tope de unidades por planta de un pedido).
 - El pack tiene que salir más barato que N unidades al precio de hoy (con el % aplicado).
 - Precio de una línea: `floor(cantidad / N)` packs al precio del pack + el resto al precio normal con su %.
 - Opcionales: **fecha de fin** y **cupo** de packs. Sin cupo, la limita solo el stock. Con cupo, cada venta lo descuenta; en 0 la oferta deja de aplicarse (sigue activa, "agotada") y una cancelación lo devuelve.

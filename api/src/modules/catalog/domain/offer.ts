@@ -1,4 +1,5 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
+import { maxUnitsPerPlant } from "../../../shared/domain/limits.js";
 import { Money } from "../../../shared/domain/money.js";
 
 /**
@@ -18,7 +19,7 @@ export interface QuantityOffer {
   packsLeft: number | null;
 }
 
-export const offerLimits = { minQuantity: 2, maxQuantity: 99, maxPacks: 100_000 } as const;
+export const offerLimits = { minQuantity: 2, maxQuantity: maxUnitsPerPlant, maxPacks: 100_000 } as const;
 
 export const offerErrors = {
   invalidQuantity: () =>
