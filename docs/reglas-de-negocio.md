@@ -63,9 +63,10 @@ pendiente ──► listo ──► enviado ──► confirmado
 | `cancelado` | Cancelado (final) |
 
 - El checkout valida stock, visibilidad y habilitación, calcula precios y **descuenta el stock** en una sola transacción, bloqueando las plantas involucradas. Agregar al carrito no reserva nada.
+- El código del link lo genera la tienda al abrir el checkout. Si el mismo envío llega dos veces (reintento, doble clic), la API devuelve la orden que ya existe: no crea otra, no descuenta stock y no vuelve a avisar.
 - Se puede avanzar salteando pasos (retiro en el local: `listo → confirmado`), nunca volver atrás.
 - Se cancela desde cualquier estado no final. **Cancelar devuelve el stock** y el cupo de las ofertas usadas.
-- El cliente sigue su pedido con un link `/orden/<código>`: un UUID aleatorio que muestra estado, ítems, combos, total y medio de pago, sin coordenadas ni ids internos. `GET /api/ordenes/:id` requiere sesión.
+- El cliente sigue su pedido con un link `/orden/<código>`: un UUID aleatorio que muestra estado, ítems, combos, total y medio de pago, sin coordenadas ni ids internos. Como el link no vence y se comparte, del teléfono muestra los últimos 4 dígitos y de la dirección, solo la ciudad. `GET /api/ordenes/:id` requiere sesión.
 - En el panel, cada estado tiene un mensaje de WhatsApp para el cliente, listo para abrir el chat o copiar.
 - La ciudad (VM o SL) se deduce de la dirección, y si no, del pin; no se guarda aparte. Las órdenes pendientes sin abrir se marcan con un punto (por dispositivo).
 

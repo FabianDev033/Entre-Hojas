@@ -2,15 +2,12 @@ import { Router, type RequestHandler } from "express";
 import { asyncHandler } from "../../../shared/http/async-handler.js";
 import { parseId } from "../../../shared/http/request.js";
 import { rateLimit } from "../../../shared/http/rate-limit.js";
-import { isOrderStatus, orderErrors } from "../domain/order.js";
+import { isOrderStatus, isTrackingCode, orderErrors } from "../domain/order.js";
 import type { PlaceOrder } from "../application/place-order.js";
 import type { OrderQueries } from "../application/order-queries.js";
 import type { ChangeOrderStatus } from "../application/change-order-status.js";
 import { parseCheckoutRequest } from "./checkout.request.js";
 import { createOrderEventsHandler, type OrderEventSource } from "./order-events.handler.js";
-
-const trackingCodePattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export interface OrdersRouterDependencies {
   placeOrder: PlaceOrder;
@@ -43,7 +40,7 @@ export function createOrdersRouter({ placeOrder, orderQueries, changeOrderStatus
     asyncHandler(async (request, response) => {
       const code = request.params.codigo;
       // Un código mal formado responde igual que uno inexistente, sin consultar la base.
-      if (typeof code !== "string" || !trackingCodePattern.test(code)) throw orderErrors.orderNotFound();
+      if (!isTrackingCode(code)) throw orderErrors.orderNotFound();
       response.json(await orderQueries.getByTrackingCode(code));
     }),
   );

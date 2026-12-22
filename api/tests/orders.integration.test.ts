@@ -74,6 +74,8 @@ test(
       assert.equal(tracking.estado, "enviado");
       assert.equal(tracking.latitud, undefined);
       assert.equal(tracking.clientes_id, undefined);
+      assert.equal(tracking.cliente.telefono, "••• 1234");
+      assert.equal(tracking.direccion, null, "sin ciudad no se muestra nada de la dirección");
 
       response = await setStatus(orderId, "cancelado");
       assert.equal(response.status, 200);

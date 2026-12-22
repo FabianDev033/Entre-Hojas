@@ -55,6 +55,7 @@ export interface CheckoutRepositories {
     create(customer: Customer): Promise<number>;
   };
   orders: {
+    findIdByTrackingCode(trackingCode: string): Promise<number | null>;
     create(order: NewOrder): Promise<number>;
   };
 }

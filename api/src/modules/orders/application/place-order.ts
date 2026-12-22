@@ -22,6 +22,8 @@ export interface PlaceOrderInput {
     longitude?: number;
   };
   paymentMethod: PaymentMethod;
+  /** Lo elige el client, uno por compra: repetir el envío devuelve la misma orden. Sin él, lo genera la API. */
+  trackingCode?: string;
 }
 
 export interface PlaceOrderResult {
@@ -34,6 +36,9 @@ export interface PlaceOrderResult {
  * combo no se puede vender, no se crea el cliente ni la orden ni se toca el stock
  * (ni el cupo de las ofertas o de los combos). La
  * orden nace con su primer evento en el historial, y se avisa recién después del commit.
+ *
+ * Si se cortó la conexión y el cliente reintenta, el código de seguimiento ya existe:
+ * se devuelve esa orden sin volver a descontar stock ni avisar.
  */
 export class PlaceOrder {
   constructor(
@@ -44,12 +49,17 @@ export class PlaceOrder {
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
+    const trackingCode = input.trackingCode ?? this.newTrackingCode();
     const { result, event } = await this.unitOfWork.run(async ({ plants, combos, customers, orders }) => {
       const comboLines = input.combos ?? [];
       const combosForSale = await combos.lockForSale(mergeComboLines(comboLines).map((line) => line.comboId));
       const comboPlants = combosForSale.flatMap((combo) => combo.items.map((item) => item.plantId));
       const ids = [...new Set([...mergeLines(input.items).map((line) => line.plantId), ...comboPlants])];
       const forSale = await plants.lockForSale(ids);
+      // Se busca con las plantas ya bloqueadas: si llegan dos envíos iguales juntos, el segundo espera y la encuentra.
+      const existingId = input.trackingCode ? await orders.findIdByTrackingCode(input.trackingCode) : null;
+      if (existingId !== null) return { result: { orderId: existingId, trackingCode }, event: null };
+
       const priced = priceOrder(
         input.items,
         new Map(forSale.map((plant) => [plant.id, plant])),
@@ -62,7 +72,6 @@ export class PlaceOrder {
         telefono: input.customer.telefono,
         direccion: input.customer.direccion,
       });
-      const trackingCode = this.newTrackingCode();
       const orderId = await orders.create({
         customerId,
         total: priced.total,
@@ -80,7 +89,7 @@ export class PlaceOrder {
       await combos.consumeCupos(priced.combos);
       return { result: { orderId, trackingCode }, event: orderPlaced(orderId) };
     });
-    this.notifier.publish(event);
+    if (event) this.notifier.publish(event);
     return result;
   }
 }

@@ -43,3 +43,12 @@ test("name and location details fit in their columns", () => {
   assert.throws(() => parseCheckoutRequest(body({ nombre: "n".repeat(101) })), /hasta 100/);
   assert.throws(() => parseCheckoutRequest(body({ detalleUbicacion: "d".repeat(256) })), /hasta 255/);
 });
+
+test("the tracking code is optional and must be a UUID", () => {
+  const trackingCode = "0b7c6f1e-2d3a-4b5c-8d9e-0f1a2b3c4d5e";
+  assert.equal(parseCheckoutRequest({ ...body({}), trackingCode }).trackingCode, trackingCode);
+  assert.equal(parseCheckoutRequest(body({})).trackingCode, undefined);
+  for (const invalid of ["1", "", null, 7]) {
+    assert.throws(() => parseCheckoutRequest({ ...body({}), trackingCode: invalid }), /trackingCode/);
+  }
+});

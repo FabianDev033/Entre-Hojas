@@ -101,6 +101,9 @@ export default function Checkout() {
   const [isLoadingPlants, setIsLoadingPlants] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Uno por compra: si se corta la conexión y se reintenta, la API devuelve la misma orden en vez de crear otra.
+  // Sin https (red local en desarrollo) randomUUID no existe y el código lo genera la API.
+  const [trackingCode] = useState(() => crypto.randomUUID?.());
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "">("");
   const navigate = useNavigate();
@@ -206,6 +209,7 @@ export default function Checkout() {
             longitude: savedLocation.longitude,
           },
           paymentMethod,
+          trackingCode,
         },
       );
       items?.forEach(({ plantId }) => removeItem(plantId));

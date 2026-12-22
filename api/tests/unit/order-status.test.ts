@@ -18,12 +18,12 @@ const order = (id: number, estado: OrderStatus = "pendiente"): OrderView => ({
   estadoActualizado: null,
   total: 7000,
   clientes_id: 3,
-  direccion: "Calle 1",
+  direccion: "Mzna 4522 casa 18, B° Feliciano, Villa Mercedes",
   detalleUbicacion: "timbre 2",
   latitud: -33.6,
   longitud: -65.4,
   medioPago: "efectivo",
-  cliente: { nombre: "Cliente", telefono: "123" },
+  cliente: { nombre: "Cliente", telefono: "2657 55-1234" },
   items: [{ plantId: 1, nombre: "Potus", familia: null, cantidad: 1, precioUnitario: 7000, subtotal: 7000 }],
   combos: [],
 });
@@ -125,9 +125,11 @@ test("invalid statuses, transitions and orders are rejected without changes", as
   assert.deepEqual(published, [], "and announce nothing");
 });
 
-test("the tracking view hides coordinates, location details and internal ids", async () => {
+test("the tracking view hides coordinates, location details, internal ids and full contact data", async () => {
   const queries = new OrderQueries(new InMemoryOrders());
   const view = await queries.getByTrackingCode("known");
   assert.deepEqual(Object.keys(view).sort(), ["cliente", "combos", "direccion", "estado", "fecha", "id", "items", "medioPago", "total"]);
+  assert.deepEqual(view.cliente, { nombre: "Cliente", telefono: "••• 1234" });
+  assert.equal(view.direccion, "Villa Mercedes");
   await assert.rejects(queries.getByTrackingCode("unknown"), kind("ORDER_NOT_FOUND"));
 });

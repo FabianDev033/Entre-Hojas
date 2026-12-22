@@ -125,6 +125,13 @@ export const createCheckoutRepositories = (tx: Transaction): CheckoutRepositorie
     },
   },
   orders: {
+    async findIdByTrackingCode(trackingCode) {
+      const [order] = await tx
+        .select({ id: ordenes.id })
+        .from(ordenes)
+        .where(eq(ordenes.codigoSeguimiento, trackingCode));
+      return order?.id ?? null;
+    },
     async create(order) {
       // Las fechas las pone MySQL, igual que el resto de la API, para no
       // depender de la zona horaria del proceso de Node.

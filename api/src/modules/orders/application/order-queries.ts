@@ -46,11 +46,23 @@ export interface OrderView {
   combos: OrderComboView[];
 }
 
-/** Lo que ve quien tiene el código de seguimiento: sin ids internos ni coordenadas. */
+/**
+ * Lo que ve quien tiene el código de seguimiento. El link no vence y se puede
+ * compartir: va sin ids internos ni coordenadas, con los últimos 4 dígitos del
+ * teléfono y solo la ciudad de la dirección.
+ */
 export type TrackingView = Pick<
   OrderView,
   "id" | "fecha" | "estado" | "total" | "direccion" | "medioPago" | "cliente" | "items" | "combos"
 >;
+
+const maskPhone = (phone: string | null) => phone && `••• ${phone.replace(/\D/g, "").slice(-4)}`;
+
+/** La ciudad, que el checkout pone después de la última coma ("Mzna 4522 casa 18, B° Feliciano, San Luis"). */
+function cityOf(address: string | null) {
+  const city = address?.includes(",") ? address.split(",").at(-1)!.trim() : "";
+  return city && !/\d/.test(city) ? city : null;
+}
 
 /**
  * Puerto de lectura. Las consultas no pasan por el dominio (no cambian nada),
@@ -79,6 +91,16 @@ export class OrderQueries {
     const order = await this.readModel.findByTrackingCode(code);
     if (!order) throw orderErrors.orderNotFound();
     const { id, fecha, estado, total, direccion, medioPago, cliente, items, combos } = order;
-    return { id, fecha, estado, total, direccion, medioPago, cliente, items, combos };
+    return {
+      id,
+      fecha,
+      estado,
+      total,
+      direccion: cityOf(direccion),
+      medioPago,
+      cliente: { nombre: cliente.nombre, telefono: maskPhone(cliente.telefono) },
+      items,
+      combos,
+    };
   }
 }

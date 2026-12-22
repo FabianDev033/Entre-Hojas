@@ -35,8 +35,8 @@ No edites migraciones ya commiteadas: agregá una nueva.
 
 La página pública de la orden usa `GET /api/ordenes/seguimiento/:codigo`, donde
 `codigo` es un UUID aleatorio que devuelve el checkout (`trackingCode`). Responde
-solo estado, ítems, total, medio de pago y los datos de contacto que cargó el
-cliente; no expone coordenadas ni ids internos. Un código mal formado o
+solo estado, ítems, total, medio de pago, nombre, los últimos 4 dígitos del teléfono
+y la ciudad; no expone coordenadas ni ids internos. Un código mal formado o
 inexistente responde 404. `GET /api/ordenes/:id` requiere sesión de administrador.
 
 The health check is `GET /health`. All application endpoints are under `/api`.
