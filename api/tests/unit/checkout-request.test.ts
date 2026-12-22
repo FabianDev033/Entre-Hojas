@@ -36,3 +36,10 @@ test("the phone is required, with area code, so the delivery can be arranged by 
   assert.equal(parseCheckoutRequest(body({ telefono: " 2657 55-1234 " })).customer.telefono, "2657 55-1234");
   assert.equal(parseCheckoutRequest(body({ telefono: "+54 9 2657 55-1234" })).customer.telefono, "+54 9 2657 55-1234");
 });
+
+test("name and location details fit in their columns", () => {
+  const { customer } = parseCheckoutRequest(body({ nombre: ` ${"n".repeat(100)} `, detalleUbicacion: "d".repeat(255) }));
+  assert.equal(customer.nombre.length, 100);
+  assert.throws(() => parseCheckoutRequest(body({ nombre: "n".repeat(101) })), /hasta 100/);
+  assert.throws(() => parseCheckoutRequest(body({ detalleUbicacion: "d".repeat(256) })), /hasta 255/);
+});

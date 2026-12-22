@@ -38,6 +38,18 @@ test("an admin logs in with a cookie session, reads it back and logs out", { ski
     assert.equal(await container.setPassword.execute(user, "nueva-clave-segura"), "updated");
     assert.equal((await login("clave-de-prueba")).status, 401);
     assert.equal((await login("nueva-clave-segura")).status, 200);
+
+    // Cambiar de IP o de mayúsculas no da más intentos sobre el mismo usuario.
+    const guess = (attempt: number) =>
+      fetch(`${base}/login`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${attempt}` },
+        body: JSON.stringify({ user: attempt % 2 ? user : user.replace("admin", "ÁDMIN"), password: "incorrecta" }),
+      });
+    for (let attempt = 1; attempt <= 5; attempt++) assert.equal((await guess(attempt)).status, 401);
+    const blocked = await guess(6);
+    assert.equal(blocked.status, 429);
+    assert.ok(Number(blocked.headers.get("retry-after")) > 0);
   } finally {
     await pool.execute("DELETE FROM users WHERE user = ?", [user]);
     await new Promise<void>((resolve) => server.close(() => resolve()));

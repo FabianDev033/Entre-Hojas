@@ -43,6 +43,8 @@ export default function LogIn() {
         setErrorMessage("Usuario o contraseña incorrectos.");
       } else if (axios.isAxiosError(error) && error.response?.status === 400) {
         setErrorMessage("Completá el usuario y la contraseña.");
+      } else if (axios.isAxiosError(error) && error.response?.status === 429) {
+        setErrorMessage("Demasiados intentos. Esperá unos minutos y volvé a probar.");
       } else {
         setErrorMessage("No pudimos iniciar sesión. Probá de nuevo.");
       }

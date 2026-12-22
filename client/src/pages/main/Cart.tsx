@@ -4,12 +4,14 @@ import { useNavigate } from "react-router-dom";
 import { productImageUrl } from "../../utils/productImage";
 import { Arrow2, Cart as CartIcon, Checked, Plant, Trash } from "../../assets/icons";
 import { ComboCollage, DiscountBadge } from "../../Components/common";
+import BulkOrderNotice from "../../Components/checkout/BulkOrderNotice";
 import { useCart } from "../../contexts/CartContext";
 import type { CartStorageItem } from "../../utils/cart";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { priceWithOffer, storeMoney, type StoreOffer } from "../../utils/quantityOffer";
-import { comboContents, comboSavings, type ComboDetail } from "../../utils/combos";
+import { exceedsOrderLimits } from "../../utils/orderLimits";
+import { comboContents, comboSavings, plantName, type ComboDetail } from "../../utils/combos";
 
 interface PlantImage {
   id: number;
@@ -228,6 +230,13 @@ export default function Cart() {
   const total =
     selectedProducts.reduce((sum, { plant, quantity }) => sum + linePricing(plant, quantity).total, 0) +
     selectedCombos.reduce((sum, { combo, quantity }) => sum + combo.precio * quantity, 0);
+  const plantLines = selectedProducts.map(({ plant, quantity }) => ({
+    plantId: plant.id,
+    name: plantName(plant),
+    quantity,
+  }));
+  const comboLines = selectedCombos.map(({ combo, quantity }) => ({ name: combo.nombre, quantity, plants: combo.plantas }));
+  const isBulkOrder = exceedsOrderLimits(plantLines, comboLines);
   const hasSelectable = availableProducts.length + availableCombos.length > 0;
   const allSelected =
     hasSelectable &&
@@ -557,23 +566,27 @@ export default function Cart() {
             <span>TOTAL</span>
             <span>{formatMoney(total)}</span>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              navigate("/checkout", {
-                state: {
-                  items: selectedProducts.map(({ plant, quantity }) => ({
-                    plantId: plant.id,
-                    quantity,
-                  })),
-                  combos: selectedCombos.map(({ combo, quantity }) => ({ comboId: combo.id, quantity })),
-                },
-              })
-            }
-            disabled={selectedProducts.length + selectedCombos.length === 0}
-            className="h-10 w-full rounded-md bg-primary-dark/80 font-Outfit font-normal text-xl text-bg-light shadow-md disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
-            Continuar
-          </button>
+          {isBulkOrder ? (
+            <BulkOrderNotice lines={[...plantLines, ...comboLines]} />
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                navigate("/checkout", {
+                  state: {
+                    items: selectedProducts.map(({ plant, quantity }) => ({
+                      plantId: plant.id,
+                      quantity,
+                    })),
+                    combos: selectedCombos.map(({ combo, quantity }) => ({ comboId: combo.id, quantity })),
+                  },
+                })
+              }
+              disabled={selectedProducts.length + selectedCombos.length === 0}
+              className="h-10 w-full rounded-md bg-primary-dark/80 font-Outfit font-normal text-xl text-bg-light shadow-md disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer">
+              Continuar
+            </button>
+          )}
         </div>
       </aside>
       )}

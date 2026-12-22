@@ -3,6 +3,7 @@ import axios from "axios";
 import { User, Phone } from "../../assets/icons";
 import { Bank, Wallet, CardCheckout, BgLocation } from "../../assets/icons";
 import FieldError from "../../Components/checkout/FieldError";
+import BulkOrderNotice from "../../Components/checkout/BulkOrderNotice";
 import LocationModal from "../../Components/checkout/LocationModal";
 import { Notice } from "../../Components/common";
 import { Logo } from "../../assets/images";
@@ -18,7 +19,8 @@ import {
 import { priceWithOffer, type StoreOffer } from "../../utils/quantityOffer";
 import { isValidPhone } from "../../utils/phone";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
-import { comboContents, type ComboDetail } from "../../utils/combos";
+import { exceedsOrderLimits } from "../../utils/orderLimits";
+import { comboContents, plantName, type ComboDetail } from "../../utils/combos";
 
 type PaymentMethod = "transferencia" | "mercado_pago" | "efectivo";
 
@@ -239,6 +241,14 @@ export default function Checkout() {
       const item = items?.find(({ plantId }) => plantId === plant.id);
       return item ? sum + lineTotal(plant, item.quantity) : sum;
     }, 0) + comboTotal;
+  const plantLines = plants.map((plant) => ({
+    plantId: plant.id,
+    name: plantName(plant),
+    quantity: items?.find(({ plantId }) => plantId === plant.id)?.quantity ?? 0,
+  }));
+  const comboLines = combos.map((combo) => ({ name: combo.nombre, quantity: comboQuantity(combo.id), plants: combo.plantas }));
+  // "Pedir ahora" llega acá sin pasar por el carrito.
+  const isBulkOrder = exceedsOrderLimits(plantLines, comboLines);
   const totalDiscount = originalTotal + comboOriginal - total;
 
   const paymentOptions: Array<{
@@ -334,6 +344,7 @@ export default function Checkout() {
           <section
             aria-labelledby="contact-heading"
             className="flex flex-col gap-3">
+            {isBulkOrder && <BulkOrderNotice lines={[...plantLines, ...comboLines]} />}
             <h1
               id="contact-heading"
               className="font-Outfit text-xl font-medium text-primary-darkest">
@@ -349,6 +360,7 @@ export default function Checkout() {
                 type="text"
                 id="nombre"
                 autoComplete="name"
+                maxLength={100}
                 placeholder="Nombre completo"
                 aria-label="Nombre completo"
                 aria-required="true"
@@ -507,7 +519,7 @@ export default function Checkout() {
               )}
               <button
                 type="submit"
-                disabled={isSubmitting || isLoadingPlants || !!loadError}
+                disabled={isSubmitting || isLoadingPlants || isBulkOrder || !!loadError}
                 className="h-12 w-full cursor-pointer rounded-full bg-primary-dark font-Outfit text-lg font-medium text-bg-light shadow-sm transition-colors hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
                 {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
               </button>
@@ -535,7 +547,7 @@ export default function Checkout() {
             <button
               form="checkout-form"
               type="submit"
-              disabled={isSubmitting || isLoadingPlants || !!loadError}
+              disabled={isSubmitting || isLoadingPlants || isBulkOrder || !!loadError}
               className="min-h-11/12 w-full rounded-full bg-bg-light px-2 font-Outfit max-sm:min-h-12 max-sm:px-3 max-sm:py-2 max-sm:leading-tight text-base font-medium sm:text-lg text-primary-darkest shadow-sm transition-colors hover:bg-bg-light/60 hover:cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest disabled:cursor-not-allowed disabled:opacity-50">
               {isSubmitting ? "Creando orden..." : "Ordenar y finalizar"}
             </button>

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Request, Response } from "express";
 import { sameOriginWrites } from "../../src/shared/http/same-origin-writes.js";
 import { rateLimit } from "../../src/shared/http/rate-limit.js";
+import { FixedWindowLimiter } from "../../src/shared/infrastructure/fixed-window-limiter.js";
 import { sessionCookieSameSite } from "../../src/modules/auth/http/session-cookie.js";
 
 const run = (method: string, origin?: string) => {
@@ -66,4 +67,18 @@ test("el límite por IP corta con 429 y se reinicia al pasar la ventana", () => 
   assert.equal(hit("2.2.2.2").status, 200, "otra IP tiene su propio cupo");
   now = 1000;
   assert.equal(hit("1.1.1.1").status, 200);
+});
+
+test("el contador descarta las claves vencidas y, si se llena, la más vieja", () => {
+  let now = 0;
+  const limiter = new FixedWindowLimiter({ limit: 1, windowMs: 1000, maxKeys: 2, now: () => now });
+  assert.equal(limiter.hit("a"), 0);
+  now = 500;
+  assert.equal(limiter.hit("b"), 0);
+  assert.equal(limiter.hit("a"), 1);
+  assert.equal(limiter.hit("c"), 0, "entra y saca a la más vieja");
+  assert.equal(limiter.hit("b"), 1, "la más nueva sigue contando");
+  assert.equal(limiter.hit("a"), 0, "la descartada empieza de cero");
+  now = 1500;
+  assert.equal(limiter.hit("c"), 0, "la ventana de c venció");
 });

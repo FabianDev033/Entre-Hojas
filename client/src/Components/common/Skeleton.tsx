@@ -65,7 +65,7 @@ export function PlantDetailSkeleton() {
     <SkeletonStatus
       label="Cargando planta..."
       className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-      <Skeleton className="relative left-1/2 h-64 w-screen -translate-x-1/2 sm:h-80 lg:left-auto lg:h-[34rem] lg:w-full lg:translate-x-0 lg:rounded-md" />
+      <Skeleton className="relative left-1/2 aspect-square max-h-[70svh] w-screen -translate-x-1/2 sm:aspect-auto sm:h-96 sm:max-h-none lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md" />
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-3 w-32 rounded-full" />

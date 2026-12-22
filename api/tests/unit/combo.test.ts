@@ -121,3 +121,17 @@ test("stock is checked against loose units plus the units inside combos", () => 
     errorCode("INSUFFICIENT_STOCK"),
   );
 });
+
+test("an order takes up to 10 units of a plant and 30 in total, combos included", () => {
+  const plants = [1, 2, 3, 4].map((id) => plant(id, { stock: 500 }));
+  const loose = (...quantities: number[]) => quantities.map((quantity, index) => ({ plantId: index + 1, quantity }));
+  const order = (combos: number, lines: { plantId: number; quantity: number }[]) => () =>
+    price([combo()], plants, combos ? [{ comboId: 9, quantity: combos }] : [], lines);
+
+  assert.doesNotThrow(order(0, loose(10, 10, 10)));
+  assert.doesNotThrow(order(5, loose(5, 5, 10)), "5 combos of 2 plants + 20 loose = 30");
+  assert.throws(order(0, loose(11)), errorCode("TOO_MANY_UNITS"));
+  assert.throws(order(0, [...loose(6), ...loose(5)]), errorCode("TOO_MANY_UNITS"), "split across lines");
+  assert.throws(order(6, loose(5)), errorCode("TOO_MANY_UNITS"), "loose + combo units of the same plant");
+  assert.throws(order(0, loose(10, 10, 10, 1)), errorCode("TOO_MANY_UNITS"));
+});
