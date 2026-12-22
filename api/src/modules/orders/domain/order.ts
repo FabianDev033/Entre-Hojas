@@ -40,6 +40,12 @@ export function restoresStock(to: OrderStatus): boolean {
 /** Una orden cuenta como venta cuando está confirmada. */
 export const saleStatuses: readonly OrderStatus[] = ["confirmado"];
 
+const trackingCodePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** El código de seguimiento es un UUID aleatorio (v4). */
+export const isTrackingCode = (value: unknown): value is string =>
+  typeof value === "string" && trackingCodePattern.test(value);
+
 export const paymentMethods = ["transferencia", "mercado_pago", "efectivo"] as const;
 export type PaymentMethod = (typeof paymentMethods)[number];
 

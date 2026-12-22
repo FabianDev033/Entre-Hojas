@@ -66,6 +66,7 @@ class InMemoryCheckout implements CheckoutUnitOfWork {
         create: async (customer) => customers.push(customer.nombre),
       },
       orders: {
+        findIdByTrackingCode: async (code) => orders.findIndex((order) => order.trackingCode === code) + 1 || null,
         create: async (order) => orders.push(order),
       },
     });
@@ -114,6 +115,22 @@ test("a valid checkout creates customer and order, decreases stock and returns t
   assert.deepEqual(notifier.published, [
     { event: { type: "order.placed", orderId: 1, status: "pendiente" }, committed: true },
   ], "published once, after the commit");
+});
+
+test("sending the same checkout again returns the first order, without charging stock or notifying twice", async () => {
+  const store = new InMemoryCheckout(plants);
+  const notifier = new RecordingNotifier(store);
+  const placeOrder = new PlaceOrder(store, () => "generated", notifier);
+  const checkout = { ...input([{ plantId: 1, quantity: 3 }]), trackingCode: "from-client" };
+
+  const first = await placeOrder.execute(checkout);
+  // Ya no queda stock: el reintento tiene que encontrar la orden antes de validarlo.
+  assert.deepEqual(await placeOrder.execute(checkout), first);
+  assert.deepEqual(first, { orderId: 1, trackingCode: "from-client" });
+  assert.equal(store.orders.length, 1);
+  assert.deepEqual(store.customers, ["Cliente"]);
+  assert.equal(store.stock.get(1), 0);
+  assert.equal(notifier.published.length, 1);
 });
 
 test("a rejected checkout leaves no customer, order or stock change", async () => {

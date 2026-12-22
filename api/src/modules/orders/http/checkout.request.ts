@@ -1,5 +1,5 @@
 import { HttpError } from "../../../shared/http/http-error.js";
-import { paymentMethods, type PaymentMethod } from "../domain/order.js";
+import { isTrackingCode, paymentMethods, type PaymentMethod } from "../domain/order.js";
 import type { PlaceOrderInput } from "../application/place-order.js";
 
 /** Largos de las columnas `clientes.nombre` y `ordenes.detalle_ubicacion`. */
@@ -17,7 +17,7 @@ const isPhone = (value: string): boolean => {
 
 /** Valida el body del checkout (frontera del sistema) y lo pasa al formato del caso de uso. */
 export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
-  const { items, combos = [], customer, paymentMethod } = (body ?? {}) as Record<string, unknown>;
+  const { items, combos = [], customer, paymentMethod, trackingCode } = (body ?? {}) as Record<string, unknown>;
   if (!Array.isArray(items) || !Array.isArray(combos) || items.length + combos.length === 0) {
     throw new HttpError(400, "items must be a non-empty array.");
   }
@@ -57,6 +57,10 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
   }
   if (typeof paymentMethod !== "string" || !paymentMethods.includes(paymentMethod as PaymentMethod)) {
     throw new HttpError(400, "paymentMethod is invalid.");
+  }
+  // Opcional: una pestaña abierta desde antes de este cambio no lo manda.
+  if (trackingCode !== undefined && !isTrackingCode(trackingCode)) {
+    throw new HttpError(400, "trackingCode is invalid.");
   }
   const parsedItems = items.map((item) => {
     if (!item || typeof item !== "object") {
@@ -98,5 +102,6 @@ export function parseCheckoutRequest(body: unknown): PlaceOrderInput {
       longitude: hasCoordinates ? (contact.longitude as number) : undefined,
     },
     paymentMethod: paymentMethod as PaymentMethod,
+    trackingCode,
   };
 }
