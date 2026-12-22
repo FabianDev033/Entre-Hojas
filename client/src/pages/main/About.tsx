@@ -10,6 +10,7 @@ import {
   Plants4,
   Logo,
 } from "../../assets/images";
+import { AboutA, AboutB } from "./AboutIdeas";
 import { DevCredit, ImageViewer } from "../../Components/common";
 
 const plants = [Plants1, Plants2, Plants3, Plants4];
@@ -103,7 +104,15 @@ const contacts = [
   { label: "Correo electrónico", value: "EntreHojas@gmail.com", icon: Mail },
 ];
 
+/** Prototipo: /about?idea=a o /about?idea=b muestran las propuestas. */
 export default function About() {
+  const idea = new URLSearchParams(window.location.search).get("idea");
+  if (idea === "a") return <AboutA />;
+  if (idea === "b") return <AboutB />;
+  return <CurrentAbout />;
+}
+
+function CurrentAbout() {
   const navigate = useNavigate();
   const carouselPlants = [...plants, ...plants, ...plants];
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
