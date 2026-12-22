@@ -13,6 +13,7 @@
 - Root Directory: `client`. Todo lo demás lo define `client/vercel.json`: instala pnpm 11.11.0 fuera del proyecto, corre `pnpm build` y publica `dist/`.
 - `vercel.json` reenvía `/api/*` a la API de Railway y el resto a `index.html` (rutas de React Router).
 - Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY` (con Places, Geocoding y Maps JavaScript API habilitadas, para el pin del checkout). Son de build: si cambian, hay que redeployar.
+- `PROXY_SECRET`: el mismo valor que en Railway. Vercel lo agrega a cada pedido a `/api` (`routes` en `vercel.json`) y así la API sabe que puede confiar en la IP del visitante que informa Vercel. Va sin el prefijo `VITE_`: con él quedaría publicado en el JavaScript de la tienda.
 
 Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 
@@ -29,7 +30,8 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 | `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
 | `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
 | `NODE_ENV` | `production` |
-| `TRUST_PROXY` | Sin definir (por defecto `true`): la IP del cliente sale de `X-Forwarded-For`, para el límite de pedidos del checkout |
+| `PROXY_SECRET` | Aleatorio (`openssl rand -hex 32`), igual que en Vercel. Con él, los límites del checkout y del login cuentan por visitante. Si falta o no coincide, la tienda funciona igual pero usa la IP que informa Railway |
+| `TRUST_PROXY` | Sin definir (por defecto `true`): la IP que informa Railway sale de `X-Forwarded-For` |
 | `IMAGE_STORAGE` | `r2` |
 | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Del bucket de R2 y su token "Object Read & Write" |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | De `pnpm push:keys`; no cambiarlas después |

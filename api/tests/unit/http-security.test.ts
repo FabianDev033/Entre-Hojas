@@ -58,7 +58,7 @@ test("el límite por IP corta con 429 y se reinicia al pasar la ventana", () => 
         return this;
       },
     } as unknown as Response;
-    limiter({ ip } as Request, response, () => {});
+    limiter({ ip, get: () => undefined } as unknown as Request, response, () => {});
     return { status, retryAfter };
   };
   assert.equal(hit("1.1.1.1").status, 200);
