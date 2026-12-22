@@ -42,10 +42,6 @@ export function offerStatus(offer: OfferConfig): { label: string; tone: "ok" | "
 export const offerTitle = (offer: { cantidad: number; precio: number }) =>
   `${offer.cantidad} x ${offerMoney.format(offer.precio)}`;
 
-/** Precio unitario que se cobra hoy (precio con su %). */
-export const unitPrice = (precio: number, discount: number) =>
-  Math.round(precio * (1 - Math.max(0, discount) / 100) * 100) / 100;
-
 /** "31/12" a partir de "2026-12-31". */
 export const shortDate = (date: string) => date.slice(8, 10) + "/" + date.slice(5, 7);
 

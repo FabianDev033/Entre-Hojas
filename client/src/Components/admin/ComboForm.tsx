@@ -7,7 +7,8 @@ import { useIsDesktop } from "../../hooks/useMediaQuery";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboStatus, plantName, type ComboAdmin, type ComboInput } from "../../utils/combos";
 import { compressImage } from "../../utils/compressImage";
-import { offerMoney, unitPrice } from "../../utils/offers";
+import { offerMoney } from "../../utils/offers";
+import { discountedUnit } from "../../utils/quantityOffer";
 import { productImageUrl } from "../../utils/productImage";
 import ComboCollage from "../common/ComboCollage";
 import Notice from "../common/Notice";
@@ -92,7 +93,7 @@ export default function ComboForm({ initialCombo, plants }: { initialCombo: Comb
     const plant = byId.get(item.plantId);
     return plant ? [{ ...item, plant }] : [];
   });
-  const looseTotal = chosen.reduce((total, { plant, cantidad }) => total + unitPrice(plant.precio, plant.discount) * cantidad, 0);
+  const looseTotal = chosen.reduce((total, { plant, cantidad }) => total + discountedUnit(plant.precio, plant.discount) * cantidad, 0);
   const price = Number(form.precio);
   const available = chosen.length
     ? Math.min(...chosen.map(({ plant, cantidad }) => (plant.habilitado ? Math.floor(Math.max(plant.stock, 0) / cantidad) : 0)))

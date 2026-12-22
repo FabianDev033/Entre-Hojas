@@ -11,10 +11,10 @@ import {
   offerTitle,
   shortDate,
   toOfferInput,
-  unitPrice,
   type OfferConfig,
   type OfferInput,
 } from "../../utils/offers";
+import { discountedUnit } from "../../utils/quantityOffer";
 
 type OfferRow = {
   plantId: number;
@@ -97,7 +97,7 @@ export default function Offers() {
         {rows.map((row) => {
           const { oferta } = row;
           const status = offerStatus(oferta);
-          const regular = unitPrice(row.precio, row.discount) * oferta.cantidad;
+          const regular = discountedUnit(row.precio, row.discount) * oferta.cantidad;
           const busy = savingId === row.plantId;
           const warnings = [
             !row.visible && "planta oculta",
