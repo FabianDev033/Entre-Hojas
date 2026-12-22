@@ -12,11 +12,10 @@ const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 sessionCookieSameSite();
 
 /**
- * La API corre detrás de proxies (Vercel reenvía /api y Railway agrega el suyo):
- * sin esto, `request.ip` sería la IP del proxy para todos los clientes y el
- * límite del checkout los juntaría a todos. Por defecto se toma la IP original
- * de X-Forwarded-For; TRUST_PROXY acepta lo mismo que la opción de Express
- * (un número de saltos, "false", o IPs/subredes).
+ * Railway pone su proxy delante de la API: sin esto, `request.ip` sería la IP de
+ * ese proxy. Por defecto se toma la de X-Forwarded-For; TRUST_PROXY acepta lo
+ * mismo que la opción de Express (un número de saltos, "false", o IPs/subredes).
+ * La IP de quien entra por Vercel la resuelve `clientIp`.
  */
 function trustProxy(value = process.env.TRUST_PROXY ?? "true"): boolean | number | string {
   if (/^\d+$/.test(value)) return Number(value);

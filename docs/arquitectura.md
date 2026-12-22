@@ -43,7 +43,7 @@ Cada módulo de `api/src/modules/` tiene cuatro capas. Las dependencias apuntan 
 - `src/shared/domain/money.ts`: `Money` en centavos. Nunca se suman precios con `number`.
 - `src/shared/domain/domain-error.ts`: errores de negocio que el `error-handler` traduce a 4xx.
 - `src/shared/application/unit-of-work.ts`: puerto para operaciones atómicas. El caso de uso decide qué va junto; el adaptador MySQL lo corre en una transacción y le pasa repositorios que comparten esa transacción.
-- `src/shared/http/`: errores HTTP, `asyncHandler`, `same-origin-writes.ts` (las escrituras solo se aceptan desde `CLIENT_ORIGIN`) y `rate-limit.ts` (límite por IP del checkout y del login).
+- `src/shared/http/`: errores HTTP, `asyncHandler`, `same-origin-writes.ts` (las escrituras solo se aceptan desde `CLIENT_ORIGIN`) y `rate-limit.ts` (límite del checkout y del login por IP del visitante, que resuelve `client-ip.ts`).
 - `src/main/container.ts`: arma todas las dependencias a mano. Es el único lugar que elige adaptadores (por ejemplo, `IMAGE_STORAGE=local|r2`).
 - `src/app.ts`: `createApp(container)` monta los routers. `server.ts` le pasa el container real; los tests de HTTP, stubs (`tests/helpers/stub-app.ts`).
 
