@@ -25,7 +25,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 
 | Variable | Valor en producción |
 | --- | --- |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los del MySQL de Railway (referencias a sus variables) |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los del MySQL de Railway (referencias a sus variables). `DB_HOST` tiene que ser el privado, `*.railway.internal`; con cualquier otro host la conexión va por TLS |
 | `JWT_SECRET` | Secreto largo y aleatorio, distinto del de desarrollo |
 | `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
 | `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
@@ -38,7 +38,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 
 No uses `IMAGE_STORAGE=local` en Railway: el disco del contenedor se borra en cada deploy.
 
-El primer usuario del panel se crea con `pnpm create-user` apuntando a la base de producción (por ejemplo con un `.env.produccion` local y el proxy TCP de Railway). No corras `db:seed` en producción.
+El primer usuario del panel se crea con `pnpm create-user` apuntando a la base de producción (por ejemplo con un `.env.produccion` local y el proxy TCP de Railway, que va por TLS). Apagá el proxy al terminar. No corras `db:seed` en producción.
 
 ## Fotos en Cloudflare R2
 
