@@ -9,10 +9,11 @@ type BusinessDetail = {
  * Datos del negocio que se muestran en Nosotros. Completar entre comillas: los que
  * quedan vacíos no aparecen, y si están todos vacíos no se muestra el apartado.
  */
-const TITULAR = ""; // Nombre y apellido o razón social
+const TITULAR = "Pedro Martin Coloma"; // Nombre y apellido o razón social
 const CUIT = ""; // 00-00000000-0
 const DOMICILIO = ""; // Calle y número, ciudad, provincia
-const HORARIO = ""; // Ej.: Lunes a viernes de 9 a 18
+const ATIENDEN = "Pedro y Carlos";
+const HORARIO = "De 8 a 22 h";
 
 const details: BusinessDetail[] = [
   { label: "Titular", value: TITULAR },
@@ -22,6 +23,7 @@ const details: BusinessDetail[] = [
     value: DOMICILIO,
     href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DOMICILIO)}`,
   },
+  { label: "Te atienden", value: ATIENDEN },
   { label: "Horario de atención", value: HORARIO },
 ];
 

@@ -12,7 +12,7 @@ import {
 } from "../../assets/images";
 import { DevCredit, ImageViewer } from "../../Components/common";
 import { businessDetails } from "../../utils/storeBusiness";
-import { whatsappLink } from "../../utils/storeContact";
+import { STORE_WHATSAPP_DISPLAY, whatsappLink } from "../../utils/storeContact";
 
 /** La primera es la que se ve en la página; el resto se recorre en el visor. */
 const photos = [Plants2, Plants1, Plants3, Plants4];
@@ -26,21 +26,21 @@ const facts = [
 const contacts = [
   {
     label: "WhatsApp",
-    value: "2657 20-2434",
+    value: STORE_WHATSAPP_DISPLAY,
     icon: Whatsapp,
     href: whatsappLink("¡Hola! Tengo una consulta sobre las plantas."),
   },
   {
     label: "Instagram",
-    value: "Entre.Hojas",
+    value: "entre.hojas02",
     icon: Instagram,
-    href: "https://www.instagram.com/entre.hojas",
+    href: "https://www.instagram.com/entre.hojas02",
   },
   {
     label: "Correo electrónico",
-    value: "EntreHojas@gmail.com",
+    value: "entrehojas.vm@gmail.com",
     icon: Mail,
-    href: "mailto:EntreHojas@gmail.com",
+    href: "mailto:entrehojas.vm@gmail.com",
   },
 ];
 
@@ -124,7 +124,7 @@ export default function About() {
           <h2 className="mb-6 font-Outfit text-2xl font-semibold lg:mb-8 lg:text-3xl">
             Datos del negocio
           </h2>
-          <dl className="grid gap-6 font-Manrope text-base sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
+          <dl className="grid gap-6 font-Manrope text-base md:grid-cols-3 md:gap-x-10">
             {businessDetails.map(({ label, value, href }) => (
               <div key={label} className="flex flex-col gap-1">
                 <dt className="text-black/70">{label}</dt>
