@@ -2,7 +2,7 @@ import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AddCart, Arrow, Share } from "../../assets/icons";
-import { ComboCollage, FadeInImage, PlantDetailSkeleton } from "../../Components/common";
+import { ComboCollage, GalleryPhoto, PlantDetailSkeleton } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -134,12 +134,7 @@ export default function ComboDetail() {
                 <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
               </div>
               {combo.imagenes.map((image) => (
-                <FadeInImage
-                  key={image.id}
-                  src={productImageUrl(image.url)}
-                  alt={combo.nombre}
-                  className="w-full shrink-0 snap-center object-cover sm:object-contain"
-                />
+                <GalleryPhoto key={image.id} src={productImageUrl(image.url)} alt={combo.nombre} />
               ))}
             </div>
             {slides > 1 && (
