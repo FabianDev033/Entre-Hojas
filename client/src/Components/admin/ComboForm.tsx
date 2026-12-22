@@ -12,6 +12,7 @@ import { productImageUrl } from "../../utils/productImage";
 import ComboCollage from "../common/ComboCollage";
 import Notice from "../common/Notice";
 import FormSection from "./FormSection";
+import { MAX_UNITS_PER_PLANT } from "../../utils/orderLimits";
 
 const inputClass =
   "w-full min-w-0 min-h-12 border border-black/50 rounded-lg bg-bg-dark px-4 py-2 text-base lg:min-h-0 lg:rounded-sm lg:border-alt-dark/40 lg:bg-bg-light lg:px-3 lg:text-sm focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -301,7 +302,7 @@ export default function ComboForm({ initialCombo, plants }: { initialCombo: Comb
                     <Subtract aria-hidden="true" className="h-4 w-4" />
                   </button>
                   <span aria-live="polite" className="w-6 text-center font-Outfit text-lg">{cantidad}</span>
-                  <button type="button" aria-label={`Una ${plant.nombre} más`} disabled={cantidad >= 99}
+                  <button type="button" aria-label={`Una ${plant.nombre} más`} disabled={cantidad >= MAX_UNITS_PER_PLANT}
                     onClick={() => setQuantity(plant.id, cantidad + 1)} className={iconButton}>
                     <Add aria-hidden="true" className="h-4 w-4" />
                   </button>

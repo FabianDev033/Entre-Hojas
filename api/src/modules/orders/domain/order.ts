@@ -1,4 +1,5 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
+import { maxUnitsPerOrder, maxUnitsPerPlant } from "../../../shared/domain/limits.js";
 import { Money } from "../../../shared/domain/money.js";
 import { todayInStore } from "../../../shared/domain/store-date.js";
 import { isOfferAvailable, priceWithOffer, type QuantityOffer } from "../../catalog/domain/offer.js";
@@ -134,6 +135,12 @@ export const orderErrors = {
     ),
   insufficientStock: () =>
     new DomainError("conflict", "INSUFFICIENT_STOCK", "Insufficient stock for one or more plants."),
+  tooManyUnits: () =>
+    new DomainError(
+      "invalid",
+      "TOO_MANY_UNITS",
+      `Podés pedir hasta ${maxUnitsPerPlant} unidades de cada planta y ${maxUnitsPerOrder} por pedido. Si necesitás más, escribinos por WhatsApp.`,
+    ),
 };
 
 /** Suma las cantidades de un mismo combo, manteniendo el orden del carrito. */
@@ -152,6 +159,12 @@ export function mergeLines(lines: readonly OrderLine[]): OrderLine[] {
   return [...quantities].map(([plantId, quantity]) => ({ plantId, quantity }));
 }
 
+function checkOrderLimits(demand: ReadonlyMap<number, number>): void {
+  const units = [...demand.values()];
+  const total = units.reduce((sum, quantity) => sum + quantity, 0);
+  if (total > maxUnitsPerOrder || units.some((quantity) => quantity > maxUnitsPerPlant)) throw orderErrors.tooManyUnits();
+}
+
 /** Combos del carrito y los combos bloqueados para venderlos. */
 export interface ComboCart {
   lines: readonly ComboLine[];
@@ -168,6 +181,7 @@ export interface ComboCart {
  * venta (visibles, sin vencer, con cupo) y sus plantas habilitadas; pueden llevar
  * plantas ocultas. El stock se valida contra el total de cada planta: las sueltas
  * más las que salen en combos. Las ofertas por cantidad cuentan solo las sueltas.
+ * Ese mismo total por planta tiene que respetar los topes de un pedido.
  * Se valida en el orden del carrito, así el error corresponde al primer ítem que falla.
  */
 export function priceOrder(
@@ -192,6 +206,7 @@ export function priceOrder(
       })),
     }).map((line) => [line.plantId, line.quantity]),
   );
+  checkOrderLimits(demand);
   const checkStock = (plant: PlantForSale) => {
     if (plant.stock < (demand.get(plant.id) ?? 0)) throw orderErrors.insufficientStock();
   };

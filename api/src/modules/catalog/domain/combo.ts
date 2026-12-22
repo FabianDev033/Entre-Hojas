@@ -1,4 +1,5 @@
 import { DomainError } from "../../../shared/domain/domain-error.js";
+import { maxUnitsPerPlant } from "../../../shared/domain/limits.js";
 import type { Money } from "../../../shared/domain/money.js";
 
 /**
@@ -28,7 +29,7 @@ export interface ComboDetails {
   items: ComboItem[];
 }
 
-export const comboLimits = { maxPlants: 10, maxQuantity: 99, maxCombosLeft: 100_000, nameLength: 100 } as const;
+export const comboLimits = { maxPlants: 10, maxQuantity: maxUnitsPerPlant, maxCombosLeft: 100_000, nameLength: 100 } as const;
 
 export const comboErrors = {
   comboNotFound: () => new DomainError("not_found", "COMBO_NOT_FOUND", "El combo no existe."),

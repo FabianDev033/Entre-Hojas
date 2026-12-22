@@ -2,13 +2,11 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { LeafCategory, AcceptMini, IdealGift, Share, Wallet, Location, User } from "../../assets/icons";
-import { Whatsapp } from "../../assets/images";
 import { familyIcon } from "../../utils/familyIcon";
 import { sharePage } from "../../utils/sharePage";
-import { whatsappLink } from "../../utils/storeContact";
 import OrderSuggestions from "../../Components/mainLayout/OrderSuggestions";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
-import { OrderSkeleton } from "../../Components/common";
+import { OrderSkeleton, WhatsappButton } from "../../Components/common";
 import { shortAddress } from "../../utils/location";
 
 interface OrderItem {
@@ -51,18 +49,7 @@ function formatMoney(value: number) {
   return `$ ${Math.round(value).toLocaleString("es-AR")}`;
 }
 
-function WhatsappButton({ orderId, className }: { orderId: number; className: string }) {
-  return (
-    <a
-      href={whatsappLink(`¡Hola! Hice el pedido #${orderId} en Entre Hojas.`)}
-      target="_blank"
-      rel="noreferrer"
-      className={`items-center justify-center gap-2 rounded-full bg-primary-dark px-6 py-3 font-Manrope text-base text-white transition-colors hover:bg-primary-darkest ${className}`}>
-      <img src={Whatsapp} alt="" className="size-5 rounded-full" />
-      Escribir por WhatsApp
-    </a>
-  );
-}
+const orderMessage = (orderId: number) => `¡Hola! Hice el pedido #${orderId} en Entre Hojas.`;
 
 export default function Order() {
   const { trackingCode } = useParams();
@@ -148,7 +135,7 @@ export default function Order() {
             </p>
           )}
           {/* Hasta lg va acá arriba: al pie lo tapaba el menú de abajo. */}
-          <WhatsappButton orderId={order.id} className="mt-4 flex w-full sm:w-auto lg:hidden" />
+          <WhatsappButton message={orderMessage(order.id)} className="mt-4 flex w-full sm:w-auto lg:hidden" />
         </section>
 
         <div className="ticket-bottom">
@@ -218,7 +205,7 @@ export default function Order() {
       </article>
 
       <div className="mt-6 flex w-full max-w-2xl flex-col gap-3 sm:flex-row">
-        <WhatsappButton orderId={order.id} className="hidden flex-1 lg:flex" />
+        <WhatsappButton message={orderMessage(order.id)} className="hidden flex-1 lg:flex" />
         <button
           type="button"
           onClick={() => void sharePage({ title: `Pedido #${order.id} · Entre Hojas` })}
