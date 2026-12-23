@@ -1,8 +1,8 @@
 import axios from "axios";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AddCart, Arrow, Share } from "../../assets/icons";
-import { ComboCollage, GalleryPhoto, PlantDetailSkeleton } from "../../Components/common";
+import { ComboCollage, FadeInImage, GalleryPhoto, PhotoGallery, PlantDetailSkeleton } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -32,8 +32,6 @@ export default function ComboDetail() {
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const [currentImage, setCurrentImage] = useState(0);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,13 +67,6 @@ export default function ComboDetail() {
 
   const available = combo?.disponibles ?? 0;
   const savings = combo ? comboSavings(combo) : 0;
-  // La primera "foto" es siempre la portada o el collage; después, la galería.
-  const slides = 1 + (combo?.imagenes.length ?? 0);
-
-  const handleScroll = () => {
-    const row = scrollRef.current;
-    if (row) setCurrentImage(Math.round(row.scrollLeft / row.clientWidth));
-  };
 
   const handleAdd = () => {
     if (!combo || available === 0) return;
@@ -126,30 +117,29 @@ export default function ComboDetail() {
       {!isLoading && combo && (
         <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
           <section className="relative lg:sticky lg:top-16">
-            <div
-              ref={scrollRef}
-              onScroll={handleScroll}
-              className="relative left-1/2 flex h-72 w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth bg-bg-order shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none sm:h-96 lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md">
-              <div className={`w-full shrink-0 snap-center ${available === 0 ? "opacity-60 grayscale-50" : ""}`}>
-                <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
-              </div>
-              {combo.imagenes.map((image) => (
-                <GalleryPhoto key={image.id} src={productImageUrl(image.url)} alt={combo.nombre} />
-              ))}
-            </div>
-            {slides > 1 && (
-              <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1">
-                {Array.from({ length: slides }, (_, index) => (
-                  <div
-                    key={index}
-                    className={`h-1 rounded-full shadow-lg transition-all duration-300 ease-in-out ${currentImage === index ? "w-2 bg-alt" : "w-1 bg-white"}`}
-                  />
-                ))}
-              </div>
-            )}
-            <span className="absolute bottom-3 left-3 rounded-full bg-alt-dark px-3 py-1 font-Outfit text-sm text-white shadow-md lg:bottom-auto lg:left-4 lg:top-4">
-              Combo
-            </span>
+            <PhotoGallery
+              frameClassName="h-72 bg-bg-order sm:h-96"
+              // La primera "foto" es siempre la portada o el collage; después, la galería.
+              slides={[
+                {
+                  key: "portada",
+                  content: (
+                    <div className={`h-full w-full ${available === 0 ? "opacity-60 grayscale-50" : ""}`}>
+                      <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
+                    </div>
+                  ),
+                  thumb: <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas.slice(0, 4)} />,
+                },
+                ...combo.imagenes.map((image) => ({
+                  key: image.id,
+                  content: <GalleryPhoto src={productImageUrl(image.url)} alt={combo.nombre} />,
+                  thumb: <FadeInImage src={productImageUrl(image.url)} alt="" className="h-full w-full object-cover" />,
+                })),
+              ]}>
+              <span className="absolute bottom-3 left-3 rounded-full bg-alt-dark px-3 py-1 font-Outfit text-sm text-white shadow-md lg:bottom-auto lg:left-4 lg:top-4">
+                Combo
+              </span>
+            </PhotoGallery>
           </section>
 
           <div className="flex flex-col gap-5">
