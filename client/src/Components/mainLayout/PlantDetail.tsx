@@ -303,6 +303,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                       <GalleryPhoto
                         src={productImageUrl(imagen.url)}
                         alt={plant.nombre}
+                        cutout={imagen.tipo === "icon"}
                         onClick={() => setViewerIndex(index)}
                       />
                     ),

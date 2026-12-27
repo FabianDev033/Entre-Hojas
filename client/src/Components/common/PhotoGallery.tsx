@@ -54,7 +54,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
                   onFocus={() => show(index)}
                   onClick={() => show(index)}
                   className={`block size-16 cursor-pointer overflow-hidden rounded-md outline-2 transition-[outline-color,opacity] duration-150 ${
-                    current === index ? "outline-primary-dark" : "opacity-75 outline-transparent"
+                    current === index ? "outline-black/30" : "opacity-75 outline-transparent"
                   }`}>
                   {slide.thumb}
                 </button>
