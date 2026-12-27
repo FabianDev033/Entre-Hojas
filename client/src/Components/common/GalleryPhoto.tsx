@@ -3,7 +3,7 @@ import FadeInImage from "./FadeInImage";
 interface GalleryPhotoProps {
   src: string | undefined;
   alt: string;
-  /** Recorte con fondo transparente (las miniaturas de la tienda): va sobre un fondo liso. */
+  /** Recorte con fondo transparente (las miniaturas de la tienda): va sobre el color de la página. */
   cutout?: boolean;
   onClick?: () => void;
 }
@@ -17,7 +17,7 @@ export default function GalleryPhoto({ src, alt, cutout = false, onClick }: Gall
   return (
     <div
       onClick={onClick}
-      className={`relative h-full w-full shrink-0 snap-center overflow-hidden ${cutout ? "bg-[radial-gradient(ellipse_at_50%_35%,var(--color-bg-light)_0%,color-mix(in_srgb,var(--color-primary)_45%,var(--color-bg-light))_100%)]" : ""} ${onClick ? "cursor-zoom-in" : ""}`}>
+      className={`relative h-full w-full shrink-0 snap-center overflow-hidden ${cutout ? "bg-bg-light" : ""} ${onClick ? "cursor-zoom-in" : ""}`}>
       {!cutout && (
         <FadeInImage
           src={src}
