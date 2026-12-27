@@ -1,8 +1,8 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AddCart, Arrow, Share } from "../../assets/icons";
-import { ComboCollage, FadeInImage, GalleryPhoto, PhotoGallery, PlantDetailSkeleton } from "../../Components/common";
+import { AddCart, Share } from "../../assets/icons";
+import { ComboCollage, DetailHeader, FadeInImage, GalleryPhoto, PhotoGallery, PlantDetailSkeleton } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -30,6 +30,7 @@ export default function ComboDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
@@ -81,24 +82,13 @@ export default function ComboDetail() {
 
   return (
     <main className="bg-bg-light pb-24 lg:bg-transparent lg:pb-16 lg:pt-8">
-      <div className="fixed inset-x-0 top-0 z-10 h-12 bg-primary shadow-md lg:hidden" />
-      <header className="fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between px-3 sm:px-6 lg:hidden">
-        <button
-          type="button"
-          aria-label="Volver"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-2xl bg-primary/70"
-          onClick={() => navigate(-1)}>
-          <Arrow className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Compartir combo"
-          disabled={!combo}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70 disabled:cursor-default"
-          onClick={() => combo && void shareCombo(combo.nombre)}>
-          <Share className="h-4 w-4" />
-        </button>
-      </header>
+      <DetailHeader
+        title={combo?.nombre}
+        price={combo ? storeMoney.format(combo.precio) : undefined}
+        shareLabel="Compartir combo"
+        onShare={() => combo && void shareCombo(combo.nombre)}
+        photo={photo}
+      />
 
       {isLoading && <PlantDetailSkeleton />}
       {error && <p className="mt-6 px-4 font-Manrope text-black">{error}</p>}
@@ -116,7 +106,7 @@ export default function ComboDetail() {
 
       {!isLoading && combo && (
         <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section className="relative lg:sticky lg:top-16">
+          <section ref={setPhoto} className="relative lg:sticky lg:top-16">
             <PhotoGallery
               frameClassName="h-72 bg-bg-order sm:h-96"
               // La primera "foto" es siempre la portada o el collage; después, la galería.

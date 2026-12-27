@@ -1,21 +1,17 @@
 import axios from "axios";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import * as Images from "../../assets/images";
 import {
-  Search,
   Share,
-  Arrow,
   Arrow2,
   AddCart,
   Check,
-  Close,
 } from "../../assets/icons";
-import { ComboCollage, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, PhotoGallery, PlantDetailSkeleton } from "../common";
+import { ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, PhotoGallery, PlantDetailSkeleton } from "../common";
 import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
-import ProductSearch from "../common/ProductSearch";
 import { productImageUrl } from "../../utils/productImage";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
@@ -83,10 +79,6 @@ export default function PlantDetail({ id }: { id?: number }) {
 
   const [hasAddedToCart, setHasAddedToCart] = useState(false);
 
-  const [showSearch, setShowSearch] = useState(false);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
-  const wasSearchOpen = useRef(false);
-
   useEffect(() => {
     const controller = new AbortController();
 
@@ -128,17 +120,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   if (previousPlant !== selectedPlant) {
     setPreviousPlant(selectedPlant);
     setHasAddedToCart(false);
-    setShowSearch(false);
   }
-
-  useEffect(() => {
-    if (showSearch) {
-      wasSearchOpen.current = true;
-    } else if (wasSearchOpen.current) {
-      searchButtonRef.current?.focus();
-      wasSearchOpen.current = false;
-    }
-  }, [showSearch]);
 
   const details = [
     { label: "Origen", value: plant?.origen },
@@ -158,6 +140,7 @@ export default function PlantDetail({ id }: { id?: number }) {
     },
   ];
 
+  const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const handleNavigate = (name: string) => {
@@ -208,75 +191,14 @@ export default function PlantDetail({ id }: { id?: number }) {
       {isLoading && <PlantDetailSkeleton />}
       {error && <p className="mt-6 font-Manrope text-black">{error}</p>}
 
-      <div className="fixed inset-x-0 top-0 z-0 h-12 bg-primary shadow-md lg:hidden" />
-      <header
-        className="fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between px-3 sm:px-6 lg:hidden"
-        onBlur={(event) => {
-          const nextFocus = event.relatedTarget;
-          if (
-            showSearch &&
-            (!(nextFocus instanceof Node) ||
-              !event.currentTarget.contains(nextFocus))
-          ) {
-            setShowSearch(false);
-          }
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setShowSearch(false);
-        }}>
-        <button
-          type="button"
-          aria-label="Volver"
-          className="z-20 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-primary/70"
-          onClick={() => navigate(-1)}>
-          <Arrow className="h-4 w-4" />
-        </button>
-
-        <div
-          className={`absolute inset-y-0 left-14 right-3 z-10 flex items-center gap-2 origin-right transition-[opacity,transform] duration-200 ease-out sm:left-16 sm:right-6 ${
-            showSearch
-              ? "scale-x-100 opacity-100"
-              : "pointer-events-none scale-x-95 opacity-0"
-          }`}
-          inert={!showSearch}>
-          <ProductSearch expanded focusOnOpen={showSearch} />
-          <button
-            type="button"
-            aria-label="Cerrar buscador"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-primary/70"
-            onClick={() => setShowSearch(false)}>
-            <Close className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div
-          className={`ml-auto flex items-center gap-3 transition-[opacity,transform] duration-200 ease-out ${
-            showSearch
-              ? "pointer-events-none scale-95 opacity-0"
-              : "scale-100 opacity-100"
-          }`}
-          aria-hidden={showSearch}>
-          <button
-            type="button"
-            ref={searchButtonRef}
-            aria-label="Abrir buscador"
-            aria-expanded={showSearch}
-            tabIndex={showSearch ? -1 : 0}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70"
-            onClick={() => setShowSearch(true)}>
-            <Search className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Compartir planta"
-            tabIndex={showSearch ? -1 : 0}
-            disabled={!plant}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70 disabled:cursor-default"
-            onClick={() => plant && void sharePlant(`${plant.familia} ${plant.nombre}`)}>
-            <Share className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
+      <DetailHeader
+        title={plant ? `${plant.familia} ${plant.nombre}` : undefined}
+        price={plant ? `$ ${calcPrice(plant.precio, plant.discount).toLocaleString("es-AR")}` : undefined}
+        shareLabel="Compartir planta"
+        onShare={() => plant && void sharePlant(`${plant.familia} ${plant.nombre}`)}
+        photo={photo}
+        searchable
+      />
 
       {!isLoading && plant && !isProductAvailable(plant) && (
         <section className="flex flex-col items-center gap-4 px-4 py-16 text-center text-black">
@@ -291,7 +213,7 @@ export default function PlantDetail({ id }: { id?: number }) {
       )}
       {!isLoading && plant && isProductAvailable(plant) && (
         <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section className="relative lg:sticky lg:top-16">
+          <section ref={setPhoto} className="relative lg:sticky lg:top-16">
             {(detailImages?.length ?? 0) > 0 ? (
               <>
                 <PhotoGallery
