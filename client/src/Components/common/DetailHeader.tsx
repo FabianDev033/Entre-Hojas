@@ -47,7 +47,7 @@ export default function DetailHeader({ title, shareLabel, onShare, photo, headin
 
   return (
     <header
-      className="fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-2 px-3 sm:px-6 lg:hidden"
+      className="fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-2 px-3 sm:px-6 lg:hidden"
       onBlur={(event) => {
         const nextFocus = event.relatedTarget;
         if (showSearch && (!(nextFocus instanceof Node) || !event.currentTarget.contains(nextFocus))) {

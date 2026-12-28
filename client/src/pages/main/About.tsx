@@ -20,7 +20,7 @@ const photos = [Plants2, Plants1, Plants3, Plants4];
 const facts = [
   { title: "Envío gratis", text: "En Villa Mercedes y San Luis capital." },
   { title: "Coordinamos por WhatsApp", text: "Te escribimos para acordar día y horario." },
-  { title: "Pagás al recibir", text: "En efectivo o por transferencia." },
+  { title: "Pagás al recibir", text: "En efectivo, por transferencia o con Mercado Pago." },
 ];
 
 const contacts = [

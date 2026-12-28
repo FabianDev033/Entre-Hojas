@@ -1,14 +1,13 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
-import * as Images from "../../assets/images";
 import {
   Share,
   Check,
 } from "../../assets/icons";
 import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
-import { PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
+import { DeliveryInfo, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
@@ -332,38 +331,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                 }
               />
             </section>
-            <section className="flex flex-col gap-3">
-              <div className="flex gap-2 items-center text-center">
-                <span className="font-Manrope font-light text-sm">
-                  Medios de pago
-                </span>
-                <img
-                  src={Images.BnaIcon}
-                  alt="Banco de la nacion argentina"
-                  className="h-3"
-                />
-                <img
-                  src={Images.MercadoPagoIcon}
-                  alt="Mercado Pago"
-                  className="h-5"
-                />
-                <img src={Images.CashIcon} alt="Efectivo" className="h-5" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="font-Manrope font-semibold text-sm text-secondary">
-                  Envio gratis
-                </span>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  className="w-fit font-Manrope font-semibold text-xs text-secondary/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
-                  onClick={() => {
-                    setShowShippingModal(true);
-                  }}>
-                  Más detalles y forma de entrega
-                </button>
-              </div>
-            </section>
+            <DeliveryInfo onOpen={() => setShowShippingModal(true)} />
             {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
             <section className="flex flex-col gap-4 pt-2">
               <hr className="border-black/10" />

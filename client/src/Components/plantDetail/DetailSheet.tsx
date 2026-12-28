@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Close } from "../../assets/icons";
 
@@ -22,9 +22,12 @@ export default function DetailSheet({
   /** En la PC, tarjeta más ancha (p. ej. para un mapa). */
   wide?: boolean;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const close = useEffectEvent(onClose);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
@@ -33,7 +36,41 @@ export default function DetailSheet({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
+
+  // El foco entra al modal, la página de atrás queda inerte y al cerrar vuelve a donde estaba.
+  useEffect(() => {
+    const page = document.getElementById("root");
+    const opener = document.activeElement;
+    page?.setAttribute("inert", "");
+    dialogRef.current?.focus();
+    return () => {
+      page?.removeAttribute("inert");
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // El "atrás" del celu cierra el modal en vez de salir de la página: se suma
+  // una entrada al historial, que se quita si el modal se cierra de otra forma.
+  useEffect(() => {
+    let closedByBack = false;
+    const onBack = () => {
+      closedByBack = true;
+      close();
+    };
+    if (!window.history.state?.sheet) {
+      window.history.pushState({ ...window.history.state, sheet: true }, "");
+    }
+    window.addEventListener("popstate", onBack);
+    return () => {
+      window.removeEventListener("popstate", onBack);
+      if (closedByBack) return;
+      // Con espera: en desarrollo React monta dos veces y el modal sigue abierto.
+      window.setTimeout(() => {
+        if (window.history.state?.sheet && !document.querySelector("[data-detail-sheet]")) window.history.back();
+      });
+    };
+  }, []);
 
   // Portal al body: así queda por encima del menú flotante del celu.
   return createPortal(
@@ -41,11 +78,14 @@ export default function DetailSheet({
       className="fixed inset-0 z-50 flex flex-col justify-end animate-fade-in bg-black/60 backdrop-blur-[1px] lg:items-center lg:justify-center lg:p-8"
       onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
+        data-detail-sheet
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-sheet-title"
         onClick={(event) => event.stopPropagation()}
-        className={`mx-auto flex ${wide ? "max-h-[92svh]" : "max-h-[88svh]"} w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-bg-light shadow-xl animate-sheet-up lg:mx-0 lg:rounded-2xl ${wide ? "lg:max-w-3xl" : "lg:max-w-md"} lg:animate-pop-in`}>
+        className={`mx-auto flex ${wide ? "max-h-[92svh]" : "max-h-[88svh]"} w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-bg-light shadow-xl outline-none animate-sheet-up lg:mx-0 lg:rounded-2xl ${wide ? "lg:max-w-3xl" : "lg:max-w-md"} lg:animate-pop-in`}>
         <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-black/15 lg:hidden" aria-hidden="true" />
         <header className="flex shrink-0 items-start justify-between gap-4 px-5 pt-3 pb-4 lg:px-6 lg:pt-6">
           <div className="flex flex-col gap-1">
