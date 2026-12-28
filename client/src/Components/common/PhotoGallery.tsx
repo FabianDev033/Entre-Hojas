@@ -10,7 +10,7 @@ export interface GallerySlide {
 interface PhotoGalleryProps {
   slides: GallerySlide[];
   /**
-   * Alto y proporción del recuadro en celu y tablet; en la compu siempre es cuadrado.
+   * Alto y proporción del recuadro en el celu; en tablet y compu siempre es cuadrado.
    * Si una tarjeta tapa el borde de abajo, `--photo-covered` dice cuánto: la foto y los botones quedan por encima.
    */
   frameClassName: string;
@@ -62,7 +62,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
                   onMouseEnter={() => show(index)}
                   onFocus={() => show(index)}
                   onClick={() => show(index)}
-                  className={`block size-16 cursor-pointer overflow-hidden rounded-md outline-2 transition-[outline-color,opacity] duration-150 ${
+                  className={`block size-16 cursor-pointer overflow-hidden rounded-lg outline-2 transition-[outline-color,opacity] duration-150 ${
                     current === index ? "outline-black/30" : "opacity-75 outline-transparent"
                   }`}>
                   {slide.thumb}
@@ -78,7 +78,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
           ref={scrollRef}
           onScroll={handleScroll}
           onLoadCapture={() => setIsFirstLoaded(true)}
-          className={`relative left-1/2 flex w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md ${frameClassName}`}>
+          className={`relative left-1/2 flex w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none md:left-auto md:aspect-square md:h-auto md:w-full md:translate-x-0 md:rounded-xl ${frameClassName}`}>
           {slides.map((slide, index) => (
             <div key={slide.key} className="h-full w-full shrink-0 snap-center">
               {index <= furthest + (isFirstLoaded ? 1 : 0) && slide.content}

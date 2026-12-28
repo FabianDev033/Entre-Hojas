@@ -84,7 +84,7 @@ export default function ComboDetail() {
   };
 
   return (
-    <main className="bg-bg-light pb-24 lg:bg-transparent lg:pb-16 lg:pt-8">
+    <main className="bg-bg-light pb-24 md:max-lg:pt-20 lg:bg-transparent lg:pb-16 lg:pt-8">
       <DetailHeader
         title={combo?.nombre}
         shareLabel="Compartir combo"
@@ -98,8 +98,10 @@ export default function ComboDetail() {
       {!isLoading && notFound && <DetailGone title="Este combo ya no está disponible" />}
 
       {!isLoading && combo && (
-        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section ref={setPhoto} className="relative lg:sticky lg:top-16">
+        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 md:grid md:grid-cols-2 md:items-start lg:gap-12 lg:px-8">
+          <section className="relative md:sticky md:top-20 lg:top-16">
+            {/* En tablet no hay foto detrás del header: al estar oculta, el header es siempre una barra. */}
+            <div ref={setPhoto} aria-hidden="true" className="pointer-events-none absolute inset-0 md:hidden" />
             <PhotoGallery
               frameClassName="h-72 bg-bg-order sm:h-96"
               // La primera "foto" es siempre la portada o el collage; después, la galería.
@@ -205,7 +207,7 @@ export default function ComboDetail() {
             </section>
 
             {available === 0 ? (
-              <p className="rounded-md bg-cancel/10 px-4 py-3 font-Manrope text-sm text-cancel" role="status">
+              <p className="rounded-xl bg-cancel/10 px-4 py-3 font-Manrope text-sm text-cancel" role="status">
                 Sin stock por ahora. Volvé a mirar en unos días.
               </p>
             ) : (

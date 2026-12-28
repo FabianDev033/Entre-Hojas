@@ -16,7 +16,7 @@ export default function QuantityStepper({ quantity, max, onChange, onOpen }: Qua
     <div
       role="group"
       aria-label="Cantidad"
-      className="flex h-12 w-fit items-center overflow-hidden rounded-sm bg-bg-darker/40 font-Manrope lg:bg-bg-light">
+      className="flex h-12 w-fit items-center overflow-hidden rounded-full bg-bg-darker/40 font-Manrope lg:bg-bg-light">
       <button
         type="button"
         aria-label="Uno menos"
