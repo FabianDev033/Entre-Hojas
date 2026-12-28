@@ -2,7 +2,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Share } from "../../assets/icons";
-import { AddToCartButton, ComboCollage, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../../Components/common";
+import { AddToCartButton, ComboCollage, DetailError, DetailGone, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -31,6 +31,7 @@ export default function ComboDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -50,14 +51,14 @@ export default function ComboDetail() {
         if (axios.isCancel(requestError)) return;
         setCombo(null);
         if (axios.isAxiosError(requestError) && requestError.response?.status === 404) setNotFound(true);
-        else setError("No pudimos cargar el combo. Intentá nuevamente más tarde.");
+        else setError("No pudimos cargar el combo. Revisá tu conexión y probá de nuevo.");
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
     };
     void loadCombo();
     return () => controller.abort();
-  }, [id]);
+  }, [id, attempt]);
 
   // Al pasar a otro combo, la cantidad arranca de cero.
   const [previousId, setPreviousId] = useState(id);
@@ -93,18 +94,8 @@ export default function ComboDetail() {
       />
 
       {isLoading && <PlantDetailSkeleton />}
-      {error && <p className="mt-6 px-4 font-Manrope text-black">{error}</p>}
-      {notFound && (
-        <section className="flex flex-col items-center gap-4 px-4 py-16 text-center text-black">
-          <h1 className="font-Outfit text-2xl">Este combo ya no está disponible</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="cursor-pointer rounded-sm bg-primary-dark px-5 py-2 text-white">
-            Volver al catálogo
-          </button>
-        </section>
-      )}
+      {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
+      {!isLoading && notFound && <DetailGone title="Este combo ya no está disponible" />}
 
       {!isLoading && combo && (
         <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
