@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Share } from "../../assets/icons";
 import { AddToCartButton, ComboCollage, DetailError, DetailGone, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../../Components/common";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -67,6 +68,8 @@ export default function ComboDetail() {
     setPreviousId(id);
     setQuantity(1);
   }
+
+  usePageTitle(combo?.nombre);
 
   const available = combo?.disponibles ?? 0;
   const maxQuantity = combo ? maxCombosPerOrder(combo) : 0;
