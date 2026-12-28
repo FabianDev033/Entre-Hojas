@@ -192,11 +192,12 @@ export default function PlantDetail({ id }: { id?: number }) {
                         src={productImageUrl(imagen.url)}
                         alt={plant.nombre}
                         cutout={imagen.tipo === "icon"}
+                        priority={index === 0}
                         onClick={() => setViewerIndex(index)}
                       />
                     ),
                     thumb: (
-                      <FadeInImage src={productImageUrl(imagen.url)} alt="" className="h-full w-full object-cover" />
+                      <FadeInImage src={productImageUrl(imagen.url)} alt="" loading="lazy" fetchPriority="low" className="h-full w-full object-cover" />
                     ),
                   }))}
                 />

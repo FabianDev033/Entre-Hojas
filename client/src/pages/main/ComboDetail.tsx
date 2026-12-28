@@ -116,7 +116,7 @@ export default function ComboDetail() {
                 ...combo.imagenes.map((image) => ({
                   key: image.id,
                   content: <GalleryPhoto src={productImageUrl(image.url)} alt={combo.nombre} />,
-                  thumb: <FadeInImage src={productImageUrl(image.url)} alt="" className="h-full w-full object-cover" />,
+                  thumb: <FadeInImage src={productImageUrl(image.url)} alt="" loading="lazy" fetchPriority="low" className="h-full w-full object-cover" />,
                 })),
               ]}>
               <span className="absolute bottom-3 left-3 rounded-full bg-alt-dark px-3 py-1 font-Outfit text-sm text-white shadow-md lg:bottom-auto lg:left-4 lg:top-4">
