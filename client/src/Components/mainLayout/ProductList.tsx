@@ -9,6 +9,7 @@ import { Cart, NoStock } from "../../assets/icons";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { useCart } from "../../contexts/CartContext";
 import { toast } from "react-toastify";
+import { maxPerOrder } from "../../utils/orderLimits";
 import { shortName } from "../../utils/shortName";
 export interface Plant {
   id: number;
@@ -217,8 +218,11 @@ export default function ProductList({
                   type="button"
                   aria-label={`Agregar ${plant.family ?? ""} ${plant.name} al carrito`.trim()}
                   onClick={() => {
-                    addItem(plant.id, 1);
-                    toast.success(`${shortName(plant.name)} se agregó al carrito`);
+                    if (addItem(plant.id, 1, maxPerOrder(plant.stock))) {
+                      toast.success(`${shortName(plant.name)} se agregó al carrito`);
+                    } else {
+                      toast.info(`Ya tenés el máximo de ${shortName(plant.name)} en el carrito`);
+                    }
                   }}
                   className="absolute cursor-pointer bottom-3 right-3 hidden h-9 w-9 items-center justify-center rounded-full bg-primary-dark text-white shadow-md transition hover:bg-primary-darkest focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-darkest lg:bottom-3 lg:right-3 lg:flex lg:h-10 lg:w-10 xl:bottom-4 xl:right-4 xl:h-10 xl:w-10">
                   <Cart aria-hidden="true" className="hidden size-4 lg:block" />

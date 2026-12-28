@@ -126,7 +126,7 @@ export const orderErrors = {
       `No se puede pasar una orden de "${from}" a "${to}".`,
     ),
   plantNotFound: () =>
-    new DomainError("not_found", "PLANT_NOT_FOUND", "One or more plants were not found."),
+    new DomainError("not_found", "PLANT_NOT_FOUND", "Uno de los productos ya no está disponible. Revisá tu carrito antes de continuar."),
   plantDisabled: () =>
     new DomainError(
       "conflict",
@@ -140,7 +140,11 @@ export const orderErrors = {
       "Uno de los productos ya no está disponible. Revisá tu carrito antes de continuar.",
     ),
   insufficientStock: () =>
-    new DomainError("conflict", "INSUFFICIENT_STOCK", "Insufficient stock for one or more plants."),
+    new DomainError(
+      "conflict",
+      "INSUFFICIENT_STOCK",
+      "No queda stock para la cantidad que elegiste. Revisá tu carrito antes de continuar.",
+    ),
   tooManyUnits: () =>
     new DomainError(
       "invalid",

@@ -22,15 +22,19 @@ import {
 interface CartContextType {
   cart: CartStorageItem[];
   totalItems: number;
-  addItem: (plantId: number, quantity: number) => void;
+  /** Suma unidades sin que la línea pase de `max`. Devuelve cuántas entraron. */
+  addItem: (plantId: number, quantity: number, max: number) => number;
   removeItem: (plantId: number) => void;
   clearCart: () => void;
   setQuantity: (plantId: number, quantity: number) => void;
   combos: CartComboItem[];
-  addCombo: (comboId: number, quantity: number) => void;
+  /** Igual que `addItem`, para combos. */
+  addCombo: (comboId: number, quantity: number, max: number) => number;
   removeCombo: (comboId: number) => void;
   setComboQuantity: (comboId: number, quantity: number) => void;
 }
+
+const isPositiveInteger = (value: number) => Number.isInteger(value) && value > 0;
 
 const CartContext = createContext<CartContextType | null>(null);
 
@@ -56,20 +60,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addItem = useCallback((plantId: number, quantity: number) => {
-    if (!Number.isInteger(plantId) || plantId <= 0 || !Number.isInteger(quantity) || quantity <= 0) return;
+  const addItem = useCallback((plantId: number, quantity: number, max: number) => {
+    if (!isPositiveInteger(plantId) || !isPositiveInteger(quantity)) return 0;
+    const inCart = cart.find((item) => item.plantId === plantId)?.quantity ?? 0;
+    const added = Math.min(quantity, max - inCart);
+    if (added <= 0) return 0;
 
-    updateCart((current) => {
-      const existing = current.find((item) => item.plantId === plantId);
-      return existing
-        ? current.map((item) =>
-          item.plantId === plantId
-            ? { ...item, quantity: item.quantity + quantity }
-            : item,
-        )
-        : [...current, { plantId, quantity }];
-    });
-  }, [updateCart]);
+    updateCart((current) =>
+      current.some((item) => item.plantId === plantId)
+        ? current.map((item) => (item.plantId === plantId ? { ...item, quantity: inCart + added } : item))
+        : [...current, { plantId, quantity: added }],
+    );
+    return added;
+  }, [cart, updateCart]);
 
   const removeItem = useCallback((plantId: number) => {
     updateCart((current) => current.filter((item) => item.plantId !== plantId));
@@ -83,14 +86,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const addCombo = useCallback((comboId: number, quantity: number) => {
-    if (!Number.isInteger(comboId) || comboId <= 0 || !Number.isInteger(quantity) || quantity <= 0) return;
+  const addCombo = useCallback((comboId: number, quantity: number, max: number) => {
+    if (!isPositiveInteger(comboId) || !isPositiveInteger(quantity)) return 0;
+    const inCart = combos.find((item) => item.comboId === comboId)?.quantity ?? 0;
+    const added = Math.min(quantity, max - inCart);
+    if (added <= 0) return 0;
+
     updateCombos((current) =>
       current.some((item) => item.comboId === comboId)
-        ? current.map((item) => (item.comboId === comboId ? { ...item, quantity: item.quantity + quantity } : item))
-        : [...current, { comboId, quantity }],
+        ? current.map((item) => (item.comboId === comboId ? { ...item, quantity: inCart + added } : item))
+        : [...current, { comboId, quantity: added }],
     );
-  }, [updateCombos]);
+    return added;
+  }, [combos, updateCombos]);
 
   const removeCombo = useCallback((comboId: number) => {
     updateCombos((current) => current.filter((item) => item.comboId !== comboId));
