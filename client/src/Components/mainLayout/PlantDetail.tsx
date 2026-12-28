@@ -1,13 +1,10 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  Share,
-  Check,
-} from "../../assets/icons";
+import { Share } from "../../assets/icons";
 import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
-import { DeliveryInfo, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
+import { DeliveryInfo, PlantDescription, PlantFeatures, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
@@ -15,7 +12,6 @@ import { isProductAvailable, LOW_STOCK, stockLabel } from "../../utils/productAv
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { sharePage } from "../../utils/sharePage";
 import { isAutomaticLabel } from "../../utils/productLabels";
-import { descriptionLines } from "../../utils/descriptionLines";
 import {
   discountedUnit,
   priceWithOffer,
@@ -37,15 +33,15 @@ interface Plant {
   habilitado: boolean;
   precio: number;
   discount: number;
-  etiqueta: string;
-  origen: string;
+  etiqueta: string | null;
+  origen: string | null;
   tipo: string;
-  iluminacion: string;
-  resistencia: string;
-  tamano: string;
-  cuidado: string;
+  iluminacion: string | null;
+  resistencia: string | null;
+  tamano: string | null;
+  cuidado: string | null;
   petFriendly: boolean | null;
-  descripcion: string;
+  descripcion: string | null;
   imagenes: PlantImage[];
   /** Oferta por cantidad disponible hoy, si tiene. */
   oferta?: StoreOffer | null;
@@ -119,24 +115,6 @@ export default function PlantDetail({ id }: { id?: number }) {
     setSelectedQuantity(1);
   }
 
-  const details = [
-    { label: "Origen", value: plant?.origen },
-    { label: "Tipo", value: plant?.tipo },
-    { label: "Iluminacion", value: plant?.iluminacion },
-    { label: "Resistencia", value: plant?.resistencia },
-    { label: "Tamaño", value: plant?.tamano },
-    { label: "Cuidados", value: plant?.cuidado },
-    {
-      label: "Apta para mascotas",
-      value:
-        plant?.petFriendly == null
-          ? "Sin especificar"
-          : plant.petFriendly
-            ? "Sí"
-            : "No",
-    },
-  ];
-
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -165,10 +143,6 @@ export default function PlantDetail({ id }: { id?: number }) {
       },
     });
   };
-  const descripcion =
-    plant?.descripcion === "Descripcion"
-      ? "El Potus Variegado es una de las plantas de interior más apreciadas por su elegante follaje verde con manchas y vetas en tonos crema o blanco. Su crecimiento vigoroso y su fácil mantenimiento la convierten en una excelente opción tanto para principiantes como para amantes de las plantas. Se adapta muy bien a espacios interiores con buena iluminación indirecta y requiere riegos moderados, permitiendo que el sustrato se seque ligeramente entre riegos. Puede cultivarse en macetas colgantes o guiarse como trepadora, aportando frescura y un toque natural a cualquier ambiente. Su combinación de colores y su resistencia hacen del Potus Variegado una de las plantas más versátiles y decorativas para el hogar u oficina"
-      : plant?.descripcion;
   // La galería muestra las fotos de la ficha, no la miniatura de la tarjeta.
   // Si la planta solo tiene miniatura, se muestra esa para no dejar la ficha vacía.
   const galleryImages = plant?.imagenes.filter(
@@ -333,34 +307,8 @@ export default function PlantDetail({ id }: { id?: number }) {
             </section>
             <DeliveryInfo onOpen={() => setShowShippingModal(true)} />
             {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
-            <section className="flex flex-col gap-4 pt-2">
-              <hr className="border-black/10" />
-              <span className="font-Outfit font-medium text-black text-xl ">
-                Detalles de producto
-              </span>
-              <div className="flex flex-col gap-3">
-                {details.map((detail) => (
-                  <div
-                    key={detail.label}
-                    className="flex gap-1 items-center font-Manrope font-normal text-sm text-black">
-                    <div className="bg-bg-darker/40 flex justify-center items-center w-7 h-7 rounded-2xl">
-                      <Check className="" />
-                    </div>
-                    <span className="ml-2">
-                      {detail.label}:
-                    </span>
-                    <span className="font-bold">
-                      {detail.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {descripcion && (
-                <p className="mt-2 whitespace-pre-line wrap-break-word font-Manrope text-sm leading-6 font-light text-black">
-                  {descriptionLines(descripcion)}
-                </p>
-              )}
-            </section>
+            <PlantFeatures {...plant} />
+            {plant.descripcion?.trim() && <PlantDescription key={plant.id} text={plant.descripcion} />}
           </div>
         </div>
       )}
