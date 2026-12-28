@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Footer, Header, LeafGradientBackground, SiteFooter } from "../Components/common";
-import { ScrollToTop } from "../Components/mainLayout";
+import { ScrollPosition } from "../Components/mainLayout";
 import { isStandalone } from "../utils/displayMode";
 import { leafBackgroundFor, leafBackgroundIsShort } from "../utils/leafBackground";
 export default function MainLayout() {
@@ -15,7 +15,7 @@ export default function MainLayout() {
   return (
     <>
       <div className="relative isolate flex min-h-dvh flex-col bg-bg-light">
-        <ScrollToTop />
+        <ScrollPosition />
         {leafBackground && (
           <LeafGradientBackground
             underHeader={false}

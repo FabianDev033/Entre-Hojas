@@ -7,6 +7,7 @@ import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
 import { maxCombosPerOrder } from "../../utils/orderLimits";
+import { photoLabel } from "../../utils/photoLabel";
 import { productImageUrl } from "../../utils/productImage";
 import { storeMoney } from "../../utils/quantityOffer";
 import { sharePage } from "../../utils/sharePage";
@@ -84,7 +85,7 @@ export default function ComboDetail() {
   };
 
   return (
-    <main className="bg-bg-light pb-24 md:max-lg:pt-20 lg:bg-transparent lg:pb-16 lg:pt-8">
+    <div className="bg-bg-light pb-24 md:max-lg:pt-20 lg:bg-transparent lg:pb-16 lg:pt-8">
       <DetailHeader
         title={combo?.nombre}
         shareLabel="Compartir combo"
@@ -115,9 +116,9 @@ export default function ComboDetail() {
                   ),
                   thumb: <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas.slice(0, 4)} />,
                 },
-                ...combo.imagenes.map((image) => ({
+                ...combo.imagenes.map((image, index) => ({
                   key: image.id,
-                  content: <GalleryPhoto src={productImageUrl(image.url)} alt={combo.nombre} />,
+                  content: <GalleryPhoto src={productImageUrl(image.url)} alt={photoLabel(combo.nombre, index + 1, combo.imagenes.length + 1)} />,
                   thumb: <FadeInImage src={productImageUrl(image.url)} alt="" loading="lazy" fetchPriority="low" className="h-full w-full object-cover" />,
                 })),
               ]}>
@@ -248,6 +249,6 @@ export default function ComboDetail() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -88,15 +88,15 @@ export default function Order() {
 
   if (trackingCode && isLoading) {
     return (
-      <main className="flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
+      <div className="flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
         <OrderSkeleton />
-      </main>
+      </div>
     );
   }
 
   if (!trackingCode || isLoading || error || !order) {
     return (
-      <main className="flex min-h-[calc(100svh-3rem)] items-center justify-center px-4 font-Manrope text-black">
+      <div className="flex min-h-[calc(100svh-3rem)] items-center justify-center px-4 font-Manrope text-black">
         <p
           role={!trackingCode || error ? "alert" : "status"}
           className={`rounded-2xl bg-[#fff] px-6 py-4 text-center shadow-md ${error || !trackingCode ? "text-cancel" : ""}`}>
@@ -106,7 +106,7 @@ export default function Order() {
               ? "Cargando orden..."
               : (error ?? "No se encontró la orden.")}
         </p>
-      </main>
+      </div>
     );
   }
 
@@ -116,7 +116,7 @@ export default function Order() {
   const date = order.fecha ? new Date(order.fecha).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
 
   return (
-    <main className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-28 pt-6 text-black sm:px-6 sm:pt-8">
+    <div className="relative flex min-h-[calc(100svh-3rem)] flex-col items-center px-4 pb-28 pt-6 text-black sm:px-6 sm:pt-8">
       {/* Ticket en dos partes con las muescas recortadas de verdad, para que se vean las hojas de atrás.
           La sombra va como filtro porque sigue el recorte. */}
       <article className="relative z-10 w-full max-w-2xl animate-fade-in drop-shadow-md">
@@ -223,6 +223,6 @@ export default function Order() {
       <button type="button" onClick={() => navigate("/")} className="mt-5 font-Manrope text-sm text-primary-darkest/70 underline-offset-4 hover:underline">
         Seguir comprando
       </button>
-    </main>
+    </div>
   );
 }

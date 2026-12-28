@@ -34,7 +34,7 @@ export default function Category() {
   ];
 
   return (
-    <main className="min-h-[calc(100svh-64px)] w-full font-Outfit text-black">
+    <div className="min-h-[calc(100svh-64px)] w-full font-Outfit text-black">
       <section className="mx-auto w-full max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-5 lg:pb-16">
         <h1 className="mb-3 text-3xl font-semibold leading-tight sm:mb-4 sm:text-4xl">
           Categorías
@@ -100,6 +100,6 @@ export default function Category() {
           })}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
