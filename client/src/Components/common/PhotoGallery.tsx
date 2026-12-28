@@ -27,12 +27,18 @@ interface PhotoGalleryProps {
  */
 export default function PhotoGallery({ slides, frameClassName, onExpand, children }: PhotoGalleryProps) {
   const [current, setCurrent] = useState(0);
+  // Se baja primero la foto que se ve. Recién cuando llegó se piden las demás, de a una por delante.
+  const [isFirstLoaded, setIsFirstLoaded] = useState(false);
+  const [furthest, setFurthest] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasSeveral = slides.length > 1;
 
   const handleScroll = () => {
     const row = scrollRef.current;
-    if (row) setCurrent(Math.round(row.scrollLeft / row.clientWidth));
+    if (!row) return;
+    const index = Math.round(row.scrollLeft / row.clientWidth);
+    setCurrent(index);
+    setFurthest((previous) => Math.max(previous, index));
   };
 
   // Sin animación: al recorrer las miniaturas, la foto tiene que cambiar en el momento.
@@ -71,10 +77,11 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
         <div
           ref={scrollRef}
           onScroll={handleScroll}
+          onLoadCapture={() => setIsFirstLoaded(true)}
           className={`relative left-1/2 flex w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md ${frameClassName}`}>
-          {slides.map((slide) => (
+          {slides.map((slide, index) => (
             <div key={slide.key} className="h-full w-full shrink-0 snap-center">
-              {slide.content}
+              {index <= furthest + (isFirstLoaded ? 1 : 0) && slide.content}
             </div>
           ))}
         </div>
@@ -92,14 +99,11 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
         )}
 
         {hasSeveral && (
-          <div className="absolute bottom-[calc(0.75rem+var(--photo-covered,0px))] left-1/2 z-20 flex -translate-x-1/2 gap-1 lg:hidden">
-            {slides.map((slide, index) => (
-              <div
-                key={slide.key}
-                className={`h-1 rounded-full shadow-lg transition-all duration-300 ease-in-out ${current === index ? "w-2 bg-alt" : "w-1 bg-white"}`}
-              />
-            ))}
-          </div>
+          <span
+            aria-hidden="true"
+            className="absolute bottom-[calc(0.75rem+var(--photo-covered,0px))] left-1/2 z-20 flex h-6 -translate-x-1/2 items-center rounded-full bg-bg-light/90 px-3 font-Manrope text-xs font-medium text-black tabular-nums shadow-[0_1px_4px_rgba(0,0,0,0.18)] lg:hidden">
+            {current + 1}/{slides.length}
+          </span>
         )}
         {children}
       </div>
