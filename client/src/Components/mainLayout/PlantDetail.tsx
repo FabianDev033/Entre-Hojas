@@ -10,6 +10,7 @@ import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
 import { isProductAvailable, LOW_STOCK, stockLabel } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
+import { photoLabel } from "../../utils/photoLabel";
 import { sharePage } from "../../utils/sharePage";
 import { isAutomaticLabel } from "../../utils/productLabels";
 import {
@@ -160,7 +161,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   const listTotal = (plant?.precio ?? 0) * selectedQuantity;
 
   return (
-    <main className="bg-bg-light md:max-lg:pt-20 lg:bg-transparent lg:pt-8 lg:pb-16">
+    <div className="bg-bg-light md:max-lg:pt-20 lg:bg-transparent lg:pt-8 lg:pb-16">
       {isLoading && <PlantDetailSkeleton />}
       {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
       {!isLoading && notFound && <DetailGone title="Esta planta ya no está disponible" />}
@@ -190,7 +191,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                     content: (
                       <GalleryPhoto
                         src={productImageUrl(imagen.url)}
-                        alt={plant.nombre}
+                        alt={photoLabel(`${plant.familia} ${plant.nombre}`, index, detailImages!.length)}
                         cutout={imagen.tipo === "icon"}
                         priority={index === 0}
                         onClick={() => setViewerIndex(index)}
@@ -205,9 +206,9 @@ export default function PlantDetail({ id }: { id?: number }) {
                 <ImageViewer
                   index={viewerIndex}
                   onClose={() => setViewerIndex(null)}
-                  images={detailImages!.map((imagen) => ({
+                  images={detailImages!.map((imagen, index) => ({
                     src: productImageUrl(imagen.url) ?? "",
-                    alt: plant.nombre,
+                    alt: photoLabel(`${plant.familia} ${plant.nombre}`, index, detailImages!.length),
                   }))}
                 />
               </>
@@ -352,7 +353,7 @@ export default function PlantDetail({ id }: { id?: number }) {
           }}
         />
       )}
-    </main>
+    </div>
   );
 }
 

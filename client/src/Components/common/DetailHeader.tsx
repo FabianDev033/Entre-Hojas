@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useCart } from "../../contexts/CartContext";
 import { Arrow, CartLine, Close, Search, Share } from "../../assets/icons";
+import { useGoBack } from "../../hooks/useGoBack";
 import ProductSearch from "./ProductSearch";
 
 interface DetailHeaderProps {
@@ -26,7 +27,7 @@ interface DetailHeaderProps {
  * se está mirando.
  */
 export default function DetailHeader({ title, shareLabel, onShare, photo, heading, searchable = false, showCart = false }: DetailHeaderProps) {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   const { totalItems } = useCart();
   const isPastPhoto = useIsPastHeader(photo);
   const isPastHeading = useIsPastHeader(heading);
@@ -67,7 +68,7 @@ export default function DetailHeader({ title, shareLabel, onShare, photo, headin
             : "scale-y-0 opacity-0 transition-[opacity,scale] [transition-delay:0ms,200ms] [transition-duration:200ms,0ms]"
         }`}
       />
-      <RoundButton label="Volver" floating={!isBar} onClick={() => navigate(-1)}>
+      <RoundButton label="Volver" floating={!isBar} onClick={goBack}>
         <Arrow className="h-4 w-4" />
       </RoundButton>
 
