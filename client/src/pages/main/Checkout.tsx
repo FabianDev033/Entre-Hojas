@@ -144,9 +144,14 @@ export default function Checkout() {
           const comboShort = loadedCombos.some(
             (combo) => combo.disponibles < (comboItems?.find(({ comboId }) => comboId === combo.id)?.quantity ?? 1),
           );
-          if (loadedPlants.some((plant) => !isProductAvailable(plant)) || comboShort) {
+          const plantShort = loadedPlants.some(
+            (plant) =>
+              !isProductAvailable(plant) ||
+              plant.stock < (items?.find(({ plantId }) => plantId === plant.id)?.quantity ?? 1),
+          );
+          if (plantShort || comboShort) {
             setLoadError(
-              "Uno de los productos está sin stock. Volvé al carrito para revisar tu compra.",
+              "No queda stock para uno de los productos. Volvé al carrito para revisar tu compra.",
             );
           }
         }

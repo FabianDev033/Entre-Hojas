@@ -4,15 +4,14 @@ import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom"
 import * as Images from "../../assets/images";
 import {
   Share,
-  Arrow2,
-  AddCart,
   Check,
 } from "../../assets/icons";
-import { ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, PhotoGallery, PlantDetailSkeleton } from "../common";
+import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, PhotoGallery, PlantDetailSkeleton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
 import { QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
+import { maxPerOrder } from "../../utils/orderLimits";
 import { isProductAvailable } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { sharePage } from "../../utils/sharePage";
@@ -62,7 +61,7 @@ const sharePlant = (name: string) =>
 
 export default function PlantDetail({ id }: { id?: number }) {
   const navigate = useNavigate();
-  const { addItem } = useCart();
+  const { cart, addItem } = useCart();
   const { id: idParam } = useParams();
   // El hero de la oferta llega con ?cantidad=3: la cantidad ya viene elegida.
   const [searchParams] = useSearchParams();
@@ -76,8 +75,6 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [showQuantityModal, setShowQuantityModal] = useState(false);
   const [selectedQuantity, setSelectedQuantity] = useState(1);
   const [showShippingModal, setShowShippingModal] = useState(false);
-
-  const [hasAddedToCart, setHasAddedToCart] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,7 +91,7 @@ export default function PlantDetail({ id }: { id?: number }) {
         );
         setPlant(response.data);
         if (Number.isInteger(requestedQuantity) && requestedQuantity > 1) {
-          setSelectedQuantity(Math.max(1, Math.min(requestedQuantity, response.data.stock)));
+          setSelectedQuantity(Math.max(1, Math.min(requestedQuantity, maxPerOrder(response.data.stock))));
         }
       } catch (requestError) {
         if (!axios.isCancel(requestError)) {
@@ -119,7 +116,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [previousPlant, setPreviousPlant] = useState(selectedPlant);
   if (previousPlant !== selectedPlant) {
     setPreviousPlant(selectedPlant);
-    setHasAddedToCart(false);
+    setSelectedQuantity(1);
   }
 
   const details = [
@@ -143,17 +140,14 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
-  const handleNavigate = (name: string) => {
-    if (name) {
-      navigate(`/categories/${name}`);
-    }
-  };
+  const maxQuantity = maxPerOrder(plant?.stock ?? 0);
+  const inCart = cart.find(({ plantId }) => plantId === plant?.id)?.quantity ?? 0;
+  const isCartFull = inCart >= maxQuantity;
 
   const handleAddToCart = () => {
     if (!plant || !isProductAvailable(plant)) return;
 
-    addItem(plant.id, selectedQuantity);
-    setHasAddedToCart(true);
+    addItem(plant.id, selectedQuantity, maxQuantity);
   };
 
   const handleOrderNow = () => {
@@ -252,11 +246,11 @@ export default function PlantDetail({ id }: { id?: number }) {
           </section>
           <div className="flex flex-col gap-5">
             <section className="w-full flex flex-col gap-2">
-              <span
-                className="font-Outfit font-normal text-xs text-alt-dark cursor-pointer lg:text-sm"
-                onClick={() => handleNavigate(plant.familia)}>
-                Ver mas plantas {plant.familia}
-              </span>
+              <Link
+                to={`/categories/${encodeURIComponent(plant.familia)}`}
+                className="w-fit font-Outfit font-normal text-xs text-alt-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark lg:text-sm">
+                Ver más plantas {plant.familia}
+              </Link>
               <div className="flex items-start justify-between gap-4">
                 <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
                   {plant.familia} {plant.nombre}
@@ -284,7 +278,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                   offer={plant.oferta}
                   unit={discountedUnit(plant.precio, plant.discount)}
                   quantity={selectedQuantity}
-                  stock={plant.stock}
+                  max={maxQuantity}
                   onChoose={setSelectedQuantity}
                 />
               )}
@@ -311,32 +305,27 @@ export default function PlantDetail({ id }: { id?: number }) {
                 <span className="font-Manrope font-semibold text-sm text-secondary">
                   Envio gratis
                 </span>
-                <span
-                  className="font-Manrope font-semibold text-xs text-secondary/70 cursor-pointer"
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  className="w-fit font-Manrope font-semibold text-xs text-secondary/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary"
                   onClick={() => {
                     setShowShippingModal(true);
                   }}>
-                  Mas detalles y forma de entrega
-                </span>
+                  Más detalles y forma de entrega
+                </button>
               </div>
             </section>
-            <section className="flex flex-col gap-3">
-              <span className="font-Manrope font-semibold  text-sm text-black">
-                Stock Disponible
+            <section className="flex items-center gap-4">
+              <QuantityStepper
+                quantity={selectedQuantity}
+                max={maxQuantity}
+                onChange={setSelectedQuantity}
+                onOpen={() => setShowQuantityModal(true)}
+              />
+              <span className="font-Manrope text-sm text-black/70">
+                {plant.stock === 1 ? "1 disponible" : `${plant.stock} disponibles`}
               </span>
-              <div
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 sm:grid-cols-3 sm:gap-0 place-items-center font-Manrope font-light text-black text-sm bg-bg-darker/40 h-10 lg:h-12 px-2 shadow-md rounded-sm cursor-pointer"
-                onClick={() => {
-                  setShowQuantityModal(true);
-                }}>
-                <span className="justify-self-start whitespace-nowrap">
-                  Cantidad: {selectedQuantity}
-                </span>
-                <span className="truncate text-black/50">
-                  (+{plant.stock} disponible)
-                </span>
-                <Arrow2 className="text-alt justify-self-end self-center h-5 w-5" />
-              </div>
             </section>
             <section className="flex flex-col gap-3">
               <button
@@ -345,26 +334,19 @@ export default function PlantDetail({ id }: { id?: number }) {
                 className="h-10 lg:h-12 flex justify-center items-center bg-primary-dark/80 text-bg-light font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
                 <span className="font-light">Pedir ahora</span>
               </button>
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="h-10 lg:h-12 flex justify-center items-center bg-primary-dark/35 text-primary-dark font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
-                <AddCart className="mr-2 -ml-4" />
-                <span className="font-normal">
-                  {hasAddedToCart
-                    ? "Agregado al carrito"
-                    : "Agregar al carrito"}
-                </span>
-              </button>
-              {hasAddedToCart && (
-                <span
-                  className="font-Manrope text-xs text-primary-dark"
-                  aria-live="polite">
-                  Se guardó {selectedQuantity}{" "}
-                  {selectedQuantity === 1 ? "unidad" : "unidades"} en tu
-                  carrito.
-                </span>
-              )}
+              <AddToCartButton key={plant.id} onAdd={handleAddToCart} isFull={isCartFull} />
+              <InCartStatus
+                inCart={inCart}
+                full={
+                  isCartFull
+                    ? plant.stock > maxQuantity
+                      ? "el máximo por pedido online"
+                      : plant.stock === 1
+                        ? "la única disponible"
+                        : "todas las disponibles"
+                    : undefined
+                }
+              />
             </section>
             <section className="flex flex-col gap-4 pt-2">
               <hr className="border-t-2 border-black/50"></hr>
@@ -399,6 +381,7 @@ export default function PlantDetail({ id }: { id?: number }) {
       )}
       {showQuantityModal && plant && isProductAvailable(plant) && (
         <QuantityModal
+          name={`${plant.familia} ${plant.nombre}`}
           onClose={() => {
             setShowQuantityModal(false);
           }}
@@ -453,13 +436,14 @@ function OfferNotice({
   offer,
   unit,
   quantity,
-  stock,
+  max,
   onChoose,
 }: {
   offer: StoreOffer;
   unit: number;
   quantity: number;
-  stock: number;
+  /** Lo máximo que se puede elegir online. */
+  max: number;
   onChoose: (quantity: number) => void;
 }) {
   const pricing = priceWithOffer(unit, quantity, offer);
@@ -473,7 +457,7 @@ function OfferNotice({
           <span className="text-black/60"> · Quedan {offer.cupo} packs</span>
         )}
       </p>
-      {pricing.packs === 0 && stock >= offer.cantidad && (
+      {pricing.packs === 0 && max >= offer.cantidad && (
           <button
             type="button"
             onClick={() => onChoose(offer.cantidad)}
