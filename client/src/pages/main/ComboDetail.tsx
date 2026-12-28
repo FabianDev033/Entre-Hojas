@@ -2,7 +2,7 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Share } from "../../assets/icons";
-import { AddToCartButton, ComboCollage, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, QuantityStepper } from "../../Components/common";
+import { AddToCartButton, ComboCollage, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../../Components/common";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
@@ -32,6 +32,7 @@ export default function ComboDetail() {
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
+  const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
@@ -85,10 +86,10 @@ export default function ComboDetail() {
     <main className="bg-bg-light pb-24 lg:bg-transparent lg:pb-16 lg:pt-8">
       <DetailHeader
         title={combo?.nombre}
-        price={combo ? storeMoney.format(combo.precio) : undefined}
         shareLabel="Compartir combo"
         onShare={() => combo && void shareCombo(combo.nombre)}
         photo={photo}
+        heading={heading}
       />
 
       {isLoading && <PlantDetailSkeleton />}
@@ -136,7 +137,7 @@ export default function ComboDetail() {
           <div className="flex flex-col gap-5">
             <section className="flex w-full flex-col gap-2">
               <div className="flex items-start justify-between gap-4">
-                <h1 className="font-Outfit text-2xl font-normal text-black lg:text-3xl">{combo.nombre}</h1>
+                <h1 ref={setHeading} className="font-Outfit text-2xl font-normal text-black lg:text-3xl">{combo.nombre}</h1>
                 <button
                   type="button"
                   title="Compartir"
@@ -149,7 +150,7 @@ export default function ComboDetail() {
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-2">
                 <span className="font-Manrope text-4xl font-light text-black">{storeMoney.format(combo.precio)}</span>
                 {savings > 0 && (
-                  <span className="font-Manrope text-lg text-black/50 line-through">
+                  <span className="font-Manrope text-lg text-black/70 line-through">
                     {storeMoney.format(combo.precioSuelto)}
                   </span>
                 )}
@@ -227,8 +228,8 @@ export default function ComboDetail() {
                 <button
                   type="button"
                   onClick={handleOrderNow}
-                  className="flex h-10 cursor-pointer items-center justify-center rounded-sm bg-primary-dark/80 font-Outfit text-xl text-bg-light shadow-md lg:h-12">
-                  <span className="font-light">Pedir ahora</span>
+                  className={primaryPurchaseButton}>
+                  Pedir ahora
                 </button>
                 <AddToCartButton key={combo.id} onAdd={handleAdd} isFull={isCartFull} />
                 <InCartStatus
