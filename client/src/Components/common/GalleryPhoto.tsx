@@ -26,7 +26,7 @@ export default function GalleryPhoto({ src, alt, cutout = false, onClick }: Gall
           className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg"
         />
       )}
-      <FadeInImage src={src} alt={alt} className="relative h-full w-full object-contain" />
+      <FadeInImage src={src} alt={alt} className="relative h-full w-full object-contain pb-(--photo-covered,0px)" />
     </div>
   );
 }

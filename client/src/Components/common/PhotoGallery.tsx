@@ -9,7 +9,10 @@ export interface GallerySlide {
 
 interface PhotoGalleryProps {
   slides: GallerySlide[];
-  /** Alto y proporción del recuadro en celu y tablet; en la compu siempre es cuadrado. */
+  /**
+   * Alto y proporción del recuadro en celu y tablet; en la compu siempre es cuadrado.
+   * Si una tarjeta tapa el borde de abajo, `--photo-covered` dice cuánto: la foto y los botones quedan por encima.
+   */
   frameClassName: string;
   /** Si está, muestra el botón de pantalla completa. */
   onExpand?: (index: number) => void;
@@ -81,7 +84,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
             type="button"
             onClick={() => onExpand(current)}
             aria-label="Ver foto en pantalla completa"
-            className="absolute right-3 bottom-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+            className="absolute right-3 bottom-[calc(0.75rem+var(--photo-covered,0px))] z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
             </svg>
@@ -89,7 +92,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
         )}
 
         {hasSeveral && (
-          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1 lg:hidden">
+          <div className="absolute bottom-[calc(0.75rem+var(--photo-covered,0px))] left-1/2 z-20 flex -translate-x-1/2 gap-1 lg:hidden">
             {slides.map((slide, index) => (
               <div
                 key={slide.key}
