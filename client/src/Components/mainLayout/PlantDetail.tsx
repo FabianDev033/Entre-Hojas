@@ -6,15 +6,16 @@ import {
   Share,
   Check,
 } from "../../assets/icons";
-import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, PhotoGallery, PlantDetailSkeleton, QuantityStepper } from "../common";
+import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
-import { QuantityModal, ShippingModal } from "../plantDetail";
+import { PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
-import { isProductAvailable } from "../../utils/productAvailability";
+import { isProductAvailable, LOW_STOCK, stockLabel } from "../../utils/productAvailability";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { sharePage } from "../../utils/sharePage";
+import { isAutomaticLabel } from "../../utils/productLabels";
 import { descriptionLines } from "../../utils/descriptionLines";
 import {
   discountedUnit,
@@ -138,6 +139,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   ];
 
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
+  const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const maxQuantity = maxPerOrder(plant?.stock ?? 0);
@@ -176,9 +178,9 @@ export default function PlantDetail({ id }: { id?: number }) {
   const detailImages = galleryImages?.length
     ? galleryImages
     : plant?.imagenes.filter((imagen) => imagen.tipo === "icon");
-  const calcPrice = (price: number, discount: number) => {
-    return price - price * (discount / 100);
-  };
+  const unitPrice = plant ? discountedUnit(plant.precio, plant.discount) : 0;
+  const total = priceWithOffer(unitPrice, selectedQuantity, plant?.oferta).total;
+  const listTotal = (plant?.precio ?? 0) * selectedQuantity;
 
   return (
     <main className="pb-24 bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
@@ -187,11 +189,12 @@ export default function PlantDetail({ id }: { id?: number }) {
 
       <DetailHeader
         title={plant ? `${plant.familia} ${plant.nombre}` : undefined}
-        price={plant ? `$ ${calcPrice(plant.precio, plant.discount).toLocaleString("es-AR")}` : undefined}
         shareLabel="Compartir planta"
         onShare={() => plant && void sharePlant(`${plant.familia} ${plant.nombre}`)}
         photo={photo}
+        heading={heading}
         searchable
+        showCart
       />
 
       {!isLoading && plant && !isProductAvailable(plant) && (
@@ -248,11 +251,11 @@ export default function PlantDetail({ id }: { id?: number }) {
             <section className="w-full flex flex-col gap-2">
               <Link
                 to={`/categories/${encodeURIComponent(plant.familia)}`}
-                className="w-fit font-Outfit font-normal text-xs text-alt-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-alt-dark lg:text-sm">
+                className="-my-2 flex min-h-11 w-fit items-center font-Outfit text-sm text-alt-dark focus-visible:outline-2 focus-visible:outline-alt-dark lg:text-primary-darkest">
                 Ver más plantas {plant.familia}
               </Link>
               <div className="flex items-start justify-between gap-4">
-                <h1 className="font-Outfit font-normal text-xl text-black lg:text-3xl">
+                <h1 ref={setHeading} className="min-w-0 font-Outfit text-2xl leading-8 font-medium wrap-break-word text-black lg:text-3xl lg:leading-10">
                   {plant.familia} {plant.nombre}
                 </h1>
                 <button
@@ -264,25 +267,70 @@ export default function PlantDetail({ id }: { id?: number }) {
                   Compartir
                 </button>
               </div>
-              <div className="flex flex-wrap gap-4 items-center pt-2">
-                <span className="font-Manrope font-light text-4xl text-black">
-                  ${" "}
-                  {calcPrice(plant.precio, plant.discount).toLocaleString(
-                    "es-AR",
-                  )}{" "}
-                </span>
+              {plant.etiqueta && !isAutomaticLabel(plant.etiqueta) && <div className="my-1"><LabelBadge label={plant.etiqueta} /></div>}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-Manrope text-3xl text-black">{storeMoney.format(unitPrice)}</span>
+                {plant.discount > 0 && (
+                  <span className="font-Manrope text-lg text-black/70 line-through">
+                    <span className="sr-only">Antes </span>
+                    {storeMoney.format(plant.precio)}
+                  </span>
+                )}
                 <DiscountBadge discount={plant.discount} size={"big"} />
               </div>
               {plant.oferta && (
                 <OfferNotice
                   offer={plant.oferta}
-                  unit={discountedUnit(plant.precio, plant.discount)}
+                  unit={unitPrice}
                   quantity={selectedQuantity}
                   max={maxQuantity}
                   onChoose={setSelectedQuantity}
                 />
               )}
-              {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
+            </section>
+            <section className="flex items-center gap-4">
+              <QuantityStepper
+                quantity={selectedQuantity}
+                max={maxQuantity}
+                onChange={setSelectedQuantity}
+                onOpen={() => setShowQuantityModal(true)}
+              />
+              <span
+                className={`font-Manrope text-sm ${plant.stock <= LOW_STOCK ? "font-semibold text-alt-dark" : "text-black/70"}`}>
+                {stockLabel(plant.stock)}
+              </span>
+              {/* En celu y tablet el total va en la barra de compra. */}
+              {selectedQuantity > 1 && (
+                <span className="ml-auto hidden items-baseline gap-2 font-Manrope lg:flex">
+                  {listTotal > total && (
+                    <span className="text-sm text-black/70 line-through">{storeMoney.format(listTotal)}</span>
+                  )}
+                  <span className="text-xl font-medium text-black">{storeMoney.format(total)}</span>
+                </span>
+              )}
+            </section>
+            <section className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={handleOrderNow}
+                className={`${primaryPurchaseButton} max-lg:bg-primary/45 max-lg:text-primary-darkest max-lg:hover:bg-primary/65`}>
+                Pedir ahora
+              </button>
+              <div className="hidden lg:block">
+                <AddToCartButton key={plant.id} onAdd={handleAddToCart} isFull={isCartFull} />
+              </div>
+              <InCartStatus
+                inCart={inCart}
+                full={
+                  isCartFull
+                    ? plant.stock > maxQuantity
+                      ? "el máximo por pedido online"
+                      : plant.stock === 1
+                        ? "la única disponible"
+                        : "todas las disponibles"
+                    : undefined
+                }
+              />
             </section>
             <section className="flex flex-col gap-3">
               <div className="flex gap-2 items-center text-center">
@@ -316,40 +364,9 @@ export default function PlantDetail({ id }: { id?: number }) {
                 </button>
               </div>
             </section>
-            <section className="flex items-center gap-4">
-              <QuantityStepper
-                quantity={selectedQuantity}
-                max={maxQuantity}
-                onChange={setSelectedQuantity}
-                onOpen={() => setShowQuantityModal(true)}
-              />
-              <span className="font-Manrope text-sm text-black/70">
-                {plant.stock === 1 ? "1 disponible" : `${plant.stock} disponibles`}
-              </span>
-            </section>
-            <section className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={handleOrderNow}
-                className="h-10 lg:h-12 flex justify-center items-center bg-primary-dark/80 text-bg-light font-Outfit text-xl rounded-sm shadow-md cursor-pointer">
-                <span className="font-light">Pedir ahora</span>
-              </button>
-              <AddToCartButton key={plant.id} onAdd={handleAddToCart} isFull={isCartFull} />
-              <InCartStatus
-                inCart={inCart}
-                full={
-                  isCartFull
-                    ? plant.stock > maxQuantity
-                      ? "el máximo por pedido online"
-                      : plant.stock === 1
-                        ? "la única disponible"
-                        : "todas las disponibles"
-                    : undefined
-                }
-              />
-            </section>
+            {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
             <section className="flex flex-col gap-4 pt-2">
-              <hr className="border-t-2 border-black/50"></hr>
+              <hr className="border-black/10" />
               <span className="font-Outfit font-medium text-black text-xl ">
                 Detalles de producto
               </span>
@@ -379,6 +396,15 @@ export default function PlantDetail({ id }: { id?: number }) {
           </div>
         </div>
       )}
+      {!isLoading && plant && isProductAvailable(plant) && (
+        <PurchaseBar
+          key={plant.id}
+          quantity={selectedQuantity}
+          total={total}
+          isFull={isCartFull}
+          onAdd={handleAddToCart}
+        />
+      )}
       {showQuantityModal && plant && isProductAvailable(plant) && (
         <QuantityModal
           name={`${plant.familia} ${plant.nombre}`}
@@ -387,7 +413,7 @@ export default function PlantDetail({ id }: { id?: number }) {
           }}
           setSelectedQuantity={setSelectedQuantity}
           selectedQuantity={selectedQuantity}
-          unit={discountedUnit(plant.precio, plant.discount)}
+          unit={unitPrice}
           stock={plant.stock}
           offer={plant.oferta}
         />
@@ -408,7 +434,7 @@ function ComboNotice({ combo }: { combo: ComboCard }) {
   return (
     <Link
       to={`/combo/${combo.id}`}
-      className="mt-2 flex items-center gap-3 rounded-md border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
+      className="flex items-center gap-3 rounded-md border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
       <span className="size-14 shrink-0 overflow-hidden rounded-sm">
         <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
       </span>
@@ -419,7 +445,7 @@ function ComboNotice({ combo }: { combo: ComboCard }) {
         <span>
           <span className="font-semibold">{storeMoney.format(combo.precio)}</span>{" "}
           {combo.precioSuelto > combo.precio && (
-            <span className="text-black/50 line-through">{storeMoney.format(combo.precioSuelto)}</span>
+            <span className="text-black/70 line-through">{storeMoney.format(combo.precioSuelto)}</span>
           )}
         </span>
       </span>
@@ -452,16 +478,16 @@ function OfferNotice({
       <p>
         <span className="font-semibold text-alt-dark">Oferta:</span> llevando {offer.cantidad} pagás{" "}
         <span className="font-semibold">{storeMoney.format(offer.precio)}</span>{" "}
-        <span className="text-black/50 line-through">{storeMoney.format(unit * offer.cantidad)}</span>
+        <span className="text-black/70 line-through">{storeMoney.format(unit * offer.cantidad)}</span>
         {offer.cupo != null && offer.cupo <= 5 && (
-          <span className="text-black/60"> · Quedan {offer.cupo} packs</span>
+          <span className="text-black/70"> · Quedan {offer.cupo} packs</span>
         )}
       </p>
       {pricing.packs === 0 && max >= offer.cantidad && (
           <button
             type="button"
             onClick={() => onChoose(offer.cantidad)}
-            className="w-fit cursor-pointer font-semibold text-alt-dark underline">
+            className="-my-2 flex min-h-11 w-fit cursor-pointer items-center font-semibold text-alt-dark underline underline-offset-4">
             Elegir {offer.cantidad} unidades
           </button>
       )}

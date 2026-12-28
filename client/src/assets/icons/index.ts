@@ -5,6 +5,7 @@ export { default as Card } from "./Card";
 export { default as Home } from "./Home";
 export { default as Category } from "./Category";
 export { default as Cart } from "./Cart";
+export { default as CartLine } from "./CartLine";
 export { default as Info } from "./Info";
 export { default as Arrow } from "./Arrow";
 export { default as Arrow2 } from "./Arrow2";
