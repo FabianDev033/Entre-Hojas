@@ -47,7 +47,7 @@ export default function ShippingModal({ onClose }: { onClose: () => void }) {
           </ul>
         </InfoRow>
         <InfoRow icon={<Wallet className="size-5" />} title="Pagás al recibir">
-          En efectivo o por transferencia bancaria, al momento de la entrega.
+          En efectivo, por transferencia o con Mercado Pago, cuando te la llevamos a tu casa.
         </InfoRow>
         <InfoRow icon={<Phone className="size-4" />} title="Coordinamos por WhatsApp">
           Después de tu pedido te escribimos para confirmar la compra y acordar día y horario.

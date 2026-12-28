@@ -93,7 +93,10 @@ export default function Checkout() {
   }
 
   const location = useLocation();
-  const checkoutState = location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null;
+  // Se lee una sola vez: volver atrás desde el mapa renueva `location` y recargaría el resumen.
+  const [checkoutState] = useState(
+    () => location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null,
+  );
   const items = checkoutState?.items;
   const comboItems = checkoutState?.combos;
   const [combos, setCombos] = useState<ComboDetail[]>([]);
