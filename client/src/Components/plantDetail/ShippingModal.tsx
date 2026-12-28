@@ -26,7 +26,7 @@ export default function ShippingModal({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="h-12 w-full cursor-pointer rounded-lg bg-primary-dark/15 font-Outfit text-lg text-primary-dark">
+          className="h-12 w-full cursor-pointer rounded-full bg-primary-dark/15 font-Outfit text-lg text-primary-dark">
           Entendido
         </button>
       }>

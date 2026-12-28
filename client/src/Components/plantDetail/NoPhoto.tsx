@@ -8,7 +8,7 @@ import { whatsappLink } from "../../utils/storeContact";
  */
 export default function NoPhoto({ name }: { name: string }) {
   return (
-    <div className="relative left-1/2 flex w-screen -translate-x-1/2 flex-col items-center justify-center gap-3 bg-bg-order px-4 pt-16 pb-[calc(1.25rem+var(--photo-covered,0px))] lg:left-auto lg:aspect-[4/3] lg:w-full lg:translate-x-0 lg:gap-5 lg:rounded-md lg:p-8">
+    <div className="relative left-1/2 flex w-screen -translate-x-1/2 flex-col items-center justify-center gap-3 bg-bg-order px-4 pt-16 pb-[calc(1.25rem+var(--photo-covered,0px))] md:left-auto md:aspect-[4/3] md:w-full md:translate-x-0 md:rounded-xl md:p-8 lg:gap-5">
       <Plant aria-hidden="true" className="size-20 text-primary-dark lg:size-32" />
       <a
         href={whatsappLink(`¡Hola! ¿Me mandás una foto de ${name}?`)}

@@ -64,8 +64,8 @@ export function PlantDetailSkeleton() {
   return (
     <SkeletonStatus
       label="Cargando planta..."
-      className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-      <Skeleton className="relative left-1/2 aspect-square max-h-[70svh] w-screen -translate-x-1/2 sm:aspect-auto sm:h-96 sm:max-h-none lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md" />
+      className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 md:grid md:grid-cols-2 md:items-start lg:gap-12 lg:px-8">
+      <Skeleton className="relative left-1/2 aspect-square max-h-[70svh] w-screen -translate-x-1/2 sm:aspect-auto sm:h-96 sm:max-h-none md:left-auto md:aspect-square md:h-auto md:w-full md:translate-x-0 md:rounded-xl" />
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-3 w-32 rounded-full" />
@@ -78,8 +78,8 @@ export function PlantDetailSkeleton() {
           <Skeleton className="h-4 w-2/3 rounded-full" />
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Skeleton className="h-12 rounded-md" />
-          <Skeleton className="h-12 rounded-md" />
+          <Skeleton className="h-12 rounded-full" />
+          <Skeleton className="h-12 rounded-full" />
         </div>
       </div>
     </SkeletonStatus>

@@ -5,7 +5,7 @@ export default function DeliveryInfo({ onOpen }: { onOpen: () => void }) {
   return (
     <section
       aria-label="Entrega y pago"
-      className="flex flex-col gap-3 rounded-md bg-bg-dark px-4 py-3 font-Manrope text-base text-black">
+      className="flex flex-col gap-3 rounded-xl bg-bg-dark px-4 py-3 font-Manrope text-base text-black">
       <p className="flex items-center gap-3">
         <Truck aria-hidden="true" className="size-6 shrink-0 text-primary-dark" />
         <span>

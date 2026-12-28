@@ -160,7 +160,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   const listTotal = (plant?.precio ?? 0) * selectedQuantity;
 
   return (
-    <main className="bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
+    <main className="bg-bg-light md:max-lg:pt-20 lg:bg-transparent lg:pt-8 lg:pb-16">
       {isLoading && <PlantDetailSkeleton />}
       {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
       {!isLoading && notFound && <DetailGone title="Esta planta ya no está disponible" />}
@@ -176,10 +176,10 @@ export default function PlantDetail({ id }: { id?: number }) {
       />
 
       {!isLoading && plant && (
-        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          {/* En celu y tablet la foto queda quieta de fondo y la tarjeta de abajo sube y la tapa. */}
+        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col px-4 sm:px-6 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:gap-12 lg:px-8">
+          {/* En el celu la foto queda quieta de fondo y la tarjeta de abajo sube y la tapa. */}
           <section
-            className={`sticky top-0 z-0 max-lg:[--photo-covered:1.5rem] lg:top-16 ${isAvailable ? "" : "opacity-80 grayscale-50"}`}>
+            className={`sticky top-0 z-0 max-md:[--photo-covered:1.5rem] md:top-20 lg:top-16 ${isAvailable ? "" : "opacity-80 grayscale-50"}`}>
             {(detailImages?.length ?? 0) > 0 ? (
               <>
                 <PhotoGallery
@@ -215,9 +215,10 @@ export default function PlantDetail({ id }: { id?: number }) {
               <NoPhoto name={`${plant.familia} ${plant.nombre}`} />
             )}
           </section>
-          <div className="relative z-10 flex flex-col gap-5 max-lg:-mx-4 max-lg:-mt-6 max-lg:min-h-svh max-lg:rounded-t-3xl max-lg:bg-bg-light max-lg:px-4 max-lg:pt-5 max-lg:pb-28 max-lg:shadow-[0_-6px_20px_rgba(0,0,0,0.12)] sm:max-lg:-mx-6 sm:max-lg:px-6">
-            {/* Termina donde terminan las esquinas redondeadas: cuando pasa detrás del header, abajo ya no asoma la foto. */}
-            <div ref={setPhoto} aria-hidden="true" className="absolute -top-4 h-10 w-px lg:hidden" />
+          <div className="relative z-10 flex flex-col gap-5 max-lg:pb-28 max-md:-mx-4 max-md:-mt-6 max-md:min-h-svh max-md:rounded-t-3xl max-md:bg-bg-light max-md:px-4 max-md:pt-5 max-md:shadow-[0_-6px_20px_rgba(0,0,0,0.12)] sm:max-md:-mx-6 sm:max-md:px-6">
+            {/* Termina donde terminan las esquinas redondeadas: cuando pasa detrás del header, abajo ya no
+                asoma la foto. En tablet no hay foto detrás del header: al estar oculta, el header es siempre una barra. */}
+            <div ref={setPhoto} aria-hidden="true" className="absolute -top-4 h-10 w-px md:hidden" />
             <section className="w-full flex flex-col gap-2">
               <Link
                 to={`/categories/${encodeURIComponent(plant.familia)}`}
@@ -308,7 +309,7 @@ export default function PlantDetail({ id }: { id?: number }) {
               </>
             ) : (
               <>
-                <p role="status" className="rounded-md bg-cancel/10 px-4 py-3 font-Manrope text-base text-cancel lg:bg-bg-light">
+                <p role="status" className="rounded-xl bg-cancel/10 px-4 py-3 font-Manrope text-base text-cancel lg:bg-bg-light">
                   Sin stock por ahora.
                 </p>
                 <Link to={`/categories/${encodeURIComponent(plant.familia)}`} className={primaryPurchaseButton}>
@@ -360,8 +361,8 @@ function ComboNotice({ combo }: { combo: ComboCard }) {
   return (
     <Link
       to={`/combo/${combo.id}`}
-      className="flex items-center gap-3 rounded-md border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
-      <span className="size-14 shrink-0 overflow-hidden rounded-sm">
+      className="flex items-center gap-3 rounded-xl border border-alt-dark/40 bg-alt-dark/10 p-2 pr-4 font-Manrope text-sm text-black transition-colors hover:bg-alt-dark/15">
+      <span className="size-14 shrink-0 overflow-hidden rounded-lg">
         <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -400,7 +401,7 @@ function OfferNotice({
 }) {
   const pricing = priceWithOffer(unit, quantity, offer);
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-md border border-alt-dark/40 bg-alt-dark/10 px-4 py-3 font-Manrope text-sm text-black">
+    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-alt-dark/40 bg-alt-dark/10 px-4 py-3 font-Manrope text-sm text-black">
       <p>
         <span className="font-semibold text-alt-dark">Oferta:</span> llevando {offer.cantidad} pagás{" "}
         <span className="font-semibold">{storeMoney.format(offer.precio)}</span>{" "}

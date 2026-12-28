@@ -91,7 +91,7 @@ export default function QuantityModal({ name, onClose, setSelectedQuantity, sele
           <button
             type="submit"
             disabled={!customValid}
-            className="h-10 cursor-pointer rounded-lg bg-primary-dark px-4 font-Manrope text-sm text-bg-light disabled:cursor-not-allowed disabled:opacity-40">
+            className="h-10 cursor-pointer rounded-full bg-primary-dark px-5 font-Manrope text-sm text-bg-light disabled:cursor-not-allowed disabled:opacity-40">
             Usar
           </button>
         </form>
