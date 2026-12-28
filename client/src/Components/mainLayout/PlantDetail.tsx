@@ -5,6 +5,7 @@ import { Share } from "../../assets/icons";
 import { AddToCartButton, ComboCollage, DetailError, DetailGone, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
 import { DeliveryInfo, NoPhoto, PlantDescription, PlantFeatures, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
@@ -122,6 +123,8 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [photo, setPhoto] = useState<HTMLElement | null>(null);
   const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+
+  usePageTitle(plant ? `${plant.familia} ${plant.nombre}` : undefined);
 
   const isAvailable = plant !== null && isProductAvailable(plant);
   const maxQuantity = maxPerOrder(plant?.stock ?? 0);

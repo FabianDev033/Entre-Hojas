@@ -14,5 +14,6 @@ pnpm build             # tsc -b + vite build → dist/
 - Debajo de `lg`, el panel usa vistas `Mobile*` propias (`useIsDesktop()`).
 - Estilos con tokens en `src/index.css` y grilla de 4 px.
 - En producción lo sirve Vercel según `vercel.json`.
+- `api/share-preview.ts` es una función de Vercel, no parte del cliente: arma la vista previa (foto, nombre y precio) de los links de plantas y combos para WhatsApp y otros lectores que no ejecutan JavaScript.
 
 Más contexto en el [README principal](../README.md) y en [docs/](../docs/README.md).
