@@ -2,9 +2,9 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { Share } from "../../assets/icons";
-import { AddToCartButton, ComboCollage, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
+import { AddToCartButton, ComboCollage, DetailError, DetailGone, DetailHeader, DiscountBadge, FadeInImage, GalleryPhoto, ImageViewer, InCartStatus, LabelBadge, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../common";
 import type { ComboCard } from "../../utils/combos";
-import { DeliveryInfo, PlantDescription, PlantFeatures, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
+import { DeliveryInfo, NoPhoto, PlantDescription, PlantFeatures, PurchaseBar, QuantityModal, ShippingModal } from "../plantDetail";
 import { useCart } from "../../contexts/CartContext";
 import { productImageUrl } from "../../utils/productImage";
 import { maxPerOrder } from "../../utils/orderLimits";
@@ -66,6 +66,8 @@ export default function PlantDetail({ id }: { id?: number }) {
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [plant, setPlant] = useState<Plant | null>(null);
 
   const [showQuantityModal, setShowQuantityModal] = useState(false);
@@ -78,6 +80,7 @@ export default function PlantDetail({ id }: { id?: number }) {
     const getPlantsByFamily = async () => {
       setIsLoading(true);
       setError(null);
+      setNotFound(false);
 
       try {
         const requestedPlant = selectedPlant;
@@ -92,9 +95,9 @@ export default function PlantDetail({ id }: { id?: number }) {
       } catch (requestError) {
         if (!axios.isCancel(requestError)) {
           setPlant(null);
-          setError(
-            "No pudimos cargar las plantas. Intentá nuevamente más tarde.",
-          );
+          // Una planta borrada u oculta responde 404: reintentar no sirve.
+          if (axios.isAxiosError(requestError) && requestError.response?.status === 404) setNotFound(true);
+          else setError("No pudimos cargar la planta. Revisá tu conexión y probá de nuevo.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -106,7 +109,7 @@ export default function PlantDetail({ id }: { id?: number }) {
     void getPlantsByFamily();
 
     return () => controller.abort();
-  }, [selectedPlant, requestedQuantity]);
+  }, [selectedPlant, requestedQuantity, attempt]);
 
   // Reset per-plant UI state while rendering, so the new plant never shows stale state.
   const [previousPlant, setPreviousPlant] = useState(selectedPlant);
@@ -119,6 +122,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
+  const isAvailable = plant !== null && isProductAvailable(plant);
   const maxQuantity = maxPerOrder(plant?.stock ?? 0);
   const inCart = cart.find(({ plantId }) => plantId === plant?.id)?.quantity ?? 0;
   const isCartFull = inCart >= maxQuantity;
@@ -158,7 +162,8 @@ export default function PlantDetail({ id }: { id?: number }) {
   return (
     <main className="pb-24 bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
       {isLoading && <PlantDetailSkeleton />}
-      {error && <p className="mt-6 font-Manrope text-black">{error}</p>}
+      {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
+      {!isLoading && notFound && <DetailGone title="Esta planta ya no está disponible" />}
 
       <DetailHeader
         title={plant ? `${plant.familia} ${plant.nombre}` : undefined}
@@ -170,20 +175,9 @@ export default function PlantDetail({ id }: { id?: number }) {
         showCart
       />
 
-      {!isLoading && plant && !isProductAvailable(plant) && (
-        <section className="flex flex-col items-center gap-4 px-4 py-16 text-center text-black">
-          <h1 className="font-Outfit text-2xl">Este producto está sin stock</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="rounded-sm bg-primary-dark px-5 py-2 text-white cursor-pointer">
-            Volver al catálogo
-          </button>
-        </section>
-      )}
-      {!isLoading && plant && isProductAvailable(plant) && (
+      {!isLoading && plant && (
         <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section ref={setPhoto} className="relative lg:sticky lg:top-16">
+          <section ref={setPhoto} className={`relative lg:sticky lg:top-16 ${isAvailable ? "" : "opacity-80 grayscale-50"}`}>
             {(detailImages?.length ?? 0) > 0 ? (
               <>
                 <PhotoGallery
@@ -215,9 +209,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                 />
               </>
             ) : (
-              <div className="w-full h-64 sm:h-80 lg:h-[34rem] flex items-center justify-center bg-transparent text-black/70 z-40">
-                No hay imagenes disponibles
-              </div>
+              <NoPhoto name={`${plant.familia} ${plant.nombre}`} />
             )}
           </section>
           <div className="flex flex-col gap-5">
@@ -251,7 +243,7 @@ export default function PlantDetail({ id }: { id?: number }) {
                 )}
                 <DiscountBadge discount={plant.discount} size={"big"} />
               </div>
-              {plant.oferta && (
+              {isAvailable && plant.oferta && (
                 <OfferNotice
                   offer={plant.oferta}
                   unit={unitPrice}
@@ -261,58 +253,71 @@ export default function PlantDetail({ id }: { id?: number }) {
                 />
               )}
             </section>
-            <section className="flex items-center gap-4">
-              <QuantityStepper
-                quantity={selectedQuantity}
-                max={maxQuantity}
-                onChange={setSelectedQuantity}
-                onOpen={() => setShowQuantityModal(true)}
-              />
-              <span
-                className={`font-Manrope text-sm ${plant.stock <= LOW_STOCK ? "font-semibold text-alt-dark" : "text-black/70"}`}>
-                {stockLabel(plant.stock)}
-              </span>
-              {/* En celu y tablet el total va en la barra de compra. */}
-              {selectedQuantity > 1 && (
-                <span className="ml-auto hidden items-baseline gap-2 font-Manrope lg:flex">
-                  {listTotal > total && (
-                    <span className="text-sm text-black/70 line-through">{storeMoney.format(listTotal)}</span>
+            {isAvailable ? (
+              <>
+                <section className="flex items-center gap-4">
+                  <QuantityStepper
+                    quantity={selectedQuantity}
+                    max={maxQuantity}
+                    onChange={setSelectedQuantity}
+                    onOpen={() => setShowQuantityModal(true)}
+                  />
+                  <span
+                    className={`font-Manrope text-sm ${plant.stock <= LOW_STOCK ? "font-semibold text-alt-dark" : "text-black/70"}`}>
+                    {stockLabel(plant.stock)}
+                  </span>
+                  {/* En celu y tablet el total va en la barra de compra. */}
+                  {selectedQuantity > 1 && (
+                    <span className="ml-auto hidden items-baseline gap-2 font-Manrope lg:flex">
+                      {listTotal > total && (
+                        <span className="text-sm text-black/70 line-through">{storeMoney.format(listTotal)}</span>
+                      )}
+                      <span className="text-xl font-medium text-black">{storeMoney.format(total)}</span>
+                    </span>
                   )}
-                  <span className="text-xl font-medium text-black">{storeMoney.format(total)}</span>
-                </span>
-              )}
-            </section>
-            <section className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={handleOrderNow}
-                className={`${primaryPurchaseButton} max-lg:bg-primary/45 max-lg:text-primary-darkest max-lg:hover:bg-primary/65`}>
-                Pedir ahora
-              </button>
-              <div className="hidden lg:block">
-                <AddToCartButton key={plant.id} onAdd={handleAddToCart} isFull={isCartFull} />
-              </div>
-              <InCartStatus
-                inCart={inCart}
-                full={
-                  isCartFull
-                    ? plant.stock > maxQuantity
-                      ? "el máximo por pedido online"
-                      : plant.stock === 1
-                        ? "la única disponible"
-                        : "todas las disponibles"
-                    : undefined
-                }
-              />
-            </section>
-            <DeliveryInfo onOpen={() => setShowShippingModal(true)} />
+                </section>
+                <section className="flex flex-col gap-3">
+                  <button
+                    type="button"
+                    onClick={handleOrderNow}
+                    className={`${primaryPurchaseButton} max-lg:bg-primary/45 max-lg:text-primary-darkest max-lg:hover:bg-primary/65`}>
+                    Pedir ahora
+                  </button>
+                  <div className="hidden lg:block">
+                    <AddToCartButton key={plant.id} onAdd={handleAddToCart} isFull={isCartFull} />
+                  </div>
+                  <InCartStatus
+                    inCart={inCart}
+                    full={
+                      isCartFull
+                        ? plant.stock > maxQuantity
+                          ? "el máximo por pedido online"
+                          : plant.stock === 1
+                            ? "la única disponible"
+                            : "todas las disponibles"
+                        : undefined
+                    }
+                  />
+                </section>
+                <DeliveryInfo onOpen={() => setShowShippingModal(true)} />
+              </>
+            ) : (
+              <>
+                <p role="status" className="rounded-md bg-cancel/10 px-4 py-3 font-Manrope text-base text-cancel lg:bg-bg-light">
+                  Sin stock por ahora.
+                </p>
+                <Link to={`/categories/${encodeURIComponent(plant.familia)}`} className={primaryPurchaseButton}>
+                  Ver otras plantas {plant.familia}
+                </Link>
+              </>
+            )}
             {plant.combos?.map((combo) => <ComboNotice key={combo.id} combo={combo} />)}
             <PlantFeatures {...plant} />
             {plant.descripcion?.trim() && <PlantDescription key={plant.id} text={plant.descripcion} />}
           </div>
         </div>
       )}
-      {!isLoading && plant && isProductAvailable(plant) && (
+      {!isLoading && plant && isAvailable && (
         <PurchaseBar
           key={plant.id}
           quantity={selectedQuantity}
@@ -321,7 +326,7 @@ export default function PlantDetail({ id }: { id?: number }) {
           onAdd={handleAddToCart}
         />
       )}
-      {showQuantityModal && plant && isProductAvailable(plant) && (
+      {showQuantityModal && plant && isAvailable && (
         <QuantityModal
           name={`${plant.familia} ${plant.nombre}`}
           onClose={() => {
