@@ -160,7 +160,7 @@ export default function PlantDetail({ id }: { id?: number }) {
   const listTotal = (plant?.precio ?? 0) * selectedQuantity;
 
   return (
-    <main className="pb-24 bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
+    <main className="bg-bg-light lg:bg-transparent lg:pt-8 lg:pb-16">
       {isLoading && <PlantDetailSkeleton />}
       {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
       {!isLoading && notFound && <DetailGone title="Esta planta ya no está disponible" />}
@@ -176,12 +176,14 @@ export default function PlantDetail({ id }: { id?: number }) {
       />
 
       {!isLoading && plant && (
-        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section ref={setPhoto} className={`relative lg:sticky lg:top-16 ${isAvailable ? "" : "opacity-80 grayscale-50"}`}>
+        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
+          {/* En celu y tablet la foto queda quieta de fondo y la tarjeta de abajo sube y la tapa. */}
+          <section
+            className={`sticky top-0 z-0 max-lg:[--photo-covered:1.5rem] lg:top-16 ${isAvailable ? "" : "opacity-80 grayscale-50"}`}>
             {(detailImages?.length ?? 0) > 0 ? (
               <>
                 <PhotoGallery
-                  frameClassName="aspect-square max-h-[70svh] sm:aspect-auto sm:h-96 sm:max-h-none"
+                  frameClassName="h-[calc(min(100vw,70svh)+var(--photo-covered))] sm:h-[calc(24rem+var(--photo-covered))]"
                   onExpand={setViewerIndex}
                   slides={detailImages!.map((imagen, index) => ({
                     key: imagen.id,
@@ -212,7 +214,9 @@ export default function PlantDetail({ id }: { id?: number }) {
               <NoPhoto name={`${plant.familia} ${plant.nombre}`} />
             )}
           </section>
-          <div className="flex flex-col gap-5">
+          <div className="relative z-10 flex flex-col gap-5 max-lg:-mx-4 max-lg:-mt-6 max-lg:min-h-svh max-lg:rounded-t-3xl max-lg:bg-bg-light max-lg:px-4 max-lg:pt-5 max-lg:pb-28 max-lg:shadow-[0_-6px_20px_rgba(0,0,0,0.12)] sm:max-lg:-mx-6 sm:max-lg:px-6">
+            {/* Termina donde terminan las esquinas redondeadas: cuando pasa detrás del header, abajo ya no asoma la foto. */}
+            <div ref={setPhoto} aria-hidden="true" className="absolute -top-4 h-10 w-px lg:hidden" />
             <section className="w-full flex flex-col gap-2">
               <Link
                 to={`/categories/${encodeURIComponent(plant.familia)}`}
