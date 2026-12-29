@@ -3,11 +3,12 @@ import cors from "cors";
 import { createRoutes } from "./routes/index.js";
 import type { Container } from "./main/container.js";
 import { errorHandler } from "./shared/http/error-handler.js";
+import { clientOrigins } from "./config/client-origins.js";
 import { uploadsDirectory } from "./config/uploads.js";
 import { sameOriginWrites } from "./shared/http/same-origin-writes.js";
 import { sessionCookieSameSite } from "./modules/auth/http/session-cookie.js";
 
-const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
+const allowedOrigins = clientOrigins();
 // Valida la variable al arrancar en vez de en el primer login.
 sessionCookieSameSite();
 
@@ -31,8 +32,8 @@ export function createApp(deps: Container) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", trustProxy());
-  app.use(cors({ origin: clientOrigin, credentials: true }));
-  app.use(sameOriginWrites(clientOrigin));
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
+  app.use(sameOriginWrites(allowedOrigins));
   app.use(express.json());
   app.use("/uploads", express.static(uploadsDirectory, { dotfiles: "deny", index: false }));
   app.get("/health", (_request, response) => response.json({ status: "ok" }));
