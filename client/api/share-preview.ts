@@ -7,6 +7,8 @@
  * Es un archivo suelto a propósito: corre en Vercel, aparte del cliente y sin Vite.
  */
 const API_URL = "https://entre-hojas-production.up.railway.app";
+/** Dirección de la tienda. Los links salen siempre con esta, aunque se haya compartido la vieja de Vercel. */
+const SITE_URL = "https://www.entre-hojas.com";
 const STORE = "Entre Hojas";
 const DELIVERY = "Envío gratis en Villa Mercedes y San Luis. Pagás al recibir.";
 
@@ -107,9 +109,9 @@ export async function GET(request: Request): Promise<Response> {
   const kind = url.searchParams.get("kind") === "combo" ? "combo" : "detalle";
   const id = url.searchParams.get("id") ?? "";
   const generic: Preview = { title: STORE, description: DELIVERY };
-  if (!/^\d{1,10}$/.test(id)) return html(generic, new URL("/", url).href, 404);
+  if (!/^\d{1,10}$/.test(id)) return html(generic, SITE_URL, 404);
 
-  const pageUrl = new URL(`/${kind}/${id}`, url).href;
+  const pageUrl = `${SITE_URL}/${kind}/${id}`;
   try {
     const response = await fetch(`${API_URL}/api/${kind === "combo" ? "combos" : "plantas"}/${id}`, {
       signal: AbortSignal.timeout(5000),

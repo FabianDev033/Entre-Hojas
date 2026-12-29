@@ -31,6 +31,14 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path((?!admin|api/|assets/|pwa/|favicon).*)",
+      "has": [{ "type": "host", "value": "entre-hojas-ashen.vercel.app" }],
+      "destination": "https://www.entre-hojas.com/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://entre-hojas-production.up.railway.app/api/:path*" },
     {
