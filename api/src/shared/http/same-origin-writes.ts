@@ -10,10 +10,10 @@ const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
  * se deja pasar: la sesión sigue haciendo falta igual.
  */
 export const sameOriginWrites =
-  (allowedOrigin: string): RequestHandler =>
+  (allowedOrigins: readonly string[]): RequestHandler =>
   (request, response, next) => {
     const origin = request.headers.origin;
-    if (safeMethods.has(request.method) || !origin || origin === allowedOrigin) {
+    if (safeMethods.has(request.method) || !origin || allowedOrigins.includes(origin)) {
       next();
       return;
     }

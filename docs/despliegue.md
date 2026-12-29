@@ -28,7 +28,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 | Variable | Valor en producción |
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los del MySQL de Railway (referencias a sus variables). `DB_HOST` tiene que ser el privado, `*.railway.internal`; con cualquier otro host la conexión va por TLS |
-| `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
+| `CLIENT_ORIGIN` | Las direcciones desde las que se usa la tienda, separadas por coma: `https://www.entre-hojas.com,https://entre-hojas-ashen.vercel.app`. Desde una que no esté acá se ven las plantas, pero no se puede comprar ni entrar al panel |
 | `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
 | `NODE_ENV` | `production` |
 | `PROXY_SECRET` | Aleatorio (`openssl rand -hex 32`), igual que en Vercel. Con él, los límites del checkout y del login cuentan por visitante. Si falta o no coincide, la tienda funciona igual pero usa la IP que informa Railway |
