@@ -76,7 +76,7 @@ test("responde con la dirección de la ficha y pide el producto correcto", async
   const requested = answer(200, plant);
   const response = await get("kind=detalle&id=8");
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /og:url" content="https:\/\/tienda\.test\/detalle\/8"/);
+  assert.match(await response.text(), /og:url" content="https:\/\/www\.entre-hojas\.com\/detalle\/8"/);
   assert.match(requested[0], /\/api\/plantas\/8$/);
 
   const combos = answer(200, combo);
@@ -94,6 +94,21 @@ test("si el producto no existe, la API falla o el id no es un número, va la tie
   assert.equal(response.status, 404);
   assert.match(await response.text(), /<title>Entre Hojas<\/title>/);
   assert.equal(requested.length, 0);
+});
+
+test("la dirección vieja de Vercel lleva a la tienda, sin tocar el panel ni la API", () => {
+  const { redirects } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
+    redirects: { source: string; destination: string; has: { type: string; value: string }[] }[];
+  };
+  assert.equal(redirects.length, 1);
+  const [{ source, destination, has }] = redirects;
+  assert.deepEqual(has, [{ type: "host", value: "entre-hojas-ashen.vercel.app" }]);
+  assert.equal(destination, "https://www.entre-hojas.com/:path");
+  const moved = new RegExp(`^${source.replace(":path", "")}$`);
+  for (const path of ["/", "/detalle/8", "/combo/1", "/categories/Potus", "/orden/abc", "/about"]) assert.match(path, moved);
+  for (const path of ["/admin", "/admin/ordenes", "/admin-sw.js", "/admin.webmanifest", "/api/plantas/8", "/assets/index.js", "/pwa/icon-192.png", "/favicon.png"]) {
+    assert.doesNotMatch(path, moved);
+  }
 });
 
 test("vercel.json manda a la vista previa solo a los lectores de links", () => {
