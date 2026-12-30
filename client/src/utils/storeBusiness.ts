@@ -12,8 +12,7 @@ type BusinessDetail = {
 const TITULAR = "Pedro Martin Coloma"; // Nombre y apellido o razón social
 const CUIT = ""; // 00-00000000-0
 const DOMICILIO = "Barrio Sol Naciente, manzana 6068, casa 16, Villa Mercedes, San Luis";
-// Google Maps no suele ubicar manzana y casa: el link abre el barrio.
-const MAPA = "Barrio Sol Naciente, Villa Mercedes, San Luis, Argentina";
+const PIN = "-33.709418,-65.431480"; // Latitud y longitud que abre Google Maps
 const ATENCION = "Pedro y Carlos, todos los días de 8 a 22 h";
 
 const details: BusinessDetail[] = [
@@ -22,7 +21,7 @@ const details: BusinessDetail[] = [
   {
     label: "Ubicación",
     value: DOMICILIO,
-    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAPA)}`,
+    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(PIN)}`,
   },
   { label: "Te atienden", value: ATENCION },
 ];
