@@ -45,8 +45,9 @@ El primer usuario del panel se crea con `pnpm create-user` apuntando a la base d
 
 ## Fotos en Cloudflare R2
 
-- Bucket con acceso público. Hoy se usa la URL `r2.dev`, que Cloudflare limita y recomienda solo para desarrollo.
-- Con dominio propio: conectarlo al bucket y actualizar `R2_PUBLIC_URL`. Las fotos ya subidas guardan la URL completa con la que se subieron: siguen funcionando mientras `r2.dev` esté activo, pero la API ya no las borra del bucket al eliminarlas (no coinciden con el prefijo nuevo).
+- Las fotos salen de `https://fotos.entre-hojas.com`, el dominio conectado al bucket (en R2, **Settings → Custom Domains**). Ese es el valor de `R2_PUBLIC_URL`, sin `/` final.
+- Cloudflare exige que el DNS del dominio esté ahí. El dominio sigue comprado en Vercel, pero los registros se cambian en Cloudflare; los de la tienda van en **DNS only**.
+- La base guarda la dirección completa de cada foto. Si cambia el dominio, primero se cambia `R2_PUBLIC_URL` y después se pasan las guardadas con una migración, como `0011_fotos_dominio.sql`. Con la dirección anterior se siguen viendo mientras esté activa, pero la API no las borra del bucket al eliminarlas.
 
 ## Checklist de una versión
 

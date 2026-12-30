@@ -78,6 +78,13 @@
       "when": 1797979777625,
       "tag": "0010_sesiones",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1798557904633,
+      "tag": "0011_fotos_dominio",
+      "breakpoints": true
     }
   ]
 }
