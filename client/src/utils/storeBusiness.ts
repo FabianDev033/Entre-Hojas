@@ -11,9 +11,9 @@ type BusinessDetail = {
  */
 const TITULAR = "Pedro Martin Coloma"; // Nombre y apellido o razón social
 const CUIT = ""; // 00-00000000-0
-const DOMICILIO = ""; // Calle y número, ciudad, provincia
-const ATIENDEN = "Pedro y Carlos";
-const HORARIO = "De 8 a 22 h";
+const DOMICILIO = "Barrio Sol Naciente, manzana 6068, casa 16, Villa Mercedes, San Luis";
+const PIN = "-33.709418,-65.431480"; // Latitud y longitud que abre Google Maps
+const ATENCION = "Pedro y Carlos, todos los días de 8 a 22 h";
 
 const details: BusinessDetail[] = [
   { label: "Titular", value: TITULAR },
@@ -21,10 +21,9 @@ const details: BusinessDetail[] = [
   {
     label: "Ubicación",
     value: DOMICILIO,
-    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(DOMICILIO)}`,
+    href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(PIN)}`,
   },
-  { label: "Te atienden", value: ATIENDEN },
-  { label: "Horario de atención", value: HORARIO },
+  { label: "Te atienden", value: ATENCION },
 ];
 
 export const businessDetails = details.filter(({ value }) => value !== "");
