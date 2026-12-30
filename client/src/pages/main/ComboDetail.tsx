@@ -1,11 +1,14 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AddCart, Arrow, Share } from "../../assets/icons";
-import { ComboCollage, FadeInImage, GalleryPhoto, PhotoGallery, PlantDetailSkeleton } from "../../Components/common";
+import { Share } from "../../assets/icons";
+import { AddToCartButton, ComboCollage, DetailError, DetailGone, DetailHeader, FadeInImage, GalleryPhoto, InCartStatus, PhotoGallery, PlantDetailSkeleton, primaryPurchaseButton, QuantityStepper } from "../../Components/common";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { useCart } from "../../contexts/CartContext";
 import { API_BASE_URL } from "../../utils/apiBaseUrl";
 import { comboSavings, plantName, type ComboDetail as Combo } from "../../utils/combos";
+import { maxCombosPerOrder } from "../../utils/orderLimits";
+import { photoLabel } from "../../utils/photoLabel";
 import { productImageUrl } from "../../utils/productImage";
 import { storeMoney } from "../../utils/quantityOffer";
 import { sharePage } from "../../utils/sharePage";
@@ -25,13 +28,15 @@ const formatDay = (day: string) =>
 export default function ComboDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { addCombo } = useCart();
+  const { combos, addCombo } = useCart();
   const [combo, setCombo] = useState<Combo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [photo, setPhoto] = useState<HTMLElement | null>(null);
+  const [heading, setHeading] = useState<HTMLElement | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,30 +53,33 @@ export default function ComboDetail() {
         if (axios.isCancel(requestError)) return;
         setCombo(null);
         if (axios.isAxiosError(requestError) && requestError.response?.status === 404) setNotFound(true);
-        else setError("No pudimos cargar el combo. Intentá nuevamente más tarde.");
+        else setError("No pudimos cargar el combo. Revisá tu conexión y probá de nuevo.");
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
     };
     void loadCombo();
     return () => controller.abort();
-  }, [id]);
+  }, [id, attempt]);
 
-  // Al pasar a otro combo, la cantidad y el aviso de "agregado" arrancan de cero.
+  // Al pasar a otro combo, la cantidad arranca de cero.
   const [previousId, setPreviousId] = useState(id);
   if (previousId !== id) {
     setPreviousId(id);
     setQuantity(1);
-    setAdded(false);
   }
 
+  usePageTitle(combo?.nombre);
+
   const available = combo?.disponibles ?? 0;
+  const maxQuantity = combo ? maxCombosPerOrder(combo) : 0;
+  const inCart = combos.find(({ comboId }) => comboId === combo?.id)?.quantity ?? 0;
+  const isCartFull = inCart >= maxQuantity;
   const savings = combo ? comboSavings(combo) : 0;
 
   const handleAdd = () => {
     if (!combo || available === 0) return;
-    addCombo(combo.id, quantity);
-    setAdded(true);
+    addCombo(combo.id, quantity, maxQuantity);
   };
 
   const handleOrderNow = () => {
@@ -80,43 +88,24 @@ export default function ComboDetail() {
   };
 
   return (
-    <main className="bg-bg-light pb-24 lg:bg-transparent lg:pb-16 lg:pt-8">
-      <div className="fixed inset-x-0 top-0 z-10 h-12 bg-primary shadow-md lg:hidden" />
-      <header className="fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-between px-3 sm:px-6 lg:hidden">
-        <button
-          type="button"
-          aria-label="Volver"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-2xl bg-primary/70"
-          onClick={() => navigate(-1)}>
-          <Arrow className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Compartir combo"
-          disabled={!combo}
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-2xl bg-primary/70 disabled:cursor-default"
-          onClick={() => combo && void shareCombo(combo.nombre)}>
-          <Share className="h-4 w-4" />
-        </button>
-      </header>
+    <div className="bg-bg-light pb-24 md:max-lg:pt-20 lg:bg-transparent lg:pb-16 lg:pt-8">
+      <DetailHeader
+        title={combo?.nombre}
+        shareLabel="Compartir combo"
+        onShare={() => combo && void shareCombo(combo.nombre)}
+        photo={photo}
+        heading={heading}
+      />
 
       {isLoading && <PlantDetailSkeleton />}
-      {error && <p className="mt-6 px-4 font-Manrope text-black">{error}</p>}
-      {notFound && (
-        <section className="flex flex-col items-center gap-4 px-4 py-16 text-center text-black">
-          <h1 className="font-Outfit text-2xl">Este combo ya no está disponible</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="cursor-pointer rounded-sm bg-primary-dark px-5 py-2 text-white">
-            Volver al catálogo
-          </button>
-        </section>
-      )}
+      {!isLoading && error && <DetailError message={error} onRetry={() => setAttempt((current) => current + 1)} />}
+      {!isLoading && notFound && <DetailGone title="Este combo ya no está disponible" />}
 
       {!isLoading && combo && (
-        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8">
-          <section className="relative lg:sticky lg:top-16">
+        <div className="mx-auto flex max-w-6xl animate-fade-in flex-col gap-6 px-4 sm:px-6 md:grid md:grid-cols-2 md:items-start lg:gap-12 lg:px-8">
+          <section className="relative md:sticky md:top-20 lg:top-16">
+            {/* En tablet no hay foto detrás del header: al estar oculta, el header es siempre una barra. */}
+            <div ref={setPhoto} aria-hidden="true" className="pointer-events-none absolute inset-0 md:hidden" />
             <PhotoGallery
               frameClassName="h-72 bg-bg-order sm:h-96"
               // La primera "foto" es siempre la portada o el collage; después, la galería.
@@ -130,10 +119,10 @@ export default function ComboDetail() {
                   ),
                   thumb: <ComboCollage name={combo.nombre} cover={combo.portada} plants={combo.plantas.slice(0, 4)} />,
                 },
-                ...combo.imagenes.map((image) => ({
+                ...combo.imagenes.map((image, index) => ({
                   key: image.id,
-                  content: <GalleryPhoto src={productImageUrl(image.url)} alt={combo.nombre} />,
-                  thumb: <FadeInImage src={productImageUrl(image.url)} alt="" className="h-full w-full object-cover" />,
+                  content: <GalleryPhoto src={productImageUrl(image.url)} alt={photoLabel(combo.nombre, index + 1, combo.imagenes.length + 1)} />,
+                  thumb: <FadeInImage src={productImageUrl(image.url)} alt="" loading="lazy" fetchPriority="low" className="h-full w-full object-cover" />,
                 })),
               ]}>
               <span className="absolute bottom-3 left-3 rounded-full bg-alt-dark px-3 py-1 font-Outfit text-sm text-white shadow-md lg:bottom-auto lg:left-4 lg:top-4">
@@ -145,7 +134,7 @@ export default function ComboDetail() {
           <div className="flex flex-col gap-5">
             <section className="flex w-full flex-col gap-2">
               <div className="flex items-start justify-between gap-4">
-                <h1 className="font-Outfit text-2xl font-normal text-black lg:text-3xl">{combo.nombre}</h1>
+                <h1 ref={setHeading} className="font-Outfit text-2xl font-normal text-black lg:text-3xl">{combo.nombre}</h1>
                 <button
                   type="button"
                   title="Compartir"
@@ -158,7 +147,7 @@ export default function ComboDetail() {
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-2">
                 <span className="font-Manrope text-4xl font-light text-black">{storeMoney.format(combo.precio)}</span>
                 {savings > 0 && (
-                  <span className="font-Manrope text-lg text-black/50 line-through">
+                  <span className="font-Manrope text-lg text-black/70 line-through">
                     {storeMoney.format(combo.precioSuelto)}
                   </span>
                 )}
@@ -222,50 +211,34 @@ export default function ComboDetail() {
             </section>
 
             {available === 0 ? (
-              <p className="rounded-md bg-cancel/10 px-4 py-3 font-Manrope text-sm text-cancel" role="status">
+              <p className="rounded-xl bg-cancel/10 px-4 py-3 font-Manrope text-sm text-cancel" role="status">
                 Sin stock por ahora. Volvé a mirar en unos días.
               </p>
             ) : (
               <section className="flex flex-col gap-3">
-                <div className="flex h-12 items-center justify-between rounded-sm bg-bg-darker/40 px-2 font-Manrope text-sm text-black shadow-md">
-                  <button
-                    type="button"
-                    aria-label="Uno menos"
-                    disabled={quantity <= 1}
-                    onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                    className="flex size-9 cursor-pointer items-center justify-center rounded-full text-xl disabled:cursor-default disabled:opacity-30">
-                    −
-                  </button>
-                  <span aria-live="polite">
-                    Cantidad: {quantity} <span className="text-black/50">({available} disponibles)</span>
+                <div className="flex items-center gap-4">
+                  <QuantityStepper quantity={quantity} max={maxQuantity} onChange={setQuantity} />
+                  <span className="font-Manrope text-sm text-black/70">
+                    {available === 1 ? "1 disponible" : `${available} disponibles`}
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Uno más"
-                    disabled={quantity >= available}
-                    onClick={() => setQuantity((current) => Math.min(available, current + 1))}
-                    className="flex size-9 cursor-pointer items-center justify-center rounded-full text-xl disabled:cursor-default disabled:opacity-30">
-                    +
-                  </button>
                 </div>
                 <button
                   type="button"
                   onClick={handleOrderNow}
-                  className="flex h-10 cursor-pointer items-center justify-center rounded-sm bg-primary-dark/80 font-Outfit text-xl text-bg-light shadow-md lg:h-12">
-                  <span className="font-light">Pedir ahora</span>
+                  className={primaryPurchaseButton}>
+                  Pedir ahora
                 </button>
-                <button
-                  type="button"
-                  onClick={handleAdd}
-                  className="flex h-10 cursor-pointer items-center justify-center rounded-sm bg-primary-dark/35 font-Outfit text-xl text-primary-dark shadow-md lg:h-12">
-                  <AddCart className="-ml-4 mr-2" />
-                  <span>{added ? "Agregado al carrito" : "Agregar al carrito"}</span>
-                </button>
-                {added && (
-                  <span className="font-Manrope text-xs text-primary-dark" aria-live="polite">
-                    Se guardó {quantity} {quantity === 1 ? "combo" : "combos"} en tu carrito.
-                  </span>
-                )}
+                <AddToCartButton key={combo.id} onAdd={handleAdd} isFull={isCartFull} />
+                <InCartStatus
+                  inCart={inCart}
+                  full={
+                    isCartFull
+                      ? available > maxQuantity
+                        ? "el máximo por pedido online"
+                        : "todos los disponibles"
+                      : undefined
+                  }
+                />
               </section>
             )}
 
@@ -279,6 +252,6 @@ export default function ComboDetail() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

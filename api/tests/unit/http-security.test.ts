@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Request, Response } from "express";
+import { clientOrigins } from "../../src/config/client-origins.js";
 import { sameOriginWrites } from "../../src/shared/http/same-origin-writes.js";
 import { rateLimit } from "../../src/shared/http/rate-limit.js";
 import { FixedWindowLimiter } from "../../src/shared/infrastructure/fixed-window-limiter.js";
@@ -19,7 +20,7 @@ const run = (method: string, origin?: string) => {
       return this;
     },
   } as unknown as Response;
-  sameOriginWrites("https://tienda.example")(request, response, () => {
+  sameOriginWrites(["https://tienda.example", "https://www.tienda.example"])(request, response, () => {
     passed = true;
   });
   return { passed, status };
@@ -32,8 +33,19 @@ test("las escrituras desde otro origen se rechazan", () => {
 
 test("pasan las escrituras del client, las lecturas y los pedidos sin Origin", () => {
   assert.equal(run("POST", "https://tienda.example").passed, true);
+  assert.equal(run("POST", "https://www.tienda.example").passed, true);
   assert.equal(run("GET", "https://otro.example").passed, true);
   assert.equal(run("POST").passed, true);
+});
+
+test("CLIENT_ORIGIN acepta varias direcciones y rechaza las incompletas", () => {
+  assert.deepEqual(clientOrigins("https://tienda.example"), ["https://tienda.example"]);
+  assert.deepEqual(clientOrigins("https://www.tienda.example/, https://vieja.example"), [
+    "https://www.tienda.example",
+    "https://vieja.example",
+  ]);
+  assert.throws(() => clientOrigins("tienda.example"), /CLIENT_ORIGIN inválido/);
+  assert.throws(() => clientOrigins("https://tienda.example,"), /CLIENT_ORIGIN inválido/);
 });
 
 test("SESSION_COOKIE_SAMESITE acepta lax, strict o none", () => {

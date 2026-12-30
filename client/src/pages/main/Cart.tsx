@@ -41,6 +41,9 @@ interface CartCombo {
   quantity: number;
 }
 
+/** Se puede comprar si hay stock para la cantidad pedida. */
+const isLineAvailable = ({ plant, quantity }: CartProduct) => isProductAvailable(plant) && plant.stock >= quantity;
+
 /** Se puede comprar si alcanzan los combos disponibles para la cantidad pedida. */
 const isComboAvailable = ({ combo, quantity }: CartCombo) => combo.disponibles >= quantity && combo.disponibles > 0;
 
@@ -131,7 +134,7 @@ export default function Cart() {
       // actualiza fuera del updater: en desarrollo React lo corre dos veces.
       const nextIds = new Set(
         products
-          .filter(({ plant }) => isProductAvailable(plant))
+          .filter(isLineAvailable)
           .map(({ plant }) => plant.id),
       );
       const newIds = [...nextIds].filter((id) => !loadedProductIds.current.has(id));
@@ -212,9 +215,7 @@ export default function Cart() {
     return Array.from(groups, ([family, products]) => ({ family, products }));
   }, [cartProducts]);
 
-  const availableProducts = cartProducts.filter(({ plant }) =>
-    isProductAvailable(plant),
-  );
+  const availableProducts = cartProducts.filter(isLineAvailable);
   const selectedProducts = availableProducts.filter(({ plant }) =>
     selectedProductIds.has(plant.id),
   );
@@ -288,7 +289,7 @@ export default function Cart() {
   };
 
   const toggleFamily = (products: CartProduct[]) => {
-    products = products.filter(({ plant }) => isProductAvailable(plant));
+    products = products.filter(isLineAvailable);
     const familyIsSelected = products.every(({ plant }) =>
       selectedProductIds.has(plant.id),
     );
@@ -329,7 +330,7 @@ export default function Cart() {
   const isEmpty = !isLoadingAll && !error && !hasLines;
 
   return (
-    <main className="min-h-svh bg-bg-light pb-40 lg:bg-transparent font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
+    <div className="min-h-svh bg-bg-light pb-40 lg:bg-transparent font-Outfit text-black lg:mx-auto lg:grid lg:min-h-0 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-8 lg:pb-16 lg:pt-8">
       <section className={isEmpty ? "lg:col-span-2" : undefined}>
         <h1 className="mb-4 hidden font-Outfit text-3xl text-primary-darkest lg:block">
           Carrito
@@ -370,9 +371,7 @@ export default function Cart() {
         )}
 
         {groupedProducts.map(({ family, products }) => {
-          const availableFamilyProducts = products.filter(({ plant }) =>
-            isProductAvailable(plant),
-          );
+          const availableFamilyProducts = products.filter(isLineAvailable);
           const familyIsSelected =
             availableFamilyProducts.length > 0 &&
             availableFamilyProducts.every(({ plant }) =>
@@ -401,6 +400,7 @@ export default function Cart() {
                   ? productImageUrl(cardImage.url)
                   : undefined;
                 const pricing = linePricing(plant, quantity);
+                const available = isLineAvailable({ plant, plantId: plant.id, quantity });
                 const offer = plant.oferta;
                 const quantityOptions = Array.from(
                   {
@@ -420,7 +420,7 @@ export default function Cart() {
                     <button
                       type="button"
                       className="h-8 w-8 "
-                      disabled={!isProductAvailable(plant)}
+                      disabled={!available}
                       onClick={() => toggleProduct(plant.id)}
                       aria-label={`Seleccionar ${plant.nombre}`}
                       aria-pressed={selectedProductIds.has(plant.id)}>
@@ -461,7 +461,13 @@ export default function Cart() {
                             Sin stock · No disponible para comprar
                           </span>
                         )}
-                        {isProductAvailable(plant) && offer && (
+                        {isProductAvailable(plant) && !available && (
+                          <span className="mt-2 font-Manrope text-xs text-cancel">
+                            {plant.stock === 1 ? "Solo queda 1" : `Solo quedan ${plant.stock}`}: bajá la cantidad para
+                            comprarla
+                          </span>
+                        )}
+                        {available && offer && (
                           pricing.packs > 0 ? (
                             <span className="mt-2 font-Manrope text-xs text-alt-dark">
                               Oferta {offer.cantidad} x {storeMoney.format(offer.precio)} aplicada · ahorrás{" "}
@@ -590,7 +596,7 @@ export default function Cart() {
         </div>
       </aside>
       )}
-    </main>
+    </div>
   );
 }
 

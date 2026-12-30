@@ -31,8 +31,38 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/:path((?!admin|api/|assets/|pwa/|favicon).*)",
+      "has": [{ "type": "host", "value": "entre-hojas-ashen.vercel.app" }],
+      "destination": "https://www.entre-hojas.com/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://entre-hojas-production.up.railway.app/api/:path*" },
+    {
+      "source": "/detalle/:id(\\d+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Pinterestbot).*"
+        }
+      ],
+      "destination": "/api/share-preview?kind=detalle&id=:id"
+    },
+    {
+      "source": "/combo/:id(\\d+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Pinterestbot).*"
+        }
+      ],
+      "destination": "/api/share-preview?kind=combo&id=:id"
+    },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { PotusIcon, PromoIcon } from "../../assets/images";
 import { Arrow2, LeafCategory, Plant, Truck } from "../../assets/icons";
 import { LeafGradientBackground, Skeleton } from "../../Components/common";
@@ -23,7 +24,11 @@ function listTitle(family: string) {
 }
 
 export default function Home() {
-  const [selectedFamily, setSelectedFamily] = useState("AllPlants");
+  // La categoría elegida va en la entrada del historial: al volver de una planta sigue puesta.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const selectedFamily = (location.state as { family?: string } | null)?.family ?? "AllPlants";
+  const setSelectedFamily = (family: string) => navigate("/", { replace: true, state: { family } });
   const categoriesRef = useRef<HTMLDivElement>(null);
   const { families } = usePlantFamilies();
   // El hero turna la oferta y los combos que Pedro marcó como destacados en el panel.
@@ -48,7 +53,7 @@ export default function Home() {
   };
 
   return (
-    <main className="w-full text-primary-darkest">
+    <div className="w-full text-primary-darkest">
       <div className="relative isolate w-full">
         <LeafGradientBackground />
 
@@ -157,6 +162,6 @@ export default function Home() {
           compactMobileCards
         />
       </section>
-    </main>
+    </div>
   );
 }

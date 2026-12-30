@@ -32,3 +32,13 @@ export function exceedsOrderLimits(plants: readonly PlantLine[], combos: readonl
 /** Mensaje de WhatsApp para coordinar un pedido grande, con lo que hay en el carrito. */
 export const bulkOrderMessage = (lines: readonly { name: string; quantity: number }[]) =>
   ["¡Hola! Quiero hacer un pedido grande en Entre Hojas:", ...lines.map(({ name, quantity }) => `- ${quantity} × ${name}`)].join("\n");
+
+/** Lo máximo que se puede elegir de una planta en un pedido online: lo que hay, sin pasar el tope. */
+export const maxPerOrder = (stock: number) => Math.max(0, Math.min(stock, MAX_UNITS_PER_PLANT));
+
+/** Lo máximo que se puede elegir de un combo: el tope cuenta las unidades de cada una de sus plantas. */
+export function maxCombosPerOrder(combo: { disponibles: number; plantas: readonly { cantidad: number }[] }): number {
+  const perCombo = Math.max(1, ...combo.plantas.map(({ cantidad }) => cantidad));
+  // Al menos uno: si un solo combo ya pasa el tope, el carrito deriva a WhatsApp.
+  return Math.min(combo.disponibles, Math.max(1, Math.floor(MAX_UNITS_PER_PLANT / perCombo)));
+}

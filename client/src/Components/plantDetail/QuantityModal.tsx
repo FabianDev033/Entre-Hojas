@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { priceWithOffer, storeMoney, type StoreOffer } from "../../utils/quantityOffer";
+import { bulkOrderMessage, maxPerOrder, MAX_UNITS_PER_PLANT } from "../../utils/orderLimits";
+import { WhatsappButton } from "../common";
 import DetailSheet from "./DetailSheet";
 
 interface QuantityModalProps {
+  name: string;
   onClose: () => void;
   setSelectedQuantity: (quantity: number) => void;
   selectedQuantity: number;
@@ -15,10 +18,12 @@ interface QuantityModalProps {
 const unitsLabel = (quantity: number) => (quantity === 1 ? "unidad" : "unidades");
 
 /** Grilla de 1 a 6 con el precio de cada cantidad (oferta incluida); tocar elige y cierra. */
-export default function QuantityModal({ onClose, setSelectedQuantity, selectedQuantity, unit, stock, offer }: QuantityModalProps) {
+export default function QuantityModal({ name, onClose, setSelectedQuantity, selectedQuantity, unit, stock, offer }: QuantityModalProps) {
   const [custom, setCustom] = useState("");
   const customValue = Number(custom);
-  const customValid = Number.isInteger(customValue) && customValue >= 1 && customValue <= stock;
+  const max = maxPerOrder(stock);
+  const customValid = Number.isInteger(customValue) && customValue >= 1 && customValue <= max;
+  const isOverMax = customValue > max;
 
   const choose = (quantity: number) => {
     setSelectedQuantity(quantity);
@@ -60,6 +65,8 @@ export default function QuantityModal({ onClose, setSelectedQuantity, selectedQu
       </div>
       {stock > 6 && (
         <form
+          // El aviso de abajo explica el máximo mejor que el globo del navegador.
+          noValidate
           className="mt-4 flex items-center gap-2 rounded-xl border border-black/10 bg-white/60 p-2 pl-4"
           onSubmit={(event) => {
             event.preventDefault();
@@ -73,19 +80,33 @@ export default function QuantityModal({ onClose, setSelectedQuantity, selectedQu
             type="number"
             inputMode="numeric"
             min={1}
-            max={stock}
+            max={max}
+            aria-invalid={isOverMax}
+            aria-describedby={isOverMax ? "custom-quantity-error" : undefined}
             value={custom}
             onChange={(event) => setCustom(event.target.value)}
-            placeholder="Ej: 12"
+            placeholder="Ej: 8"
             className="h-10 w-20 rounded-lg border border-black/15 bg-bg-light px-3 text-center font-Manrope text-black outline-none focus:border-primary-dark"
           />
           <button
             type="submit"
             disabled={!customValid}
-            className="h-10 cursor-pointer rounded-lg bg-primary-dark px-4 font-Manrope text-sm text-bg-light disabled:cursor-not-allowed disabled:opacity-40">
+            className="h-10 cursor-pointer rounded-full bg-primary-dark px-5 font-Manrope text-sm text-bg-light disabled:cursor-not-allowed disabled:opacity-40">
             Usar
           </button>
         </form>
+      )}
+      {isOverMax && (
+        <div className="mt-3 flex flex-col gap-3 font-Manrope text-sm">
+          <p id="custom-quantity-error" role="alert" className="text-cancel">
+            {stock > MAX_UNITS_PER_PLANT
+              ? `Online podés pedir hasta ${MAX_UNITS_PER_PLANT}. Para más, escribinos.`
+              : `Hay ${stock} disponibles.`}
+          </p>
+          {stock > MAX_UNITS_PER_PLANT && (
+            <WhatsappButton message={bulkOrderMessage([{ name, quantity: customValue }])} className="flex w-full" />
+          )}
+        </div>
       )}
     </DetailSheet>
   );

@@ -93,7 +93,10 @@ export default function Checkout() {
   }
 
   const location = useLocation();
-  const checkoutState = location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null;
+  // Se lee una sola vez: volver atrás desde el mapa renueva `location` y recargaría el resumen.
+  const [checkoutState] = useState(
+    () => location.state as { items?: CheckoutItem[]; combos?: CheckoutCombo[] } | null,
+  );
   const items = checkoutState?.items;
   const comboItems = checkoutState?.combos;
   const [combos, setCombos] = useState<ComboDetail[]>([]);
@@ -144,9 +147,14 @@ export default function Checkout() {
           const comboShort = loadedCombos.some(
             (combo) => combo.disponibles < (comboItems?.find(({ comboId }) => comboId === combo.id)?.quantity ?? 1),
           );
-          if (loadedPlants.some((plant) => !isProductAvailable(plant)) || comboShort) {
+          const plantShort = loadedPlants.some(
+            (plant) =>
+              !isProductAvailable(plant) ||
+              plant.stock < (items?.find(({ plantId }) => plantId === plant.id)?.quantity ?? 1),
+          );
+          if (plantShort || comboShort) {
             setLoadError(
-              "Uno de los productos está sin stock. Volvé al carrito para revisar tu compra.",
+              "No queda stock para uno de los productos. Volvé al carrito para revisar tu compra.",
             );
           }
         }
@@ -265,7 +273,7 @@ export default function Checkout() {
   ];
 
   return (
-    <main className="relative isolate min-h-dvh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
+    <div className="relative isolate min-h-dvh overflow-hidden bg-primary pb-0 font-Manrope lg:pb-12 text-primary-darkest">
       {/* Desktop: el mapa ocupa toda la página y las tarjetas flotan encima. */}
       <div className="absolute inset-0 -z-10 hidden lg:block" aria-hidden="true">
         <BgLocation className="h-full w-full opacity-80" />
@@ -566,6 +574,6 @@ export default function Checkout() {
           onSave={handleLocationSave}
         />
       )}
-    </main>
+    </div>
   );
 }

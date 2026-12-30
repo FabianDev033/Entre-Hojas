@@ -9,7 +9,10 @@ export interface GallerySlide {
 
 interface PhotoGalleryProps {
   slides: GallerySlide[];
-  /** Alto y proporción del recuadro en celu y tablet; en la compu siempre es cuadrado. */
+  /**
+   * Alto y proporción del recuadro en el celu; en tablet y compu siempre es cuadrado.
+   * Si una tarjeta tapa el borde de abajo, `--photo-covered` dice cuánto: la foto y los botones quedan por encima.
+   */
   frameClassName: string;
   /** Si está, muestra el botón de pantalla completa. */
   onExpand?: (index: number) => void;
@@ -24,12 +27,18 @@ interface PhotoGalleryProps {
  */
 export default function PhotoGallery({ slides, frameClassName, onExpand, children }: PhotoGalleryProps) {
   const [current, setCurrent] = useState(0);
+  // Se baja primero la foto que se ve. Recién cuando llegó se piden las demás, de a una por delante.
+  const [isFirstLoaded, setIsFirstLoaded] = useState(false);
+  const [furthest, setFurthest] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasSeveral = slides.length > 1;
 
   const handleScroll = () => {
     const row = scrollRef.current;
-    if (row) setCurrent(Math.round(row.scrollLeft / row.clientWidth));
+    if (!row) return;
+    const index = Math.round(row.scrollLeft / row.clientWidth);
+    setCurrent(index);
+    setFurthest((previous) => Math.max(previous, index));
   };
 
   // Sin animación: al recorrer las miniaturas, la foto tiene que cambiar en el momento.
@@ -53,8 +62,8 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
                   onMouseEnter={() => show(index)}
                   onFocus={() => show(index)}
                   onClick={() => show(index)}
-                  className={`block size-16 cursor-pointer overflow-hidden rounded-md outline-2 transition-[outline-color,opacity] duration-150 ${
-                    current === index ? "outline-primary-dark" : "opacity-75 outline-transparent"
+                  className={`block size-16 cursor-pointer overflow-hidden rounded-lg outline-2 transition-[outline-color,opacity] duration-150 ${
+                    current === index ? "outline-black/30" : "opacity-75 outline-transparent"
                   }`}>
                   {slide.thumb}
                 </button>
@@ -68,10 +77,11 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className={`relative left-1/2 flex w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none lg:left-auto lg:aspect-square lg:h-auto lg:w-full lg:translate-x-0 lg:rounded-md ${frameClassName}`}>
-          {slides.map((slide) => (
+          onLoadCapture={() => setIsFirstLoaded(true)}
+          className={`relative left-1/2 flex w-screen -translate-x-1/2 snap-x snap-mandatory overflow-x-auto scroll-smooth shadow-[0_4px_4px_rgba(0,0,0,0.15)] scrollbar-none md:left-auto md:aspect-square md:h-auto md:w-full md:translate-x-0 md:rounded-xl ${frameClassName}`}>
+          {slides.map((slide, index) => (
             <div key={slide.key} className="h-full w-full shrink-0 snap-center">
-              {slide.content}
+              {index <= furthest + (isFirstLoaded ? 1 : 0) && slide.content}
             </div>
           ))}
         </div>
@@ -81,7 +91,7 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
             type="button"
             onClick={() => onExpand(current)}
             aria-label="Ver foto en pantalla completa"
-            className="absolute right-3 bottom-3 z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
+            className="absolute right-3 bottom-[calc(0.75rem+var(--photo-covered,0px))] z-20 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
             </svg>
@@ -89,14 +99,11 @@ export default function PhotoGallery({ slides, frameClassName, onExpand, childre
         )}
 
         {hasSeveral && (
-          <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 gap-1 lg:hidden">
-            {slides.map((slide, index) => (
-              <div
-                key={slide.key}
-                className={`h-1 rounded-full shadow-lg transition-all duration-300 ease-in-out ${current === index ? "w-2 bg-alt" : "w-1 bg-white"}`}
-              />
-            ))}
-          </div>
+          <span
+            aria-hidden="true"
+            className="absolute bottom-[calc(0.75rem+var(--photo-covered,0px))] left-1/2 z-20 flex h-6 -translate-x-1/2 items-center rounded-full bg-bg-light/90 px-3 font-Manrope text-xs font-medium text-black tabular-nums shadow-[0_1px_4px_rgba(0,0,0,0.18)] lg:hidden">
+            {current + 1}/{slides.length}
+          </span>
         )}
         {children}
       </div>

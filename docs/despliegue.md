@@ -16,6 +16,8 @@
 - Variables: `VITE_API_URL` **vacía** (mismo origen gracias al reenvío) y `VITE_GOOGLE_MAPS_API_KEY` (con Places, Geocoding y Maps JavaScript API habilitadas, para el pin del checkout). Son de build: si cambian, hay que redeployar.
 - `PROXY_SECRET`: el mismo valor que en Railway. Vercel lo agrega a cada pedido a `/api` (`routes` en `vercel.json`) y así la API sabe que puede confiar en la IP del visitante que informa Vercel. Va sin el prefijo `VITE_`: con él quedaría publicado en el JavaScript de la tienda.
 
+- Dominio: `www.entre-hojas.com`; `entre-hojas.com` redirige ahí. La dirección vieja (`entre-hojas-ashen.vercel.app`) también lleva a la tienda nueva, salvo `/admin`, que sigue andando para los celus que tienen el panel instalado desde ahí.
+
 Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 
 ## API en Railway
@@ -28,7 +30,7 @@ Si cambia la URL de Railway, actualizá el `destination` de `vercel.json`.
 | Variable | Valor en producción |
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Los del MySQL de Railway (referencias a sus variables). `DB_HOST` tiene que ser el privado, `*.railway.internal`; con cualquier otro host la conexión va por TLS |
-| `CLIENT_ORIGIN` | La URL pública de Vercel, sin `/` final |
+| `CLIENT_ORIGIN` | Las direcciones desde las que se usa la tienda, separadas por coma: `https://www.entre-hojas.com,https://entre-hojas-ashen.vercel.app`. Desde una que no esté acá se ven las plantas, pero no se puede comprar ni entrar al panel |
 | `SESSION_COOKIE_SAMESITE` | `lax` (el navegador ve un solo sitio gracias al reenvío de Vercel) |
 | `NODE_ENV` | `production` |
 | `PROXY_SECRET` | Aleatorio (`openssl rand -hex 32`), igual que en Vercel. Con él, los límites del checkout y del login cuentan por visitante. Si falta o no coincide, la tienda funciona igual pero usa la IP que informa Railway |

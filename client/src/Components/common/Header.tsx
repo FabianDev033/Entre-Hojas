@@ -2,6 +2,7 @@ import { Search, Arrow, Share } from "../../assets/icons";
 import { Logo } from "../../assets/images";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import ProductSearch from "./ProductSearch";
+import { useGoBack } from "../../hooks/useGoBack";
 import { useCart } from "../../contexts/CartContext";
 import { leafBackgroundFor } from "../../utils/leafBackground";
 
@@ -75,6 +76,7 @@ function getHeaderConfig(pathname: string): HeaderConfig | null {
 export default function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { totalItems } = useCart();
   const header = getHeaderConfig(pathname);
 
@@ -109,7 +111,7 @@ export default function Header() {
             ${isCheckout ? "h-10 w-10 shrink-0 justify-center bg-bg-light shadow-md" : "h-10"}
             ${isOrder ? "w-full px-3 py-2 justify-center bg-[#fff]" : ""}
           `}
-            onClick={() => navigate(-1)}>
+            onClick={goBack}>
             <Arrow className="size-5 text-primary-darkest" />
 
             {header.title === "Carrito" && (
